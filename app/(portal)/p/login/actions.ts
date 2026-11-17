@@ -91,7 +91,7 @@ async function send(identifier: string, channel: OtpChannel): Promise<PortalLogi
   if (error || !row) return { step: "identify", ...base, error: "Something went wrong. Please try again." };
 
   await setOtpCookie(row.id);
-  return { step: "code", ...base, masked: maskPhone(phone), notice: `If this number is registered with the clinic, a ${OTP_LENGTH}-digit code is on its way by ${channel === "WHATSAPP" ? "WhatsApp" : "SMS"}.` };
+  return { step: "code", ...base, masked: maskPhone(phone), notice: `If this number is registered with the clinic, a ${OTP_LENGTH}-digit code is on its way by SMS.` };
 }
 
 async function verify(state: PortalLoginState, code: string): Promise<PortalLoginState> {
@@ -148,7 +148,7 @@ async function verify(state: PortalLoginState, code: string): Promise<PortalLogi
 
 export async function portalLogin(state: PortalLoginState, formData: FormData): Promise<PortalLoginState> {
   const intent = String(formData.get("intent") ?? "");
-  const channel: OtpChannel = formData.get("channel") === "WHATSAPP" ? "WHATSAPP" : state.channel ?? "SMS";
+  const channel: OtpChannel = "SMS";
 
   if (intent === "change") return { step: "identify", identifier: state.identifier, channel };
   if (intent === "resend") return send(state.identifier ?? "", channel);

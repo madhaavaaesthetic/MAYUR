@@ -224,8 +224,6 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                 patientId={inv.patient_id}
                 invoiceId={inv.id}
                 amountPaise={inv.balance_paise}
-                patientPhone={patient.phone}
-                patientName={patient.full_name}
                 connected={razorpayConfigured()}
               />
             </div>

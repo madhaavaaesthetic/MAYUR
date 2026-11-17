@@ -60,22 +60,8 @@ export function PortalLoginForm() {
           autoFocus
         />
       </Field>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-semibold text-text">Send the code by</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(["SMS", "WHATSAPP"] as const).map((c) => (
-            <label
-              key={c}
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold text-text has-[:checked]:border-peacock has-[:checked]:bg-[#E3EEF9] has-[:checked]:text-peacock-deep"
-            >
-              <input type="radio" name="channel" value={c} defaultChecked={(state.channel ?? "SMS") === c} className="sr-only" />
-              {c === "SMS" ? "SMS" : "WhatsApp"}
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <Button type="submit" name="intent" value="send" disabled={pending} className="mt-1 w-full">
-        {pending ? "Sending…" : "Send code"}
+        {pending ? "Sending…" : "Send code by SMS"}
       </Button>
       <p className="text-xs text-text-muted">Use the mobile number you gave at the clinic&apos;s reception.</p>
     </form>

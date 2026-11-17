@@ -253,7 +253,7 @@ export function BookingWizard({
               </div>
             </div>
             <p className="mt-4 rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 text-xs text-text-muted">
-              Payments and invoices are recorded in Billing (next milestone). WhatsApp confirmations start once the clinic&apos;s Message Central account is connected.
+              After the visit, bill it from the appointment page (&quot;Bill this visit&quot;) or from Billing.
             </p>
           </Card>
         )}

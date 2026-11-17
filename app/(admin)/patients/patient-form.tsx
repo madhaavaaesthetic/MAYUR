@@ -56,7 +56,7 @@ export function PatientForm({
             htmlFor="phone"
             required
             error={err.phone}
-            hint={phoneLocked ? "Locked: this is the patient's portal login. A manager can change it." : "Used for the patient's portal login (OTP) and WhatsApp."}
+            hint={phoneLocked ? "Locked: this is the patient's portal login. A manager can change it." : "Used for the patient's portal login (OTP by SMS)."}
           >
             <Input
               id="phone"

@@ -46,7 +46,7 @@ export async function createPaymentLink(input: {
       ...(input.customer.contact ? { contact: input.customer.contact } : {}),
       ...(input.customer.email ? { email: input.customer.email } : {}),
     },
-    // We share the link ourselves (WhatsApp/SMS from MAYUR); Razorpay doesn't message the patient.
+    // Razorpay doesn't message the patient; staff hand the link over or the patient pays in the portal.
     notify: { sms: false, email: false },
     reminder_enable: false,
     notes: input.notes,

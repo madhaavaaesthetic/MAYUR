@@ -1,7 +1,8 @@
 import "server-only";
 
 /**
- * Message Central (VerifyNow) — OTP over SMS or WhatsApp. Server-only: the auth token never reaches a browser.
+ * Message Central (VerifyNow) — OTP by SMS. Server-only: the auth token never reaches a browser.
+ * MAYUR sends nothing over WhatsApp (client decision, 2026-11-18).
  * Message Central generates the code and checks it; we only keep the verificationId it returns.
  *
  *   send:     POST {base}/verification/v3/send?countryCode&customerId&flowType&mobileNumber&otpLength   (header authToken)
@@ -10,7 +11,7 @@ import "server-only";
  * Env: MC_BASE_URL (optional), MC_CUSTOMER_ID, MC_AUTH_TOKEN (Worker secrets in production).
  */
 
-export type OtpChannel = "SMS" | "WHATSAPP";
+export type OtpChannel = "SMS";
 export type ValidateResult = "verified" | "wrong_code" | "expired" | "too_many" | "invalid";
 
 export { OTP_LENGTH } from "./otp-length";

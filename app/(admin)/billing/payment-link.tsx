@@ -8,25 +8,21 @@ import { formatINR } from "@/lib/money";
 import { createPaymentLinkAction } from "./actions";
 
 /**
- * Creates a Razorpay link for the balance and offers it to share. Sending goes through the staff
- * member's own WhatsApp (wa.me) until approved WhatsApp templates exist. The payment is recorded only
- * when Razorpay's webhook confirms it.
+ * Creates a Razorpay link for the balance that staff can copy and hand to the patient. MAYUR itself
+ * sends nothing over WhatsApp (client decision); patients can also pay from the portal. The payment is
+ * recorded only when Razorpay's webhook confirms it.
  */
 export function PaymentLinkButton({
   branchId,
   patientId,
   invoiceId,
   amountPaise,
-  patientPhone,
-  patientName,
   connected,
 }: {
   branchId: string;
   patientId: string;
   invoiceId: string | null;
   amountPaise: number;
-  patientPhone: string | null;
-  patientName: string;
   connected: boolean;
 }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -37,8 +33,6 @@ export function PaymentLinkButton({
   if (!connected) {
     return <p className="text-xs text-text-muted">Online payment links appear here once Razorpay is connected.</p>;
   }
-  const message = url ? `Hello ${patientName}, please pay ${formatINR(amountPaise)} to Madhaav Aesthetic using this secure link: ${url}` : "";
-  const wa = patientPhone ? `https://wa.me/${patientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}` : null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -46,21 +40,14 @@ export function PaymentLinkButton({
       {url ? (
         <>
           <p className="break-all rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 font-mono text-xs">{url}</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className={buttonClass("secondary", "sm")}
-              onClick={() => navigator.clipboard.writeText(url).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
-            >
-              {copied ? "Copied" : "Copy link"}
-            </button>
-            {wa && (
-              <a href={wa} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
-                Send on WhatsApp
-              </a>
-            )}
-          </div>
-          <p className="text-xs text-text-muted">The payment shows up here automatically once the patient pays.</p>
+          <button
+            type="button"
+            className={buttonClass("secondary", "sm", "self-start")}
+            onClick={() => navigator.clipboard.writeText(url).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+          >
+            {copied ? "Copied" : "Copy link"}
+          </button>
+          <p className="text-xs text-text-muted">The payment shows up here automatically once the patient pays. Patients can also pay from their portal.</p>
         </>
       ) : (
         <button
