@@ -1,5 +1,11 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/db/types";
 import { createClient } from "@/lib/supabase/server";
+
+/** Any Supabase client: the signed-in user's (RLS) by default, or the admin client for server-to-server calls. */
+export type Db = SupabaseClient<Database>;
+const userDb = async (db?: Db) => db ?? (await createClient());
 import { daySlots, type Booking, type DayResult, type DayRules } from "@/lib/slots";
 import { addDays, timeToMinutes, weekdayOf, zonedParts, zonedToday, zonedToUtcIso } from "@/lib/time";
 
@@ -8,8 +14,8 @@ export const BLOCKING_STATUSES = ["tentative", "scheduled", "confirmed", "checke
 
 export type BookingSettings = { slotMinutes: number; slotCapacity: number; daysAhead: number; minNoticeMinutes: number; freeConsultationWeekday: number };
 
-export async function getBookingSettings(): Promise<BookingSettings> {
-  const supabase = await createClient();
+export async function getBookingSettings(db?: Db): Promise<BookingSettings> {
+  const supabase = await userDb(db);
   const { data } = await supabase.from("settings").select("key, value").is("branch_id", null).like("key", "booking.%");
   const get = (k: string, d: number) => {
     const v = data?.find((s) => s.key === k)?.value;
@@ -28,8 +34,8 @@ export async function getBookingSettings(): Promise<BookingSettings> {
 export type Provider = { id: string; name: string; roleKey: string; specialization: string | null };
 
 /** Doctors and therapists who work at a branch (home or extra), plus clinical super admins. */
-export async function branchProviders(branchId: string): Promise<Provider[]> {
-  const supabase = await createClient();
+export async function branchProviders(branchId: string, db?: Db): Promise<Provider[]> {
+  const supabase = await userDb(db);
   const [{ data: staff }, { data: extra }] = await Promise.all([
     supabase
       .from("staff_profiles")
@@ -53,8 +59,8 @@ type BranchCalendar = {
   holidays: Map<string, string>;
 };
 
-async function branchCalendar(branchId: string, from: string, to: string): Promise<BranchCalendar> {
-  const supabase = await createClient();
+async function branchCalendar(branchId: string, from: string, to: string, db?: Db): Promise<BranchCalendar> {
+  const supabase = await userDb(db);
   const [{ data: branch }, { data: hours }, { data: breaks }, { data: holidays }] = await Promise.all([
     supabase.from("branches").select("timezone").eq("id", branchId).single(),
     supabase.from("working_hours").select("weekday, is_closed, opens_at, closes_at").eq("branch_id", branchId),
@@ -91,8 +97,8 @@ export function rulesFor(cal: BranchCalendar, date: string): DayRules {
 }
 
 /** Bookings for [from, to] grouped by branch-local date. `excludeId` leaves out the appointment being rescheduled. */
-async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string, to: string, excludeId?: string) {
-  const supabase = await createClient();
+async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string, to: string, excludeId?: string, db?: Db) {
+  const supabase = await userDb(db);
   let q = supabase
     .from("appointments")
     .select("id, starts_at, ends_at, staff_id, room_id")
@@ -112,9 +118,9 @@ async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string
   return byDay;
 }
 
-async function staffOffDates(staffId: string | null | undefined, from: string, to: string) {
+async function staffOffDates(staffId: string | null | undefined, from: string, to: string, db?: Db) {
   if (!staffId) return new Set<string>();
-  const supabase = await createClient();
+  const supabase = await userDb(db);
   const { data } = await supabase.from("staff_off_days").select("date").eq("staff_id", staffId).gte("date", from).lte("date", to);
   return new Set((data ?? []).map((d) => d.date));
 }
@@ -130,12 +136,12 @@ export type AvailabilityInput = {
 };
 
 /** Slot results for each day in the range — drives the date strip (OFF/FULL) and the slot grid. */
-export async function availability(input: AvailabilityInput): Promise<{ timezone: string; days: (DayResult & { date: string })[] }> {
+export async function availability(input: AvailabilityInput, db?: Db): Promise<{ timezone: string; days: (DayResult & { date: string })[] }> {
   const to = addDays(input.from, Math.max(0, input.days - 1));
-  const [settings, cal, providers] = await Promise.all([getBookingSettings(), branchCalendar(input.branchId, input.from, to), branchProviders(input.branchId)]);
+  const [settings, cal, providers] = await Promise.all([getBookingSettings(db), branchCalendar(input.branchId, input.from, to, db), branchProviders(input.branchId, db)]);
   const [bookings, off] = await Promise.all([
-    bookingsByDay(input.branchId, cal, input.from, to, input.excludeAppointmentId),
-    staffOffDates(input.staffId, input.from, to),
+    bookingsByDay(input.branchId, cal, input.from, to, input.excludeAppointmentId, db),
+    staffOffDates(input.staffId, input.from, to, db),
   ]);
   const today = zonedToday(cal.timezone);
   const nowMinutes = zonedParts(new Date(), cal.timezone).minutes;

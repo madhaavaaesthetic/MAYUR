@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-/** Paths reachable without a staff session. Webhooks and cron authenticate with their own signatures/secrets. */
-const PUBLIC_PREFIXES = ["/login", "/api/webhooks/", "/api/cron"];
+/** Paths reachable without a staff session. Webhooks, cron and the public API authenticate with their own signatures/secrets. */
+const PUBLIC_PREFIXES = ["/login", "/api/webhooks/", "/api/cron", "/api/public/"];
 
 export async function proxy(request: NextRequest) {
   const { response, claims } = await updateSession(request);
