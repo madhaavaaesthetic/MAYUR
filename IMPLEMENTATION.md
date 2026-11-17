@@ -397,35 +397,35 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 ### Phase 0 — Accounts
 - [~] Cloudflare account + domain — client account `e8a1d98ced2fdbf012c3325e9f2178d3` (macaaestheticthane@gmail.com) connected via MCP; domain not yet added
 - [~] Supabase staging + prod projects (ap-south-1) — Mumbai project `fhvizzdeyxtbstxqhted` (client account) in use for development; second env project not yet created
-- [ ] Message Central account + WhatsApp sender + template approvals submitted
+- [~] Message Central account — customer id + auth key received 2026-11-18, OTP (SMS + WhatsApp) live; **still needed: WhatsApp Business sender + template approvals, SMS DLT templates** for confirmations/reminders
 - [ ] Razorpay keys + webhook secret
 - [ ] Resend domain verified
-- [ ] GitHub repo + protections
+- [~] GitHub repo `madhaavaaesthetic/MAYUR` (private, Workers Builds deploys `main`); branch protections not set
 - [ ] Client inputs collected (branches/GSTINs, prices, staff, caps, consents, legacy data)
 
 ### M1 — Foundation
 - [x] Scaffold (vinext) + design tokens + fonts + Supabase client helpers + session proxy + env template — build/typecheck/dev verified
 - [ ] shadcn/ui init (check it works with vinext/Vite)
 - [x] Supabase region decision — new Mumbai project `fhvizzdeyxtbstxqhted`; app + keys verified (MCP re-auth pending)
-- [ ] Cloudflare deploy pipeline + spike results recorded (§16) — needs `cf`/wrangler login to the client account or an API token
+- [x] Cloudflare deploy pipeline: Workers Builds on push to `main` (`pnpm run deploy`), live at mayur.madhaav-aesthetic.workers.dev
 - [x] Migrations 001–005, 016 applied to Mumbai project (2026-11-17); RLS persona test 21/21 passed (rolled back, no residue)
 - [x] Migration 017 (additive advisor fixes: 13 FK indexes, revoke `rls_auto_enable` API access, `patients.code` default) applied
 - [~] Migration 018 (policy split) **deferred** → `supabase/deferred/policy_split.sql`. The MCP auto-declines DROP POLICY here (3 attempts, user approved in chat). Pure performance; apply via SQL Editor some time, then re-run the RLS tests
 - [x] **M1 app (2026-11-17):** staff email+password login (`app/(auth)/login`, staff-access check after password), `proxy.ts` route guard with `?next=`, `lib/auth/staff.ts` (`getStaffContext`/`requireStaff`/`requirePermission`/`can`, branch cookie), admin shell (teal sidebar with ember active rail + "Soon" items, glass top bar with patient search, branch switcher, account link, sign-out), dashboard (KPIs + super-admin setup checklist), Patients (list/search/pagination, register → auto code, profile with tabs + change history, edit with phone lock, deactivate), Staff (list, add/edit, extra branches, deactivate, **create login** via admin API with one-time temp password), Settings (branch cards, branch details/GSTIN/address, weekly hours + breaks editor, rooms, holidays, add branch, booking rules), Services & Packages (editable per-branch ₹ price grid, duration, GST, active), Audit log (super admin), Account (change password). tsc + `pnpm build` clean; all protected routes redirect to login
 - [x] Super-admin logins exist (2026-11-17): **Madhaav Admin — macaaestheticthane@gmail.com** (requested by user, home BAM; sign-in verified: sees 3 branches, 23 services, audit log) and **Clinic Admin — support@madhaavaaesthetic.com**. Further logins via Staff → Create login, or `scripts/bootstrap-admin.mjs`
 - [x] Patient CSV import (`/patients/import`: header auto-mapping with common Indian spreadsheet names, DD/MM/YYYY dates, preview with per-row problems, server re-validation, in-file + existing-phone dedupe, 200-row batches, max 5,000) + export (`/patients/export`, formula-injection safe) + template. Parser/mapping unit checks 10/10
-- [x] Patient OTP portal login + My Record (`/p`, Message Central SMS/WhatsApp, migration 026) — first real login with a registered phone still to be confirmed by the client
+- [x] Patient OTP portal login + My Record (`/p`, Message Central SMS/WhatsApp, migration 026) — real SMS login verified by the user 2026-11-18. **Later (user): polish portal + portal-login UI**
 - [ ] M1 still open: in-browser click-through (Chrome extension not connected)
 - [x] Migration 019 `working_hour_breaks` (split shifts 10–13 & 16–20) applied
 - [x] `db/types.ts` generated; Supabase clients typed with `Database`; tsc clean
 - [x] Website import (`supabase/bootstrap/20261117_madhaav_website_import.sql`): 3 branches BAM/TNA/BHW with addresses + phones, hours + breaks, 8 rooms, 22 settings, 4 doctors (no logins yet), 6 categories, 23 services, 8 inactive draft packages. No prices (website ranges are market estimates)
-- [ ] Client to confirm: GSTINs, branch codes TNA/BHW, rooms, GST rates/SAC (CA), Dr. Mannu Singgh as super admin + email for his login, doctors' branch coverage, real prices
-- [ ] Staff auth + claims hook + permission matrix + middleware
-- [ ] Patient OTP auth (MC) + rate limiting
-- [ ] Settings: business/branches/rooms/hours/holidays/equipment
-- [ ] Staff CRUD + role/branch assignment
-- [ ] Patients: list/search/create/edit/profile shell/import/export
-- [ ] Audit log viewer
+- [ ] Client to confirm: GSTINs, branch codes TNA/BW, rooms, GST rates/SAC (CA), Dr. Mannu Singgh as super admin + email for his login, doctors' branch coverage, real prices
+- [x] Staff auth + permission matrix + proxy guard (permissions read per request; no JWT claims hook needed)
+- [x] Patient OTP auth (MC) + rate limiting
+- [~] Settings: branches/rooms/hours/holidays done; equipment screen pending
+- [x] Staff CRUD + role/branch assignment
+- [x] Patients: list/search/create/edit/profile shell/import/export
+- [x] Audit log viewer
 - [ ] M1 exit checks pass on staging
 
 ### M2 — Scheduling
@@ -440,16 +440,16 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 - [x] Patient profile Appointments tab; dashboard "Today"
 - [ ] Reminders/outbox (migration 014 shape) + Message Central WhatsApp/SMS + Resend — **needs client accounts/keys**
 - [x] Realtime: migration 023 publishes appointments + patients; `components/layout/live-refresh.tsx` refreshes the open screen (RLS-filtered, per branch, Live dot) — verified INSERT+UPDATE events
-- [ ] Drag-and-drop reschedule on the calendar
+- [x] Drag-and-drop reschedule on the day calendar (2026-11-18, `day-board.tsx`): drag along a row = new time, onto another provider row = reassign; snaps to `booking.slot_minutes` from opening time; server re-checks via `rescheduleAppointment` (same rules as the dialog); manual-slot holders get a "book anyway" prompt; only tentative/scheduled/confirmed move; optimistic with revert + error banner. Desktop only (touch uses the reschedule dialog)
 
-- [ ] Booking wizard (7 steps, drafts, manual slot)
-- [ ] Resource calendar + day/week/month + list + legend filters
-- [ ] Detail drawer: status flow, reschedule (drag + modal), cancel
-- [ ] Check-in + dues banner
+- [x] Booking wizard (drafts/enquiry hold, manual slot)
+- [~] Resource calendar day/week/list + legend filters (month view pending)
+- [x] Detail page: status flow, reschedule (modal), cancel; drag on day calendar
+- [~] Check-in done; dues banner needs M3 billing
 - [ ] Migration 014 + template manager + event config
 - [ ] Outbox + cron + MC WhatsApp/SMS + Resend + delivery webhooks
 - [ ] Message history + manual send
-- [ ] No-show cron + past-dated approval
+- [x] No-show cron + past-dated approval
 - [ ] M2 exit checks
 
 ### M3 — Billing
