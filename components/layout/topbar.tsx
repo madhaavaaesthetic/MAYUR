@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { Building2, LogOut, Search } from "lucide-react";
 import { Avatar } from "@/components/ui/card";
+import { LiveRefresh } from "./live-refresh";
 import { switchBranch } from "@/app/(admin)/actions";
 import { signOut } from "@/app/(auth)/login/actions";
 
@@ -38,6 +39,7 @@ export function Topbar({
       </form>
 
       <div className="ml-auto flex items-center gap-3">
+        <LiveRefresh branchId={activeBranchId} />
         <form ref={formRef} action={switchBranch} className="relative">
           <Building2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
           <label htmlFor="branch-switcher" className="sr-only">
