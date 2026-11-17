@@ -31,6 +31,10 @@ export default defineConfig({
       // Message Central (patient OTP over SMS/WhatsApp). Client-owned account.
       MC_CUSTOMER_ID: bindings.secret(),
       MC_AUTH_TOKEN: bindings.secret(),
+      // Razorpay (client account). Placeholder "not-configured" until the client shares live keys.
+      RAZORPAY_KEY_ID: bindings.secret(),
+      RAZORPAY_KEY_SECRET: bindings.secret(),
+      RAZORPAY_WEBHOOK_SECRET: bindings.secret(),
     },
   }),
 });

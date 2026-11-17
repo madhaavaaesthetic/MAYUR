@@ -10,7 +10,9 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { PrintButton, ReversePaymentButton, VoidInvoiceButton } from "../invoice-actions";
+import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { CreditNoteForm } from "../credit-note-form";
+import { PaymentLinkButton } from "../payment-link";
 import { PaymentPanel } from "../payment-panel";
 
 export const metadata: Metadata = { title: "Invoice" };
@@ -214,6 +216,18 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <CardHeader eyebrow={`Balance ${formatINR(inv.balance_paise)}`} title="Take payment" />
             <div className="p-5">
               <PaymentPanel branchId={inv.branch_id} patientId={inv.patient_id} invoiceId={inv.id} balancePaise={inv.balance_paise} walletPaise={wallet?.balance_paise ?? 0} autoFocus={pay === "1"} />
+            </div>
+            <div className="border-t border-border px-5 py-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Or collect online</p>
+              <PaymentLinkButton
+                branchId={inv.branch_id}
+                patientId={inv.patient_id}
+                invoiceId={inv.id}
+                amountPaise={inv.balance_paise}
+                patientPhone={patient.phone}
+                patientName={patient.full_name}
+                connected={razorpayConfigured()}
+              />
             </div>
           </Card>
         )}

@@ -7,6 +7,7 @@ import { MANUAL_METHODS } from "@/config/billing";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { creditNoteSplit, GstError } from "@/lib/gst";
 import { invoicePayload, type DraftLine } from "@/lib/invoice";
+import { createPaymentLink, razorpayConfigured, RazorpayError } from "@/lib/integrations/razorpay";
 import { createClient } from "@/lib/supabase/server";
 
 const uuid = z.string().uuid();
@@ -210,6 +211,51 @@ export async function createCreditNote(invoiceId: string, amountPaise: number, r
   revalidatePath("/billing");
   revalidatePath(`/patients/${inv.patient_id}`);
   return { id: noteId };
+}
+
+/** Razorpay payment link for an invoice's balance (or an advance when invoiceId is null). */
+export async function createPaymentLinkAction(input: { branchId: string; patientId: string; invoiceId: string | null; amountPaise: number }): Promise<{ error?: string; url?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "create")) return { error: "You don't have permission to request payments." };
+  if (!razorpayConfigured()) return { error: "Online payments aren't connected yet. Ask the admin to add the Razorpay keys." };
+  const supabase = await createClient();
+  const { data: patient } = await supabase.from("patients").select("full_name, phone, email, code").eq("id", uuid.parse(input.patientId)).maybeSingle();
+  if (!patient) return { error: "Patient not found." };
+
+  let description = `Advance for ${patient.full_name} (${patient.code})`;
+  let base = `ADV-${patient.code}`;
+  if (input.invoiceId) {
+    const { data: inv } = await supabase.from("invoices").select("number, balance_paise, status").eq("id", uuid.parse(input.invoiceId)).maybeSingle();
+    if (!inv || inv.status === "void") return { error: "Invoice not found." };
+    if (input.amountPaise > inv.balance_paise) return { error: "That's more than the balance due." };
+    description = `Invoice ${inv.number} · Madhaav Aesthetic`;
+    base = inv.number;
+  }
+  const referenceId = `${base}-${Date.now().toString(36)}`.slice(-40);
+  try {
+    const link = await createPaymentLink({
+      amountPaise: input.amountPaise,
+      referenceId,
+      description,
+      customer: { name: patient.full_name, contact: patient.phone, email: patient.email },
+      notes: { patient_code: patient.code, ...(input.invoiceId ? { invoice_id: input.invoiceId } : {}) },
+      expireBySeconds: Math.floor(Date.now() / 1000) + 7 * 24 * 3600,
+    });
+    const { error } = await supabase.rpc("register_payment_link", {
+      p_branch: uuid.parse(input.branchId),
+      p_patient: uuid.parse(input.patientId),
+      p_invoice: input.invoiceId ?? (null as unknown as string),
+      p_amount_paise: input.amountPaise,
+      p_rzp_link_id: link.id,
+      p_reference_id: link.reference_id,
+      p_short_url: link.short_url,
+    });
+    if (error) return { error: friendly(error, "The link was created but couldn't be saved. Don't send it; try again.") };
+    if (input.invoiceId) revalidatePath(`/billing/${input.invoiceId}`);
+    return { url: link.short_url };
+  } catch (e) {
+    return { error: e instanceof RazorpayError ? e.message : "Couldn't create the payment link." };
+  }
 }
 
 export async function closeDay(branchId: string, day: string): Promise<{ error?: string }> {

@@ -1475,6 +1475,100 @@ export type Database = {
           },
         ]
       }
+      payment_links: {
+        Row: {
+          amount_paise: number
+          branch_id: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          invoice_id: string | null
+          paid_at: string | null
+          patient_id: string
+          payment_id: string | null
+          reference_id: string
+          rzp_link_id: string
+          short_url: string
+          status: string
+        }
+        Insert: {
+          amount_paise: number
+          branch_id: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_id?: string | null
+          paid_at?: string | null
+          patient_id: string
+          payment_id?: string | null
+          reference_id: string
+          rzp_link_id: string
+          short_url: string
+          status?: string
+        }
+        Update: {
+          amount_paise?: number
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_id?: string | null
+          paid_at?: string | null
+          patient_id?: string
+          payment_id?: string | null
+          reference_id?: string
+          rzp_link_id?: string
+          short_url?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_links_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_splits: {
         Row: {
           amount_paise: number
@@ -1653,6 +1747,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      razorpay_events: {
+        Row: {
+          event: string
+          event_id: string
+          payload: Json
+          processed_at: string | null
+          received_at: string
+          result: string | null
+        }
+        Insert: {
+          event: string
+          event_id: string
+          payload: Json
+          processed_at?: string | null
+          received_at?: string
+          result?: string | null
+        }
+        Update: {
+          event?: string
+          event_id?: string
+          payload?: Json
+          processed_at?: string | null
+          received_at?: string
+          result?: string | null
+        }
+        Relationships: []
       }
       role_permissions: {
         Row: {
@@ -2284,6 +2405,15 @@ export type Database = {
         }
         Returns: number
       }
+      apply_razorpay_link_payment: {
+        Args: {
+          p_amount_paise: number
+          p_method: string
+          p_rzp_link_id: string
+          p_rzp_payment_id: string
+        }
+        Returns: string
+      }
       book_appointment: {
         Args: {
           p_branch_id: string
@@ -2320,6 +2450,18 @@ export type Database = {
           p_patient: string
           p_received_at?: string
           p_splits: Json
+        }
+        Returns: string
+      }
+      register_payment_link: {
+        Args: {
+          p_amount_paise: number
+          p_branch: string
+          p_invoice: string
+          p_patient: string
+          p_reference_id: string
+          p_rzp_link_id: string
+          p_short_url: string
         }
         Returns: string
       }
