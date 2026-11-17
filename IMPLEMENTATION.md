@@ -434,7 +434,8 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 - [x] Detail `/appointments/[id]`: status actions by state, reschedule (slot picker), cancel with reason, approve, history
 - [x] Patient profile Appointments tab; dashboard "Today"
 - [ ] Reminders/outbox (migration 014 shape) + Message Central WhatsApp/SMS + Resend — **needs client accounts/keys**
-- [ ] Drag-and-drop reschedule on the calendar; Realtime refresh (currently refresh-on-action)
+- [x] Realtime: migration 023 publishes appointments + patients; `components/layout/live-refresh.tsx` refreshes the open screen (RLS-filtered, per branch, Live dot) — verified INSERT+UPDATE events
+- [ ] Drag-and-drop reschedule on the calendar
 
 - [ ] Booking wizard (7 steps, drafts, manual slot)
 - [ ] Resource calendar + day/week/month + list + legend filters
