@@ -143,6 +143,29 @@ export function computeInvoice(lines: LineInput[], opts: { interState?: boolean;
   };
 }
 
+export type CreditBase = { taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number; totalPaise: number };
+export type CreditSplit = { taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number; roundOffPaise: number; amountPaise: number };
+
+/**
+ * Splits a credit-note amount (GST-inclusive) into taxable value and tax, in proportion to what is
+ * still creditable on the invoice (`remaining` = invoice values minus earlier credit notes).
+ * Crediting everything that remains reverses all remaining tax exactly (any invoice round-off goes
+ * to the note's own round-off), so a fully credited invoice nets to zero on every line of GSTR-1.
+ */
+export function creditNoteSplit(amountPaise: number, remaining: CreditBase): CreditSplit {
+  assertPaise(amountPaise, "Credit amount");
+  if (amountPaise === 0) throw new GstError("Credit amount must be more than zero");
+  if (amountPaise > remaining.totalPaise) throw new GstError("Credit is more than what's left on the invoice");
+  const base = remaining.taxablePaise + remaining.cgstPaise + remaining.sgstPaise + remaining.igstPaise;
+  // Everything left (or anything inside a positive round-off): reverse all remaining tax; the rest is round-off.
+  if (amountPaise === remaining.totalPaise || amountPaise >= base) {
+    return { taxablePaise: remaining.taxablePaise, cgstPaise: remaining.cgstPaise, sgstPaise: remaining.sgstPaise, igstPaise: remaining.igstPaise, roundOffPaise: amountPaise - base, amountPaise };
+  }
+  const cgst = mulDivRound(remaining.cgstPaise, amountPaise, base);
+  const igst = mulDivRound(remaining.igstPaise, amountPaise, base);
+  return { taxablePaise: amountPaise - 2 * cgst - igst, cgstPaise: cgst, sgstPaise: cgst, igstPaise: igst, roundOffPaise: 0, amountPaise };
+}
+
 /** Intra-state unless both state codes are known and differ (GSTIN's first two digits). */
 export function isInterState(supplierStateCode: string | null | undefined, placeOfSupplyStateCode: string | null | undefined) {
   return Boolean(supplierStateCode && placeOfSupplyStateCode && supplierStateCode !== placeOfSupplyStateCode);

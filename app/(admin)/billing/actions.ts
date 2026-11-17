@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MANUAL_METHODS } from "@/config/billing";
 import { can, requireStaff } from "@/lib/auth/staff";
-import { GstError } from "@/lib/gst";
+import { creditNoteSplit, GstError } from "@/lib/gst";
 import { invoicePayload, type DraftLine } from "@/lib/invoice";
 import { createClient } from "@/lib/supabase/server";
 
@@ -165,6 +165,51 @@ export async function voidInvoice(invoiceId: string, reason: string): Promise<{ 
   if (error) return { error: friendly(error, "Couldn't void the invoice.") };
   revalidatePath("/billing", "layout");
   return {};
+}
+
+/** Credit note for part or all of an invoice; GST split by lib/gst.ts in proportion to what's left. */
+export async function createCreditNote(invoiceId: string, amountPaise: number, reason: string): Promise<{ error?: string; id?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "refund")) return { error: "Only a manager can issue credit notes." };
+  if (!reason.trim()) return { error: "Give a reason." };
+  const supabase = await createClient();
+  const id = uuid.parse(invoiceId);
+  const [{ data: inv }, { data: prev }] = await Promise.all([
+    supabase.from("invoices").select("taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise, credited_paise, patient_id").eq("id", id).maybeSingle(),
+    supabase.from("credit_notes").select("taxable_paise, cgst_paise, sgst_paise, igst_paise").eq("invoice_id", id),
+  ]);
+  if (!inv) return { error: "Invoice not found." };
+  const used = (k: "taxable_paise" | "cgst_paise" | "sgst_paise" | "igst_paise") => (prev ?? []).reduce((s, c) => s + c[k], 0);
+
+  let split;
+  try {
+    split = creditNoteSplit(amountPaise, {
+      taxablePaise: inv.taxable_paise - used("taxable_paise"),
+      cgstPaise: inv.cgst_paise - used("cgst_paise"),
+      sgstPaise: inv.sgst_paise - used("sgst_paise"),
+      igstPaise: inv.igst_paise - used("igst_paise"),
+      totalPaise: inv.total_paise - inv.credited_paise,
+    });
+  } catch (e) {
+    return { error: e instanceof GstError ? e.message : "Couldn't calculate the credit note." };
+  }
+  const { data: noteId, error } = await supabase.rpc("create_credit_note", {
+    p_invoice: id,
+    p_split: {
+      amount_paise: split.amountPaise,
+      taxable_paise: split.taxablePaise,
+      cgst_paise: split.cgstPaise,
+      sgst_paise: split.sgstPaise,
+      igst_paise: split.igstPaise,
+      round_off_paise: split.roundOffPaise,
+    },
+    p_reason: reason.trim().slice(0, 300),
+  });
+  if (error || !noteId) return { error: friendly(error, "Couldn't create the credit note.") };
+  revalidatePath(`/billing/${id}`);
+  revalidatePath("/billing");
+  revalidatePath(`/patients/${inv.patient_id}`);
+  return { id: noteId };
 }
 
 export async function closeDay(branchId: string, day: string): Promise<{ error?: string }> {

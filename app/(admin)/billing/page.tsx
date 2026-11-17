@@ -193,6 +193,36 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <EmptyState title="No invoices on this day">Create one from New invoice, a patient&apos;s Billing tab, or an appointment.</EmptyState>
         )}
       </Card>
+
+      {can(ctx, "billing", "export") && (
+        <Card className="mt-5">
+          <CardHeader eyebrow={branch ? branch.name : "All your branches"} title="Exports for the accountant" />
+          <form action="/billing/export" method="get" className="flex flex-wrap items-end gap-3 p-5 text-sm">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-text">Report</span>
+              <select name="kind" className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2">
+                <option value="invoices">Invoice register</option>
+                <option value="items">Invoice lines (product/service detail)</option>
+                <option value="gst">GST rate-wise summary (GSTR-1 B2C)</option>
+                <option value="sac">SAC/HSN summary</option>
+                <option value="credit_notes">Credit notes</option>
+                <option value="collections">Collections by method</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-text">From</span>
+              <input type="date" name="from" defaultValue={`${date.slice(0, 8)}01`} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2" />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-text">To</span>
+              <input type="date" name="to" defaultValue={date} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2" />
+            </label>
+            <button type="submit" className={buttonClass("secondary", "sm", "h-9")}>
+              Download CSV
+            </button>
+          </form>
+        </Card>
+      )}
     </>
   );
 }

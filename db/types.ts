@@ -471,6 +471,105 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_notes: {
+        Row: {
+          amount_paise: number
+          branch_id: string
+          business_id: string
+          cgst_paise: number
+          created_at: string
+          created_by: string | null
+          id: string
+          igst_paise: number
+          invoice_id: string
+          note_date: string
+          number: string
+          patient_id: string
+          reason: string
+          round_off_paise: number
+          sgst_paise: number
+          taxable_paise: number
+          to_due_paise: number
+          to_wallet_paise: number
+        }
+        Insert: {
+          amount_paise: number
+          branch_id: string
+          business_id: string
+          cgst_paise: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          igst_paise: number
+          invoice_id: string
+          note_date: string
+          number: string
+          patient_id: string
+          reason: string
+          round_off_paise?: number
+          sgst_paise: number
+          taxable_paise: number
+          to_due_paise: number
+          to_wallet_paise: number
+        }
+        Update: {
+          amount_paise?: number
+          branch_id?: string
+          business_id?: string
+          cgst_paise?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          igst_paise?: number
+          invoice_id?: string
+          note_date?: string
+          number?: string
+          patient_id?: string
+          reason?: string
+          round_off_paise?: number
+          sgst_paise?: number
+          taxable_paise?: number
+          to_due_paise?: number
+          to_wallet_paise?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_notes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_requests: {
         Row: {
           id: string
@@ -789,6 +888,7 @@ export type Database = {
           cgst_paise: number
           created_at: string
           created_by: string | null
+          credited_paise: number
           discount_paise: number
           gross_paise: number
           id: string
@@ -820,6 +920,7 @@ export type Database = {
           cgst_paise: number
           created_at?: string
           created_by?: string | null
+          credited_paise?: number
           discount_paise: number
           gross_paise: number
           id?: string
@@ -851,6 +952,7 @@ export type Database = {
           cgst_paise?: number
           created_at?: string
           created_by?: string | null
+          credited_paise?: number
           discount_paise?: number
           gross_paise?: number
           id?: string
@@ -2201,6 +2303,10 @@ export type Database = {
         Returns: string
       }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
+      create_credit_note: {
+        Args: { p_invoice: string; p_reason: string; p_split: Json }
+        Returns: string
+      }
       create_invoice: {
         Args: { p_header: Json; p_items: Json }
         Returns: string

@@ -1,4 +1,4 @@
-import { computeInvoice, computeLine, GstError, isInterState, type LineInput } from "@/lib/gst";
+import { computeInvoice, computeLine, creditNoteSplit, GstError, isInterState, type LineInput } from "@/lib/gst";
 import { formatINR, paiseToRupeesInput, rupeesToPaise } from "@/lib/money";
 
 let pass = 0, fail = 0;
@@ -76,6 +76,24 @@ eq("round down", computeInvoice([L({ ratePaise: 100949, taxable: false })], { ro
 eq("round half up", computeInvoice([L({ ratePaise: 100950, taxable: false })], { roundToRupee: true }).totalPaise, 101000);
 eq("no rounding by default", computeInvoice([L({ ratePaise: 100949, taxable: false })]).totalPaise, 100949);
 eq("empty invoice", [computeInvoice([]).totalPaise, computeInvoice([]).byRate.length], [0, 0]);
+
+
+// ── Credit notes ──
+// Invoice from above: taxable 105663, CGST 7644, SGST 7644, round-off +49, total 121000 (base 120951).
+const rem = { taxablePaise: 105663, cgstPaise: 7644, sgstPaise: 7644, igstPaise: 0, totalPaise: 121000 };
+const cpick = (c: ReturnType<typeof creditNoteSplit>) => [c.taxablePaise, c.cgstPaise, c.sgstPaise, c.igstPaise, c.roundOffPaise];
+eq("full credit reverses all tax", cpick(creditNoteSplit(121000, rem)), [105663, 7644, 7644, 0, 49]);
+eq("credit inside round-off", cpick(creditNoteSplit(120980, rem)), [105663, 7644, 7644, 0, 29]);
+// 50000 of 120951: CGST = 7644 × 50000/120951 = 3159.95 → 3160; taxable = 50000 − 6320 = 43680
+eq("partial proportional", cpick(creditNoteSplit(50000, rem)), [43680, 3160, 3160, 0, 0]);
+const c1 = creditNoteSplit(50000, rem);
+const rem2 = { taxablePaise: rem.taxablePaise - c1.taxablePaise, cgstPaise: rem.cgstPaise - c1.cgstPaise, sgstPaise: rem.sgstPaise - c1.sgstPaise, igstPaise: 0, totalPaise: rem.totalPaise - c1.amountPaise };
+const c2 = creditNoteSplit(rem2.totalPaise, rem2);
+eq("two notes net to the invoice", [c1.taxablePaise + c2.taxablePaise, c1.cgstPaise + c2.cgstPaise, c1.roundOffPaise + c2.roundOffPaise], [105663, 7644, 49]);
+eq("igst credit", cpick(creditNoteSplit(59000, { taxablePaise: 100000, cgstPaise: 0, sgstPaise: 0, igstPaise: 18000, totalPaise: 118000 })), [50000, 0, 0, 9000, 0]);
+eq("negative round-off full credit", cpick(creditNoteSplit(100900, { taxablePaise: 85508, cgstPaise: 7696, sgstPaise: 7696, igstPaise: 0, totalPaise: 100900 })), [85508, 7696, 7696, 0, 0]);
+throws("credit above remaining", () => creditNoteSplit(121001, rem));
+throws("zero credit", () => creditNoteSplit(0, rem));
 
 // ── Place of supply ──
 eq("same state", isInterState("21", "21"), false);

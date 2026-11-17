@@ -10,6 +10,7 @@ import { APPOINTMENT_STATUSES, type AppointmentStatus } from "@/config/statuses"
 import { can, requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";
 import { PaymentPanel } from "../../billing/payment-panel";
+import { WalletAdjust } from "../../billing/wallet-adjust";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { setPatientActive } from "../actions";
@@ -315,7 +316,7 @@ export default async function PatientPage({
           </Card>
           <div className="flex flex-col gap-6">
             <Card>
-              <CardHeader eyebrow="Wallet" title={formatINR(billing.wallet)} />
+              <CardHeader eyebrow="Wallet" title={formatINR(billing.wallet)} actions={can(ctx, "billing", "approve") && <WalletAdjust patientId={p.id} />} />
               {can(ctx, "billing", "create") && (
                 <div className="border-b border-border p-5">
                   <p className="mb-3 text-sm text-text-muted">Take an advance; it can pay any future invoice at any branch.</p>

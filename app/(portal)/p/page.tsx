@@ -5,6 +5,7 @@ import { CalendarDays, FileText, LogOut, ReceiptIndianRupee } from "lucide-react
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { isPatientClaims } from "@/lib/auth/portal";
+import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/utils";
 import { portalSignOut } from "./actions";
@@ -35,6 +36,25 @@ type MyRecord = {
     business: string;
   };
   appointments: Visit[];
+  invoices: {
+    id: string;
+    number: string;
+    date: string;
+    status: "unpaid" | "partial" | "paid";
+    branch: string;
+    total_paise: number;
+    paid_paise: number;
+    credited_paise: number;
+    balance_paise: number;
+    items: string[];
+  }[];
+  wallet_paise: number;
+};
+
+const BILL: Record<string, { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
+  paid: { label: "Paid", tone: "success" },
+  partial: { label: "Part paid", tone: "warning" },
+  unpaid: { label: "Due", tone: "danger" },
 };
 
 const STATUS: Record<string, { label: string; tone: "neutral" | "info" | "success" | "warning" | "danger" }> = {
@@ -171,8 +191,38 @@ export default async function MyRecordPage() {
         </Card>
 
         <Card>
-          <CardHeader eyebrow="Billing" title="Bills & payments" />
-          <Empty icon={ReceiptIndianRupee}>No bills yet. Invoices and receipts from the clinic will appear here.</Empty>
+          <CardHeader
+            eyebrow="Billing"
+            title="Bills & payments"
+            actions={record.wallet_paise > 0 ? <Badge tone="info">Wallet {formatINR(record.wallet_paise)}</Badge> : undefined}
+          />
+          {record.invoices.length ? (
+            <ul className="divide-y divide-border">
+              {record.invoices.map((b) => {
+                const credited = b.credited_paise >= b.total_paise && b.credited_paise > 0;
+                const st = credited ? { label: "Credited", tone: "neutral" as const } : BILL[b.status] ?? { label: b.status, tone: "neutral" as const };
+                return (
+                  <li key={b.id} className="flex items-start justify-between gap-3 px-5 py-4">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-text">
+                        {formatINR(b.total_paise)} <span className="font-normal text-text-muted">· {new Date(`${b.date}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</span>
+                      </p>
+                      <p className="mt-0.5 truncate text-sm text-text">{b.items.join(", ")}</p>
+                      <p className="mt-0.5 text-xs text-text-muted">
+                        {b.branch} · <span className="font-mono">{b.number}</span>
+                        {b.balance_paise > 0 && <span className="font-semibold text-destructive"> · {formatINR(b.balance_paise)} due</span>}
+                      </p>
+                    </div>
+                    <Badge tone={st.tone} className="shrink-0">
+                      {st.label}
+                    </Badge>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty icon={ReceiptIndianRupee}>No bills yet. Invoices and receipts from the clinic will appear here.</Empty>
+          )}
         </Card>
 
         <Card>

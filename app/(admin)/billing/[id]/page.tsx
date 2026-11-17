@@ -10,6 +10,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { PrintButton, ReversePaymentButton, VoidInvoiceButton } from "../invoice-actions";
+import { CreditNoteForm } from "../credit-note-form";
 import { PaymentPanel } from "../payment-panel";
 
 export const metadata: Metadata = { title: "Invoice" };
@@ -31,7 +32,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
     .maybeSingle();
   if (!inv) notFound();
 
-  const [{ data: payments }, { data: wallet }, { data: business }] = await Promise.all([
+  const [{ data: payments }, { data: wallet }, { data: business }, { data: credits }] = await Promise.all([
     supabase
       .from("payments")
       .select("id, receipt_number, amount_paise, received_at, status, notes, reversal_reason, payment_splits(method, amount_paise, txn_ref), receiver:staff_profiles!payments_received_by_fkey(full_name)")
@@ -39,12 +40,14 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       .order("received_at"),
     supabase.from("wallets").select("balance_paise").eq("patient_id", inv.patient_id).maybeSingle(),
     supabase.from("businesses").select("name, legal_name").eq("id", inv.business_id).single(),
+    supabase.from("credit_notes").select("id, number, note_date, amount_paise, to_wallet_paise, reason").eq("invoice_id", inv.id).order("number"),
   ]);
 
   const branch = inv.branches as { name: string; code: string; gstin: string | null; address: Address; phone: string | null; email: string | null };
   const patient = inv.patients as { id: string; code: string; full_name: string; phone: string | null; email: string | null };
   const items = [...((inv.invoice_items ?? []) as { id: string; sort: number; description: string; sac_code: string | null; qty: number; rate_paise: number; discount_label: string | null; discount_paise: number; gst_pct: number; taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number }[])].sort((a, b) => a.sort - b.sort);
-  const status = INVOICE_STATUSES[inv.status as InvoiceStatus];
+  const fullyCredited = inv.credited_paise > 0 && inv.credited_paise >= inv.total_paise;
+  const status = fullyCredited ? { label: "Credited", tone: "neutral" as const } : INVOICE_STATUSES[inv.status as InvoiceStatus];
   const addr = [branch.address?.line1, branch.address?.locality, branch.address?.city, branch.address?.state, branch.address?.postal_code].filter(Boolean).join(", ");
 
   const byRate = new Map<number, { taxable: number; cgst: number; sgst: number; igst: number }>();
@@ -188,6 +191,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
               <dt>Total</dt>
               <dd className="tabular-nums">{formatINR(inv.total_paise)}</dd>
             </div>
+            {inv.credited_paise > 0 && <Row label="Credit notes" v={-inv.credited_paise} />}
             <Row label="Paid" v={inv.amount_paid_paise} />
             <div className={cn("flex justify-between font-semibold", inv.balance_paise > 0 && inv.status !== "void" ? "text-destructive" : "text-status-completed")}>
               <dt>Balance due</dt>
@@ -248,6 +252,34 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <p className="px-5 py-6 text-sm text-text-muted">No payments yet.</p>
           )}
         </Card>
+        {(credits?.length || (can(ctx, "billing", "refund") && inv.status !== "void" && inv.total_paise > inv.credited_paise)) && (
+          <Card>
+            <CardHeader title="Credit notes" />
+            {credits && credits.length > 0 && (
+              <ul className="divide-y divide-border border-b border-border">
+                {credits.map((c) => (
+                  <li key={c.id} className="px-5 py-3 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <Link href={`/billing/credit-notes/${c.id}`} className="font-mono text-xs font-semibold text-peacock-deep hover:underline">
+                        {c.number}
+                      </Link>
+                      <span className="font-semibold tabular-nums">−{formatINR(c.amount_paise)}</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-text-muted">
+                      {formatDate(c.note_date)} · {c.reason}
+                      {c.to_wallet_paise > 0 ? ` · ${formatINR(c.to_wallet_paise)} to wallet` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {can(ctx, "billing", "refund") && inv.status !== "void" && inv.total_paise > inv.credited_paise && (
+              <div className="p-5">
+                <CreditNoteForm invoiceId={inv.id} creditablePaise={inv.total_paise - inv.credited_paise} balancePaise={inv.balance_paise} />
+              </div>
+            )}
+          </Card>
+        )}
       </div>
     </div>
   );
