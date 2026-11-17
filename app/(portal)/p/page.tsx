@@ -5,7 +5,9 @@ import { CalendarDays, FileText, LogOut, ReceiptIndianRupee } from "lucide-react
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { isPatientClaims } from "@/lib/auth/portal";
+import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { formatINR } from "@/lib/money";
+import { PayBillButton } from "./pay-button";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/utils";
 import { portalSignOut } from "./actions";
@@ -109,7 +111,8 @@ function Empty({ icon: Icon, children }: { icon: typeof FileText; children: Reac
   );
 }
 
-export default async function MyRecordPage() {
+export default async function MyRecordPage({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+  const { paid } = await searchParams;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims || !isPatientClaims(claims.claims)) redirect("/p/login");
@@ -151,6 +154,21 @@ export default async function MyRecordPage() {
       </header>
 
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+        {paid &&
+          (() => {
+            const bill = record.invoices.find((b) => b.id === paid);
+            const settled = bill && bill.balance_paise <= 0;
+            return (
+              <div
+                role="status"
+                className={`rounded-[var(--radius-control)] px-4 py-3 text-sm ${settled ? "bg-status-completed-tint text-status-completed" : "bg-[#E3EEF9] text-peacock-deep"}`}
+              >
+                {settled
+                  ? `Payment received for bill ${bill.number}. Thank you!`
+                  : "Thank you! We're confirming your payment with the bank. This page updates by itself in a few seconds."}
+              </div>
+            );
+          })()}
         <section className="bg-peacock-gradient rounded-[var(--radius-card)] p-5 text-white">
           <p className="text-xs font-semibold uppercase tracking-wider text-white/80">{patient.business}</p>
           <h1 className="mt-1 font-display text-3xl leading-tight">{patient.full_name}</h1>
@@ -212,6 +230,7 @@ export default async function MyRecordPage() {
                         {b.branch} · <span className="font-mono">{b.number}</span>
                         {b.balance_paise > 0 && <span className="font-semibold text-destructive"> · {formatINR(b.balance_paise)} due</span>}
                       </p>
+                      {b.balance_paise >= 100 && <PayBillButton invoiceId={b.id} amountPaise={b.balance_paise} enabled={razorpayConfigured()} />}
                     </div>
                     <Badge tone={st.tone} className="shrink-0">
                       {st.label}

@@ -29,6 +29,8 @@ export async function createPaymentLink(input: {
   customer: { name: string; contact?: string | null; email?: string | null };
   notes: Record<string, string>;
   expireBySeconds?: number;
+  /** Where Razorpay sends the payer afterwards (GET). Informational only; the webhook records the money. */
+  callbackUrl?: string;
 }): Promise<PaymentLink> {
   if (!razorpayConfigured()) throw new RazorpayError("Razorpay isn't connected yet.");
   if (!Number.isSafeInteger(input.amountPaise) || input.amountPaise < 100) throw new RazorpayError("Online payments must be at least ₹1.");
@@ -49,6 +51,7 @@ export async function createPaymentLink(input: {
     reminder_enable: false,
     notes: input.notes,
     ...(input.expireBySeconds ? { expire_by: input.expireBySeconds } : {}),
+    ...(input.callbackUrl ? { callback_url: input.callbackUrl, callback_method: "get" } : {}),
   };
   let res: Response;
   try {

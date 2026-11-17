@@ -35,6 +35,8 @@ export function LiveRefresh({ branchId }: { branchId: string | null }) {
       .channel(`mayur-live-${branchId ?? "all"}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "appointments", ...branchFilter }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "patients" }, refresh)
+      // Invoices change when a payment lands (cash at the desk or Razorpay's webhook).
+      .on("postgres_changes", { event: "*", schema: "public", table: "invoices", ...branchFilter }, refresh)
       .subscribe((status) => {
         if (status === "SUBSCRIBED") setState("live");
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setState("offline");

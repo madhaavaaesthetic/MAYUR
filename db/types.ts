@@ -2442,6 +2442,17 @@ export type Database = {
         Returns: string
       }
       portal_my_record: { Args: never; Returns: Json }
+      portal_open_payment_link: { Args: { p_invoice: string }; Returns: string }
+      portal_register_payment_link: {
+        Args: {
+          p_amount_paise: number
+          p_invoice: string
+          p_reference_id: string
+          p_rzp_link_id: string
+          p_short_url: string
+        }
+        Returns: string
+      }
       record_payment: {
         Args: {
           p_branch: string
