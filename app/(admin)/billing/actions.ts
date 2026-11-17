@@ -1,0 +1,190 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { MANUAL_METHODS } from "@/config/billing";
+import { can, requireStaff } from "@/lib/auth/staff";
+import { GstError } from "@/lib/gst";
+import { invoicePayload, type DraftLine } from "@/lib/invoice";
+import { createClient } from "@/lib/supabase/server";
+
+const uuid = z.string().uuid();
+
+/** Messages raised by the billing functions are written for staff; constraint/internal errors are not. */
+function friendly(error: { message: string; code?: string } | null, fallback: string) {
+  if (!error) return fallback;
+  if (/violates check constraint/.test(error.message)) return /balance_paise_check/.test(error.message) ? "Not enough wallet balance." : fallback;
+  if (["23514", "42501", "P0001"].includes(error.code ?? "")) return error.message;
+  return fallback;
+}
+
+const discount = z
+  .union([
+    z.object({ kind: z.literal("percent"), pct: z.number().min(0).max(100) }),
+    z.object({ kind: z.literal("amount"), paise: z.number().int().min(0) }),
+  ])
+  .nullable();
+
+const line = z.object({
+  kind: z.enum(["service", "package", "consultation", "product", "other"]),
+  refId: uuid.nullable(),
+  description: z.string().trim().min(1, "Every line needs a description").max(200),
+  sacCode: z.string().regex(/^\d{4,8}$/).nullable(),
+  qty: z.number().positive().max(10000),
+  ratePaise: z.number().int().min(0).max(1e11),
+  discount,
+  gstPct: z.number().min(0).max(40),
+  mode: z.enum(["incl", "excl"]),
+  taxable: z.boolean(),
+  performedBy: uuid.nullable(),
+});
+
+const invoiceInput = z.object({
+  branchId: uuid,
+  patientId: uuid,
+  appointmentId: uuid.nullable(),
+  revenueSource: z.string().trim().min(1, "Choose a revenue source").max(60),
+  salespersonId: uuid.nullable(),
+  notes: z.string().trim().max(500).nullable(),
+  lines: z.array(line).min(1, "Add at least one line").max(200),
+  payNow: z.boolean(),
+});
+export type InvoiceInput = z.infer<typeof invoiceInput>;
+
+/** Highest discount % allowed per line: the most specific cap (service/package → category → global). */
+async function discountCaps(lines: DraftLine[]) {
+  const supabase = await createClient();
+  const [{ data: caps }, { data: svc }, { data: pkg }] = await Promise.all([
+    supabase.from("discount_caps").select("scope, ref_id, max_percent"),
+    supabase.from("services").select("id, category_id").in("id", lines.filter((l) => l.kind === "service" && l.refId).map((l) => l.refId!)),
+    supabase.from("packages").select("id, category_id").in("id", lines.filter((l) => l.kind === "package" && l.refId).map((l) => l.refId!)),
+  ]);
+  const cap = (scope: string, id: string | null | undefined) => caps?.find((c) => c.scope === scope && c.ref_id === (id ?? null))?.max_percent;
+  const global = cap("global", null);
+  const category = new Map([...(svc ?? []), ...(pkg ?? [])].map((r) => [r.id, r.category_id]));
+  return lines.map((l) => {
+    const own = l.refId ? cap(l.kind === "package" ? "package" : "service", l.refId) : undefined;
+    const cat = l.refId ? cap("category", category.get(l.refId)) : undefined;
+    const v = own ?? cat ?? global;
+    return v == null ? null : Number(v);
+  });
+}
+
+async function billingSettings() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("settings").select("value").is("branch_id", null).eq("key", "billing.round_to_rupee").maybeSingle();
+  return { roundToRupee: data?.value !== false };
+}
+
+export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "create")) return { error: "You don't have permission to create invoices." };
+  const parsed = invoiceInput.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the invoice." };
+  const input = parsed.data;
+  if (!ctx.branches.some((b) => b.id === input.branchId)) return { error: "You don't have access to that branch." };
+
+  // Discount caps (override needs billing.discount_override).
+  if (!can(ctx, "billing", "discount_override")) {
+    const caps = await discountCaps(input.lines);
+    for (const [i, l] of input.lines.entries()) {
+      const gross = Math.round(l.qty * l.ratePaise);
+      const pct = !l.discount || !gross ? 0 : l.discount.kind === "percent" ? l.discount.pct : (l.discount.paise / gross) * 100;
+      const max = caps[i];
+      if (max != null && pct > max + 1e-9) return { error: `"${l.description}": discount is above the ${max}% limit. Ask a manager to approve it.` };
+    }
+  }
+
+  let payload;
+  try {
+    payload = invoicePayload(input.lines, input, { interState: false, ...(await billingSettings()) });
+  } catch (e) {
+    return { error: e instanceof GstError ? e.message : "Couldn't calculate the invoice." };
+  }
+
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("create_invoice", { p_header: payload.p_header, p_items: payload.p_items });
+  if (error || !id) return { error: friendly(error, "Couldn't save the invoice.") };
+  revalidatePath("/billing");
+  revalidatePath(`/patients/${input.patientId}`);
+  redirect(`/billing/${id}${input.payNow && payload.totals.totalPaise > 0 ? "?pay=1" : ""}`);
+}
+
+const splitInput = z.object({
+  method: z.enum(MANUAL_METHODS as [string, ...string[]]),
+  amountPaise: z.number().int().positive("Amounts must be more than zero"),
+  txnRef: z.string().trim().max(80).nullable(),
+});
+
+export async function recordPayment(raw: {
+  branchId: string;
+  patientId: string;
+  invoiceId: string | null;
+  splits: { method: string; amountPaise: number; txnRef: string | null }[];
+  notes: string | null;
+}): Promise<{ error?: string; receipt?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "create")) return { error: "You don't have permission to take payments." };
+  const splits = z.array(splitInput).min(1, "Add a payment method").max(10).safeParse(raw.splits);
+  if (!splits.success) return { error: splits.error.issues[0]?.message };
+  const supabase = await createClient();
+  const { data: paymentId, error } = await supabase.rpc("record_payment", {
+    p_branch: uuid.parse(raw.branchId),
+    p_patient: uuid.parse(raw.patientId),
+    p_invoice: raw.invoiceId ? uuid.parse(raw.invoiceId) : (null as unknown as string),
+    p_splits: splits.data.map((s) => ({ method: s.method, amount_paise: s.amountPaise, txn_ref: s.txnRef })),
+    p_notes: raw.notes?.trim().slice(0, 300) || (null as unknown as string),
+  });
+  if (error || !paymentId) return { error: friendly(error, "Couldn't record the payment.") };
+  const { data: pay } = await supabase.from("payments").select("receipt_number").eq("id", paymentId).single();
+  if (raw.invoiceId) revalidatePath(`/billing/${raw.invoiceId}`);
+  revalidatePath("/billing");
+  revalidatePath(`/patients/${raw.patientId}`);
+  return { receipt: pay?.receipt_number };
+}
+
+export async function reversePayment(paymentId: string, reason: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "approve")) return { error: "Only a manager can reverse payments." };
+  if (!reason.trim()) return { error: "Give a reason." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reverse_payment", { p_payment: uuid.parse(paymentId), p_reason: reason.trim().slice(0, 300) });
+  if (error) return { error: friendly(error, "Couldn't reverse the payment.") };
+  revalidatePath("/billing", "layout");
+  revalidatePath("/patients", "layout");
+  return {};
+}
+
+export async function voidInvoice(invoiceId: string, reason: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "approve")) return { error: "Only a manager can void invoices." };
+  if (!reason.trim()) return { error: "Give a reason." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("void_invoice", { p_invoice: uuid.parse(invoiceId), p_reason: reason.trim().slice(0, 300) });
+  if (error) return { error: friendly(error, "Couldn't void the invoice.") };
+  revalidatePath("/billing", "layout");
+  return {};
+}
+
+export async function closeDay(branchId: string, day: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "approve")) return { error: "Only a manager can close the day." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Invalid date." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_day", { p_branch: uuid.parse(branchId), p_day: day });
+  if (error) return { error: friendly(error, "Couldn't close the day.") };
+  revalidatePath("/billing");
+  return {};
+}
+
+export async function adjustWallet(patientId: string, amountPaise: number, remarks: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "approve")) return { error: "Only a manager can adjust wallets." };
+  if (!Number.isSafeInteger(amountPaise) || amountPaise === 0) return { error: "Enter an amount." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("adjust_wallet", { p_patient: uuid.parse(patientId), p_amount_paise: amountPaise, p_kind: "adjustment", p_remarks: remarks.trim().slice(0, 300) });
+  if (error) return { error: friendly(error, "Couldn't adjust the wallet.") };
+  revalidatePath(`/patients/${patientId}`);
+  return {};
+}

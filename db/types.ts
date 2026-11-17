@@ -783,7 +783,7 @@ export type Database = {
         Row: {
           amount_paid_paise: number
           appointment_id: string | null
-          balance_paise: number | null
+          balance_paise: number
           branch_id: string
           business_id: string
           cgst_paise: number

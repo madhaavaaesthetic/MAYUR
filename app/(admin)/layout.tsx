@@ -22,16 +22,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (ctx.isSuperAdmin) visible.push("audit");
 
   return (
-    <div className="flex min-h-screen bg-canvas">
-      <Sidebar visible={visible} />
+    <div className="flex min-h-screen bg-canvas print:bg-white">
+      <div className="contents print:hidden">
+        <Sidebar visible={visible} />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          branches={ctx.branches}
-          activeBranchId={ctx.activeBranch?.id ?? null}
-          allowAll={ctx.isSuperAdmin}
-          user={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel }}
-        />
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <div className="contents print:hidden">
+          <Topbar
+            branches={ctx.branches}
+            activeBranchId={ctx.activeBranch?.id ?? null}
+            allowAll={ctx.isSuperAdmin}
+            user={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel }}
+          />
+        </div>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );

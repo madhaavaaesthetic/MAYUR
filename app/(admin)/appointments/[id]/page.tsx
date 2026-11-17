@@ -5,8 +5,10 @@ import { CalendarDays, Clock, DoorOpen, Stethoscope } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Avatar, Badge, Card, CardHeader } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/form";
+import { INVOICE_STATUSES, type InvoiceStatus } from "@/config/billing";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES, type AppointmentStatus, type AppointmentType } from "@/config/statuses";
 import { can, requirePermission } from "@/lib/auth/staff";
+import { formatINR } from "@/lib/money";
 import { branchProviders } from "@/lib/scheduling";
 import { createClient } from "@/lib/supabase/server";
 import { minutesLabel, zonedParts, zonedToday } from "@/lib/time";
@@ -41,17 +43,35 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const services = (a.appointment_services ?? []) as { duration_minutes: number; services: { name: string } | null }[];
   const duration = Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60_000);
 
-  const [{ data: history }, providers, { data: rooms }] = await Promise.all([
+  const seeBilling = !!patient && can(ctx, "billing", "view");
+  const [{ data: history }, providers, { data: rooms }, { data: open }, { data: visitInvoices }] = await Promise.all([
     supabase.from("appointment_status_history").select("id, from_status, to_status, at, note, staff_profiles(full_name)").eq("appointment_id", a.id).order("at"),
     branchProviders(branch.id),
     supabase.from("rooms").select("id, name").eq("branch_id", branch.id).eq("is_active", true).order("name"),
+    seeBilling
+      ? supabase.from("invoices").select("balance_paise").eq("patient_id", patient!.id).in("status", ["unpaid", "partial"])
+      : Promise.resolve({ data: [] as { balance_paise: number }[] }),
+    seeBilling
+      ? supabase.from("invoices").select("id, number, status, total_paise").eq("appointment_id", a.id).neq("status", "void")
+      : Promise.resolve({ data: [] as { id: string; number: string; status: string; total_paise: number }[] }),
   ]);
+  const dues = (open ?? []).reduce((s, i) => s + i.balance_paise, 0);
 
   return (
     <div className="mx-auto max-w-5xl">
       {booked && (
         <div className="mb-5">
           <FormMessage tone="success">Appointment booked.</FormMessage>
+        </div>
+      )}
+      {dues > 0 && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-status-no-show-tint px-4 py-2.5 text-sm text-crimson">
+          <span>
+            <strong className="tabular-nums">{formatINR(dues)}</strong> outstanding from earlier invoices. Collect it at check-in.
+          </span>
+          <Link href={`/patients/${patient!.id}?tab=billing`} className={buttonClass("secondary", "sm")}>
+            View dues
+          </Link>
         </div>
       )}
       {a.needs_approval && (
@@ -167,8 +187,23 @@ export default async function AppointmentPage({ params, searchParams }: { params
             ) : (
               <p className="text-sm text-text-muted">You can view this appointment but not change it.</p>
             )}
-            {(status === "scheduled" || status === "confirmed") && (
-              <p className="mt-4 text-xs text-text-muted">Outstanding dues will show here at check-in once Billing (M3) is live.</p>
+            {seeBilling && (
+              <div className="mt-5 border-t border-border pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Billing</p>
+                {(visitInvoices ?? []).map((iv) => (
+                  <Link key={iv.id} href={`/billing/${iv.id}`} className="mb-1 flex items-center justify-between text-sm hover:underline">
+                    <span className="font-mono text-xs text-peacock-deep">{iv.number}</span>
+                    <span className="tabular-nums">
+                      {formatINR(iv.total_paise)} · {INVOICE_STATUSES[iv.status as InvoiceStatus].label}
+                    </span>
+                  </Link>
+                ))}
+                {can(ctx, "billing", "create") && status !== "cancelled" && (
+                  <Link href={`/billing/new?appointment=${a.id}`} className={buttonClass(visitInvoices?.length ? "secondary" : "primary", "sm", "mt-2")}>
+                    {visitInvoices?.length ? "Another invoice for this visit" : "Bill this visit"}
+                  </Link>
+                )}
+              </div>
             )}
             {!patient && (
               <p className="mt-4 text-xs text-text-muted">

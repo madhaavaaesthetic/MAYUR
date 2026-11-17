@@ -5,8 +5,11 @@ import { Pencil } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Avatar, Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/form";
+import { INVOICE_STATUSES, type InvoiceStatus } from "@/config/billing";
 import { APPOINTMENT_STATUSES, type AppointmentStatus } from "@/config/statuses";
 import { can, requirePermission } from "@/lib/auth/staff";
+import { formatINR } from "@/lib/money";
+import { PaymentPanel } from "../../billing/payment-panel";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { setPatientActive } from "../actions";
@@ -18,7 +21,7 @@ const TABS = [
   { key: "appointments", label: "Appointments" },
   { key: "clinical", label: "Clinical & Rx", soon: "M4 (consultations, prescriptions, treatment plans)" },
   { key: "packages", label: "Packages", soon: "M4 (package sessions and progress)" },
-  { key: "billing", label: "Billing", soon: "M3 (invoices, payments, wallet)" },
+  { key: "billing", label: "Billing" },
   { key: "photos", label: "Photos", soon: "M4 (before/after library with consent)" },
   { key: "history", label: "Change history", superAdmin: true },
 ] as const;
@@ -100,6 +103,21 @@ export default async function PatientPage({
             .order("starts_at", { ascending: false })
             .limit(100)
         ).data
+      : null;
+
+  const billing =
+    current.key === "billing" && can(ctx, "billing", "view")
+      ? await Promise.all([
+          supabase
+            .from("invoices")
+            .select("id, number, invoice_date, status, total_paise, balance_paise, branches(code)")
+            .eq("patient_id", p.id)
+            .order("invoice_date", { ascending: false })
+            .order("number", { ascending: false })
+            .limit(100),
+          supabase.from("wallets").select("balance_paise").eq("patient_id", p.id).maybeSingle(),
+          supabase.from("wallet_transactions").select("id, kind, amount_paise, balance_after, remarks, created_at").eq("patient_id", p.id).order("created_at", { ascending: false }).limit(20),
+        ]).then(([inv, w, tx]) => ({ invoices: inv.data ?? [], wallet: w.data?.balance_paise ?? 0, txns: tx.data ?? [] }))
       : null;
 
   const actorIds = [...new Set((history ?? []).map((h) => h.actor_staff_id).filter(Boolean))] as string[];
@@ -249,6 +267,85 @@ export default async function PatientPage({
             <EmptyState title="No appointments yet" />
           )}
         </Card>
+      )}
+
+      {current.key === "billing" && !billing && (
+        <Card>
+          <EmptyState title="Billing is restricted">Your role can&apos;t see invoices.</EmptyState>
+        </Card>
+      )}
+
+      {billing && (
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          <Card>
+            <CardHeader
+              title={`${billing.invoices.length} invoice${billing.invoices.length === 1 ? "" : "s"}`}
+              eyebrow={(() => {
+                const due = billing.invoices.filter((i) => i.status === "unpaid" || i.status === "partial").reduce((s, i) => s + i.balance_paise, 0);
+                return due ? `${formatINR(due)} due` : "Nothing due";
+              })()}
+              actions={
+                can(ctx, "billing", "create") && (
+                  <Link href={`/billing/new?patient=${p.id}`} className={buttonClass("primary", "sm")}>
+                    New invoice
+                  </Link>
+                )
+              }
+            />
+            {billing.invoices.length ? (
+              <ul className="divide-y divide-border">
+                {billing.invoices.map((i) => {
+                  const st = INVOICE_STATUSES[i.status as InvoiceStatus];
+                  return (
+                    <li key={i.id}>
+                      <Link href={`/billing/${i.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm hover:bg-shell">
+                        <span className="w-36 font-mono text-xs text-peacock-deep">{i.number}</span>
+                        <span className="w-28 tabular-nums text-text-muted">{formatDate(i.invoice_date)}</span>
+                        <span className="flex-1 font-semibold tabular-nums text-text">{formatINR(i.total_paise)}</span>
+                        {i.balance_paise > 0 && i.status !== "void" && <span className="tabular-nums text-destructive">{formatINR(i.balance_paise)} due</span>}
+                        <Badge tone={st.tone}>{st.label}</Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyState title="No invoices yet" />
+            )}
+          </Card>
+          <div className="flex flex-col gap-6">
+            <Card>
+              <CardHeader eyebrow="Wallet" title={formatINR(billing.wallet)} />
+              {can(ctx, "billing", "create") && (
+                <div className="border-b border-border p-5">
+                  <p className="mb-3 text-sm text-text-muted">Take an advance; it can pay any future invoice at any branch.</p>
+                  <PaymentPanel branchId={ctx.activeBranch?.id ?? ctx.staff.homeBranchId} patientId={p.id} invoiceId={null} balancePaise={null} walletPaise={billing.wallet} />
+                </div>
+              )}
+              {billing.txns.length ? (
+                <ul className="divide-y divide-border text-sm">
+                  {billing.txns.map((t) => (
+                    <li key={t.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                      <span>
+                        <span className="capitalize text-text">{t.kind}</span>
+                        <span className="block text-xs text-text-muted">
+                          {formatDateTime(t.created_at)}
+                          {t.remarks ? ` · ${t.remarks}` : ""}
+                        </span>
+                      </span>
+                      <span className={cn("tabular-nums", t.amount_paise > 0 ? "text-status-completed" : "text-text")}>
+                        {t.amount_paise > 0 ? "+" : "−"}
+                        {formatINR(Math.abs(t.amount_paise))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-4 text-sm text-text-muted">No wallet activity.</p>
+              )}
+            </Card>
+          </div>
+        </div>
       )}
 
       {"soon" in current && (
