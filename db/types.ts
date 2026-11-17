@@ -519,6 +519,45 @@ export type Database = {
           },
         ]
       }
+      day_closures: {
+        Row: {
+          branch_id: string
+          closed_at: string
+          closed_by: string | null
+          day: string
+          totals: Json
+        }
+        Insert: {
+          branch_id: string
+          closed_at?: string
+          closed_by?: string | null
+          day: string
+          totals: Json
+        }
+        Update: {
+          branch_id?: string
+          closed_at?: string
+          closed_by?: string | null
+          day?: string
+          totals?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_closures_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_closures_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discount_caps: {
         Row: {
           business_id: string
@@ -550,6 +589,35 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_series: {
+        Row: {
+          branch_id: string
+          fy: string
+          kind: string
+          next_no: number
+        }
+        Insert: {
+          branch_id: string
+          fy: string
+          kind: string
+          next_no?: number
+        }
+        Update: {
+          branch_id?: string
+          fy?: string
+          kind?: string
+          next_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_series_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
             referencedColumns: ["id"]
           },
         ]
@@ -620,6 +688,239 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_items: {
+        Row: {
+          cgst_paise: number
+          description: string
+          discount_label: string | null
+          discount_paise: number
+          gross_paise: number
+          gst_mode: string
+          gst_pct: number
+          id: string
+          igst_paise: number
+          invoice_id: string
+          kind: string
+          performed_by: string | null
+          qty: number
+          rate_paise: number
+          ref_id: string | null
+          sac_code: string | null
+          sgst_paise: number
+          sort: number
+          taxable: boolean
+          taxable_paise: number
+          total_paise: number
+        }
+        Insert: {
+          cgst_paise: number
+          description: string
+          discount_label?: string | null
+          discount_paise: number
+          gross_paise: number
+          gst_mode: string
+          gst_pct: number
+          id?: string
+          igst_paise: number
+          invoice_id: string
+          kind: string
+          performed_by?: string | null
+          qty: number
+          rate_paise: number
+          ref_id?: string | null
+          sac_code?: string | null
+          sgst_paise: number
+          sort: number
+          taxable: boolean
+          taxable_paise: number
+          total_paise: number
+        }
+        Update: {
+          cgst_paise?: number
+          description?: string
+          discount_label?: string | null
+          discount_paise?: number
+          gross_paise?: number
+          gst_mode?: string
+          gst_pct?: number
+          id?: string
+          igst_paise?: number
+          invoice_id?: string
+          kind?: string
+          performed_by?: string | null
+          qty?: number
+          rate_paise?: number
+          ref_id?: string | null
+          sac_code?: string | null
+          sgst_paise?: number
+          sort?: number
+          taxable?: boolean
+          taxable_paise?: number
+          total_paise?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_items_performed_by_fkey"
+            columns: ["performed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          amount_paid_paise: number
+          appointment_id: string | null
+          balance_paise: number | null
+          branch_id: string
+          business_id: string
+          cgst_paise: number
+          created_at: string
+          created_by: string | null
+          discount_paise: number
+          gross_paise: number
+          id: string
+          igst_paise: number
+          inter_state: boolean
+          invoice_date: string
+          notes: string | null
+          number: string
+          patient_id: string
+          revenue_source: string
+          round_off_paise: number
+          salesperson_id: string | null
+          sgst_paise: number
+          status: string
+          taxable_paise: number
+          total_paise: number
+          type: string
+          updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount_paid_paise?: number
+          appointment_id?: string | null
+          balance_paise?: number | null
+          branch_id: string
+          business_id: string
+          cgst_paise: number
+          created_at?: string
+          created_by?: string | null
+          discount_paise: number
+          gross_paise: number
+          id?: string
+          igst_paise: number
+          inter_state?: boolean
+          invoice_date: string
+          notes?: string | null
+          number: string
+          patient_id: string
+          revenue_source: string
+          round_off_paise?: number
+          salesperson_id?: string | null
+          sgst_paise: number
+          status?: string
+          taxable_paise: number
+          total_paise: number
+          type?: string
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount_paid_paise?: number
+          appointment_id?: string | null
+          balance_paise?: number | null
+          branch_id?: string
+          business_id?: string
+          cgst_paise?: number
+          created_at?: string
+          created_by?: string | null
+          discount_paise?: number
+          gross_paise?: number
+          id?: string
+          igst_paise?: number
+          inter_state?: boolean
+          invoice_date?: string
+          notes?: string | null
+          number?: string
+          patient_id?: string
+          revenue_source?: string
+          round_off_paise?: number
+          salesperson_id?: string | null
+          sgst_paise?: number
+          status?: string
+          taxable_paise?: number
+          total_paise?: number
+          type?: string
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_salesperson_id_fkey"
+            columns: ["salesperson_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1068,6 +1369,138 @@ export type Database = {
             columns: ["registered_branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_splits: {
+        Row: {
+          amount_paise: number
+          id: string
+          method: string
+          payment_id: string
+          remarks: string | null
+          txn_ref: string | null
+        }
+        Insert: {
+          amount_paise: number
+          id?: string
+          method: string
+          payment_id: string
+          remarks?: string | null
+          txn_ref?: string | null
+        }
+        Update: {
+          amount_paise?: number
+          id?: string
+          method?: string
+          payment_id?: string
+          remarks?: string | null
+          txn_ref?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_splits_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_paise: number
+          branch_id: string
+          business_id: string
+          created_at: string
+          id: string
+          invoice_id: string | null
+          notes: string | null
+          patient_id: string
+          receipt_number: string
+          received_at: string
+          received_by: string | null
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          status: string
+        }
+        Insert: {
+          amount_paise: number
+          branch_id: string
+          business_id: string
+          created_at?: string
+          id?: string
+          invoice_id?: string | null
+          notes?: string | null
+          patient_id: string
+          receipt_number: string
+          received_at?: string
+          received_by?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          status?: string
+        }
+        Update: {
+          amount_paise?: number
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          invoice_id?: string | null
+          notes?: string | null
+          patient_id?: string
+          receipt_number?: string
+          received_at?: string
+          received_by?: string | null
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_received_by_fkey"
+            columns: ["received_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_reversed_by_fkey"
+            columns: ["reversed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1558,6 +1991,110 @@ export type Database = {
           },
         ]
       }
+      wallet_transactions: {
+        Row: {
+          amount_paise: number
+          balance_after: number
+          created_at: string
+          created_by: string | null
+          id: string
+          invoice_id: string | null
+          kind: string
+          patient_id: string
+          payment_id: string | null
+          remarks: string | null
+        }
+        Insert: {
+          amount_paise: number
+          balance_after: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_id?: string | null
+          kind: string
+          patient_id: string
+          payment_id?: string | null
+          remarks?: string | null
+        }
+        Update: {
+          amount_paise?: number
+          balance_after?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_id?: string | null
+          kind?: string
+          patient_id?: string
+          payment_id?: string | null
+          remarks?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["patient_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallets: {
+        Row: {
+          balance_paise: number
+          business_id: string
+          patient_id: string
+          updated_at: string
+        }
+        Insert: {
+          balance_paise?: number
+          business_id: string
+          patient_id: string
+          updated_at?: string
+        }
+        Update: {
+          balance_paise?: number
+          business_id?: string
+          patient_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallets_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallets_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: true
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       working_hour_breaks: {
         Row: {
           branch_id: string
@@ -1636,6 +2173,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_wallet: {
+        Args: {
+          p_amount_paise: number
+          p_kind: string
+          p_patient: string
+          p_remarks: string
+        }
+        Returns: number
+      }
       book_appointment: {
         Args: {
           p_branch_id: string
@@ -1654,7 +2200,31 @@ export type Database = {
         }
         Returns: string
       }
+      close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
+      create_invoice: {
+        Args: { p_header: Json; p_items: Json }
+        Returns: string
+      }
       portal_my_record: { Args: never; Returns: Json }
+      record_payment: {
+        Args: {
+          p_branch: string
+          p_invoice: string
+          p_notes?: string
+          p_patient: string
+          p_received_at?: string
+          p_splits: Json
+        }
+        Returns: string
+      }
+      reverse_payment: {
+        Args: { p_payment: string; p_reason: string }
+        Returns: undefined
+      }
+      void_invoice: {
+        Args: { p_invoice: string; p_reason: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

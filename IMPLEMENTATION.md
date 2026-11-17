@@ -419,7 +419,7 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 - [x] Migration 019 `working_hour_breaks` (split shifts 10–13 & 16–20) applied
 - [x] `db/types.ts` generated; Supabase clients typed with `Database`; tsc clean
 - [x] Website import (`supabase/bootstrap/20261117_madhaav_website_import.sql`): 3 branches BAM/TNA/BHW with addresses + phones, hours + breaks, 8 rooms, 22 settings, 4 doctors (no logins yet), 6 categories, 23 services, 8 inactive draft packages. No prices (website ranges are market estimates)
-- [ ] Client to confirm: GSTINs, branch codes TNA/BW, rooms, GST rates/SAC (CA), Dr. Mannu Singgh as super admin + email for his login, doctors' branch coverage, real prices
+- [ ] Client to confirm (GSTINs received + applied 2026-11-18): branch codes TNA/BW, rooms, GST rates/SAC (CA), Dr. Mannu Singgh as super admin + email for his login, doctors' branch coverage, real prices
 - [x] Staff auth + permission matrix + proxy guard (permissions read per request; no JWT claims hook needed)
 - [x] Patient OTP auth (MC) + rate limiting
 - [~] Settings: branches/rooms/hours/holidays done; equipment screen pending
