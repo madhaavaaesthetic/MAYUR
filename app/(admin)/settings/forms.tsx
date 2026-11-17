@@ -154,6 +154,7 @@ export function BookingRulesForm({ action, initial }: { action: Action; initial:
     { key: "booking.slot_capacity", label: "Patients per slot", hint: "Website default is 2." },
     { key: "booking.days_ahead", label: "Bookable days ahead", hint: "How far ahead patients can book." },
     { key: "booking.min_notice_minutes", label: "Minimum notice (minutes)", hint: "Same-day online bookings." },
+    { key: "booking.no_show_grace_minutes", label: "No-show after (minutes)", hint: "Unattended bookings become no-shows this long after their end time." },
   ];
   return (
     <form action={formAction} className="flex flex-col gap-4 p-5" noValidate>

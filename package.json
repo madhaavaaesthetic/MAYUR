@@ -39,7 +39,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "vite preview",
-    "deploy": "vinext-cloudflare deploy"
+    "deploy": "vinext-cloudflare deploy",
+    "test": "node tests/run.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

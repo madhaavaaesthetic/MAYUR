@@ -35,7 +35,7 @@ export type NavKey =
 
 const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soon?: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { key: "appointments", label: "Appointments", href: "/appointments", icon: CalendarDays, soon: "M2" },
+  { key: "appointments", label: "Appointments", href: "/appointments", icon: CalendarDays },
   { key: "patients", label: "Patients", href: "/patients", icon: Users },
   { key: "enquiries", label: "Enquiries", href: "/enquiries", icon: Inbox, soon: "M6" },
   { key: "billing", label: "Billing", href: "/billing", icon: Receipt, soon: "M3" },

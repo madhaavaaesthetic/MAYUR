@@ -5,6 +5,7 @@ import { Pencil } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Avatar, Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/form";
+import { APPOINTMENT_STATUSES, type AppointmentStatus } from "@/config/statuses";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Patient" };
 
 const TABS = [
   { key: "overview", label: "Overview" },
-  { key: "appointments", label: "Appointments", soon: "M2 (scheduling)" },
+  { key: "appointments", label: "Appointments" },
   { key: "clinical", label: "Clinical & Rx", soon: "M4 (consultations, prescriptions, treatment plans)" },
   { key: "packages", label: "Packages", soon: "M4 (package sessions and progress)" },
   { key: "billing", label: "Billing", soon: "M3 (invoices, payments, wallet)" },
@@ -88,6 +89,19 @@ export default async function PatientPage({
             .limit(50)
         ).data
       : null;
+  const appointments =
+    current.key === "appointments"
+      ? (
+          await supabase
+            .from("appointments")
+            .select("id, status, type, starts_at, branches(code, timezone), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+            .eq("patient_id", p.id)
+            .neq("status", "draft")
+            .order("starts_at", { ascending: false })
+            .limit(100)
+        ).data
+      : null;
+
   const actorIds = [...new Set((history ?? []).map((h) => h.actor_staff_id).filter(Boolean))] as string[];
   const actors = actorIds.length
     ? new Map(((await supabase.from("staff_profiles").select("id, full_name").in("id", actorIds)).data ?? []).map((s) => [s.id, s.full_name]))
@@ -184,6 +198,55 @@ export default async function PatientPage({
             </dl>
           </Card>
         </div>
+      )}
+
+      {current.key === "appointments" && (
+        <Card>
+          <CardHeader
+            title={`${appointments?.length ?? 0} appointment${appointments?.length === 1 ? "" : "s"}`}
+            actions={
+              can(ctx, "appointments", "create") && (
+                <Link href={`/appointments/new?patient=${p.id}`} className={buttonClass("primary", "sm")}>
+                  Book appointment
+                </Link>
+              )
+            }
+          />
+          {appointments && appointments.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {appointments.map((ap) => {
+                const br = ap.branches as { code: string; timezone: string } | null;
+                const st = APPOINTMENT_STATUSES[ap.status as AppointmentStatus];
+                const when = new Date(ap.starts_at).toLocaleString("en-IN", {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                  timeZone: br?.timezone ?? "Asia/Kolkata",
+                });
+                const svc = ((ap.appointment_services ?? []) as { services: { name: string } | null }[]).map((x) => x.services?.name).filter(Boolean).join(", ");
+                return (
+                  <li key={ap.id}>
+                    <Link href={`/appointments/${ap.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm hover:bg-shell">
+                      <span className="w-52 font-semibold tabular-nums text-text">{when}</span>
+                      <span className="flex-1 text-text-muted">
+                        {svc || ap.type} · {(ap.staff as { full_name: string } | null)?.full_name ?? "Any doctor"} · {br?.code}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: st.tint === "transparent" ? "var(--color-surface-sunken)" : st.tint, color: st.color }}>
+                        <span className="size-1.5 rounded-full" style={{ background: st.color }} />
+                        {st.label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState title="No appointments yet" />
+          )}
+        </Card>
       )}
 
       {"soon" in current && (

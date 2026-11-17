@@ -7,6 +7,7 @@ import { FormMessage } from "@/components/ui/form";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, istStartOfDayIso } from "@/lib/utils";
+import { APPOINTMENT_STATUSES, type AppointmentStatus } from "@/config/statuses";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -47,6 +48,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           .limit(5),
       ])
     : [{ count: 0 }, { count: 0 }, { data: [] }];
+
+  // Today's appointments (India time) for the active branch, or every accessible branch.
+  const canSeeAppts = can(ctx, "appointments", "view");
+  const dayStart = istStartOfDayIso();
+  const dayEnd = new Date(new Date(dayStart).getTime() + 86_400_000).toISOString();
+  let apptQuery = supabase
+    .from("appointments")
+    .select("id, status, starts_at, guest_name, patients(full_name), staff:staff_profiles!appointments_staff_id_fkey(full_name)")
+    .gte("starts_at", dayStart)
+    .lt("starts_at", dayEnd)
+    .not("status", "in", "(draft,cancelled)")
+    .order("starts_at");
+  if (branch) apptQuery = apptQuery.eq("branch_id", branch.id);
+  const todayAppts = canSeeAppts ? ((await apptQuery).data ?? []) : [];
 
   // Setup checklist for super admins: what still needs the clinic's input.
   let checklist: { done: boolean; text: string; href?: string }[] = [];
@@ -91,12 +106,49 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Kpi label="Patients" value={patientCount ?? 0} tint="bg-blush/60" />
           <Kpi label="Registered today" value={todayCount ?? 0} tint="bg-[#E3EEF9]" />
-          <Kpi label="Branches" value={ctx.branches.length} tint="bg-status-completed-tint" />
+          <Kpi label="Appointments today" value={todayAppts.length} tint="bg-status-completed-tint" />
           <Kpi label="Your role" value={ctx.staff.roleLabel} tint="bg-status-checked-in-tint" />
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
+        {canSeeAppts && (
+          <Card className="lg:col-span-2">
+            <CardHeader
+              title="Today"
+              eyebrow={`${todayAppts.length} appointment${todayAppts.length === 1 ? "" : "s"}`}
+              actions={
+                <Link href="/appointments" className="text-sm font-semibold text-primary hover:underline">
+                  Open calendar
+                </Link>
+              }
+            />
+            {todayAppts.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {todayAppts.slice(0, 8).map((ap) => {
+                  const st = APPOINTMENT_STATUSES[ap.status as AppointmentStatus];
+                  return (
+                    <li key={ap.id}>
+                      <Link href={`/appointments/${ap.id}`} className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-shell">
+                        <span className="w-20 font-semibold tabular-nums">
+                          {new Date(ap.starts_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
+                        </span>
+                        <span className="flex-1 truncate">{(ap.patients as { full_name: string } | null)?.full_name ?? `${ap.guest_name} (enquiry)`}</span>
+                        <span className="hidden truncate text-text-muted sm:block">{(ap.staff as { full_name: string } | null)?.full_name ?? ""}</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: st.tint === "transparent" ? "var(--color-surface-sunken)" : st.tint, color: st.color }}>
+                          <span className="size-1.5 rounded-full" style={{ background: st.color }} />
+                          {st.label}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="px-5 py-6 text-sm text-text-muted">No appointments today.</div>
+            )}
+          </Card>
+        )}
         {canSeePatients && (
           <Card>
             <CardHeader

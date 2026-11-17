@@ -17,6 +17,235 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_services: {
+        Row: {
+          appointment_id: string
+          duration_minutes: number
+          service_id: string
+        }
+        Insert: {
+          appointment_id: string
+          duration_minutes: number
+          service_id: string
+        }
+        Update: {
+          appointment_id?: string
+          duration_minutes?: number
+          service_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_services_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointment_status_history: {
+        Row: {
+          appointment_id: string
+          at: string
+          by_staff_id: string | null
+          from_status: string | null
+          id: number
+          note: string | null
+          to_status: string
+        }
+        Insert: {
+          appointment_id: string
+          at?: string
+          by_staff_id?: string | null
+          from_status?: string | null
+          id?: never
+          note?: string | null
+          to_status: string
+        }
+        Update: {
+          appointment_id?: string
+          at?: string
+          by_staff_id?: string | null
+          from_status?: string | null
+          id?: never
+          note?: string | null
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_status_history_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_status_history_by_staff_id_fkey"
+            columns: ["by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointments: {
+        Row: {
+          approved_by: string | null
+          assistant_staff_id: string | null
+          booked_by: string | null
+          branch_id: string
+          business_id: string
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          checked_in_at: string | null
+          completed_at: string | null
+          created_at: string
+          ends_at: string
+          engaged_at: string | null
+          equipment_id: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          needs_approval: boolean
+          notes: string | null
+          patient_id: string | null
+          room_id: string | null
+          source: string
+          staff_id: string | null
+          starts_at: string
+          status: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          approved_by?: string | null
+          assistant_staff_id?: string | null
+          booked_by?: string | null
+          branch_id: string
+          business_id: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          checked_in_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          ends_at: string
+          engaged_at?: string | null
+          equipment_id?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          needs_approval?: boolean
+          notes?: string | null
+          patient_id?: string | null
+          room_id?: string | null
+          source?: string
+          staff_id?: string | null
+          starts_at: string
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_by?: string | null
+          assistant_staff_id?: string | null
+          booked_by?: string | null
+          branch_id?: string
+          business_id?: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          checked_in_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          ends_at?: string
+          engaged_at?: string | null
+          equipment_id?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          needs_approval?: boolean
+          notes?: string | null
+          patient_id?: string | null
+          room_id?: string | null
+          source?: string
+          staff_id?: string | null
+          starts_at?: string
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_assistant_staff_id_fkey"
+            columns: ["assistant_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_booked_by_fkey"
+            columns: ["booked_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1217,7 +1446,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      book_appointment: {
+        Args: {
+          p_branch_id: string
+          p_ends_at: string
+          p_guest_name: string
+          p_guest_phone: string
+          p_notes: string
+          p_patient_id: string
+          p_room_id: string
+          p_services: Json
+          p_source: string
+          p_staff_id: string
+          p_starts_at: string
+          p_status: string
+          p_type: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

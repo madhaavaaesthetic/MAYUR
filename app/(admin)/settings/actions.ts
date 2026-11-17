@@ -183,6 +183,7 @@ const RULES = {
   "booking.slot_capacity": { min: 1, max: 20 },
   "booking.days_ahead": { min: 1, max: 365 },
   "booking.min_notice_minutes": { min: 0, max: 2880 },
+  "booking.no_show_grace_minutes": { min: 15, max: 1440 },
   "promo.free_consultation_weekday": { min: -1, max: 6 },
 } as const;
 

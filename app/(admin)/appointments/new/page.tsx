@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { Card, PageHeader } from "@/components/ui/card";
+import { can, requirePermission } from "@/lib/auth/staff";
+import { branchProviders, getBookingSettings } from "@/lib/scheduling";
+import { createClient } from "@/lib/supabase/server";
+import { zonedToday } from "@/lib/time";
+import { BookingWizard } from "./booking-wizard";
+
+export const metadata: Metadata = { title: "Book appointment" };
+
+export default async function NewAppointmentPage({ searchParams }: { searchParams: Promise<{ branch?: string; patient?: string }> }) {
+  const ctx = await requirePermission("appointments", "create");
+  const sp = await searchParams;
+  const branch = ctx.branches.find((b) => b.id === sp.branch) ?? ctx.activeBranch;
+
+  if (!branch) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader eyebrow="Appointments" title="Book an appointment" />
+        <Card className="p-6">
+          <p className="mb-4 text-sm text-text-muted">Which branch is this booking for?</p>
+          <div className="flex flex-wrap gap-2">
+            {ctx.branches.map((b) => (
+              <Link key={b.id} href={`/appointments/new?branch=${b.id}${sp.patient ? `&patient=${sp.patient}` : ""}`} className={buttonClass("secondary")}>
+                {b.name} ({b.code})
+              </Link>
+            ))}
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  const supabase = await createClient();
+  const [{ data: services }, { data: rooms }, { data: branchRow }, providers, settings, { data: patient }] = await Promise.all([
+    supabase.from("services").select("id, code, name, duration_minutes, requires_staff_role, service_categories(name, sort)").eq("is_active", true).order("name"),
+    supabase.from("rooms").select("id, name, space_type").eq("branch_id", branch.id).eq("is_active", true).order("name"),
+    supabase.from("branches").select("timezone").eq("id", branch.id).single(),
+    branchProviders(branch.id),
+    getBookingSettings(),
+    sp.patient ? supabase.from("patients").select("id, code, full_name, phone").eq("id", sp.patient).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+
+  const serviceList = (services ?? [])
+    .map((s) => {
+      const cat = s.service_categories as { name: string; sort: number } | null;
+      return { id: s.id, code: s.code, name: s.name, category: cat?.name ?? "Other", sort: cat?.sort ?? 99, duration: s.duration_minutes, requiresRole: s.requires_staff_role };
+    })
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <PageHeader eyebrow={`Appointments · ${branch.name}`} title="Book an appointment" />
+      <BookingWizard
+        branch={branch}
+        today={zonedToday(branchRow?.timezone ?? "Asia/Kolkata")}
+        services={serviceList}
+        providers={providers}
+        rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name, spaceType: r.space_type }))}
+        canManual={can(ctx, "appointments", "manual_slot")}
+        canRegister={can(ctx, "patients", "create")}
+        freeConsultationWeekday={settings.freeConsultationWeekday}
+        initialPatient={patient ? { id: patient.id, code: patient.code, name: patient.full_name, phone: patient.phone } : null}
+      />
+    </div>
+  );
+}
