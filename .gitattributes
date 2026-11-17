@@ -1,0 +1,5 @@
+# Store text files with LF so Linux build machines (Cloudflare Workers Builds) see identical files.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary
