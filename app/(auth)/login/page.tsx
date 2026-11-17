@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getStaffContext } from "@/lib/auth/staff";
 import { LoginForm } from "./login-form";
@@ -36,7 +37,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p className="mb-6 mt-1 text-sm text-text-muted">Use the email your clinic admin set up for you.</p>
             <LoginForm next={next} />
           </div>
-          <p className="mt-6 text-center text-xs text-text-muted">Patients: the patient portal arrives in a later release.</p>
+          <p className="mt-6 text-center text-xs text-text-muted">
+            Patient? <Link href="/p/login" className="font-semibold text-peacock hover:underline">See your record</Link>
+          </p>
         </div>
       </section>
     </main>

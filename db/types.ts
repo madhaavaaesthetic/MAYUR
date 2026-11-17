@@ -17,6 +17,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_ref_counters: {
+        Row: {
+          branch_id: string
+          next_value: number
+          ref_date: string
+        }
+        Insert: {
+          branch_id: string
+          next_value?: number
+          ref_date: string
+        }
+        Update: {
+          branch_id?: string
+          next_value?: number
+          ref_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_ref_counters_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appointment_ref_serials: {
+        Row: {
+          branch_id: string
+          next_value: number
+        }
+        Insert: {
+          branch_id: string
+          next_value?: number
+        }
+        Update: {
+          branch_id?: string
+          next_value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_ref_serials_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: true
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_services: {
         Row: {
           appointment_id: string
@@ -1023,6 +1072,53 @@ export type Database = {
           },
         ]
       }
+      portal_otp_requests: {
+        Row: {
+          attempts: number
+          channel: string
+          created_at: string
+          id: string
+          ip_hash: string | null
+          patient_id: string | null
+          phone: string
+          status: string
+          verification_id: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          channel: string
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          patient_id?: string | null
+          phone: string
+          status?: string
+          verification_id?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          patient_id?: string | null
+          phone?: string
+          status?: string
+          verification_id?: string | null
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_otp_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_permissions: {
         Row: {
           action: string
@@ -1558,6 +1654,7 @@ export type Database = {
         }
         Returns: string
       }
+      portal_my_record: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

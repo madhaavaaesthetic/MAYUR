@@ -1,0 +1,189 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { redirect } from "next/navigation";
+import { CalendarDays, FileText, LogOut, ReceiptIndianRupee } from "lucide-react";
+import { LiveRefresh } from "@/components/layout/live-refresh";
+import { Badge, Card, CardHeader } from "@/components/ui/card";
+import { isPatientClaims } from "@/lib/auth/portal";
+import { createClient } from "@/lib/supabase/server";
+import { formatPhone } from "@/lib/utils";
+import { portalSignOut } from "./actions";
+
+export const metadata: Metadata = { title: "My record" };
+export const dynamic = "force-dynamic";
+
+type Visit = {
+  id: string;
+  ref: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  type: string;
+  branch: string;
+  timezone: string | null;
+  doctor: string | null;
+  services: string[];
+};
+type MyRecord = {
+  patient: {
+    code: string;
+    full_name: string;
+    phone: string | null;
+    email: string | null;
+    date_of_birth: string | null;
+    registered_branch: string;
+    business: string;
+  };
+  appointments: Visit[];
+};
+
+const STATUS: Record<string, { label: string; tone: "neutral" | "info" | "success" | "warning" | "danger" }> = {
+  scheduled: { label: "Booked", tone: "warning" },
+  confirmed: { label: "Confirmed", tone: "info" },
+  checked_in: { label: "At the clinic", tone: "info" },
+  engaged: { label: "In treatment", tone: "info" },
+  completed: { label: "Completed", tone: "success" },
+  no_show: { label: "Missed", tone: "danger" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+const TYPE: Record<string, string> = { consultation: "Consultation", follow_up: "Follow-up", counselling: "Counselling", procedure: "Procedure" };
+const ACTIVE = new Set(["scheduled", "confirmed", "checked_in", "engaged"]);
+
+function when(v: Visit) {
+  const tz = v.timezone ?? "Asia/Kolkata";
+  const day = new Intl.DateTimeFormat("en-IN", { timeZone: tz, weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(v.starts_at));
+  const time = new Intl.DateTimeFormat("en-IN", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(v.starts_at));
+  return { day, time: time.toLowerCase() };
+}
+
+function VisitRow({ v }: { v: Visit }) {
+  const { day, time } = when(v);
+  const status = STATUS[v.status] ?? { label: v.status, tone: "neutral" as const };
+  const what = v.services.length ? v.services.join(", ") : TYPE[v.type] ?? v.type;
+  return (
+    <li className="flex items-start justify-between gap-3 px-5 py-4">
+      <div className="min-w-0">
+        <p className="font-semibold text-text">
+          {day} <span className="font-normal text-text-muted">· {time}</span>
+        </p>
+        <p className="mt-0.5 truncate text-sm text-text">{what}</p>
+        <p className="mt-0.5 text-xs text-text-muted">
+          {v.branch}
+          {v.doctor ? ` · ${v.doctor}` : ""}
+          {v.ref ? <span className="ml-1 font-mono tabular-nums"> · {v.ref}</span> : null}
+        </p>
+      </div>
+      <Badge tone={status.tone} className="shrink-0">
+        {status.label}
+      </Badge>
+    </li>
+  );
+}
+
+function Empty({ icon: Icon, children }: { icon: typeof FileText; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-5 py-6 text-sm text-text-muted">
+      <Icon className="size-5 shrink-0 text-text-muted" aria-hidden />
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export default async function MyRecordPage() {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims || !isPatientClaims(claims.claims)) redirect("/p/login");
+
+  const { data } = await supabase.rpc("portal_my_record");
+  const record = data as MyRecord | null;
+  if (!record?.patient) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-shell px-4">
+        <Card className="max-w-sm p-6 text-center">
+          <p className="text-text">This record isn&apos;t available any more. Please contact the clinic.</p>
+          <form action={portalSignOut} className="mt-4">
+            <button className="text-sm font-semibold text-peacock hover:underline">Sign out</button>
+          </form>
+        </Card>
+      </main>
+    );
+  }
+
+  const { patient, appointments } = record;
+  const now = Date.now();
+  const upcoming = appointments.filter((a) => ACTIVE.has(a.status) && new Date(a.ends_at).getTime() >= now).reverse();
+  const past = appointments.filter((a) => !upcoming.includes(a));
+
+  return (
+    <div className="min-h-screen bg-shell">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+          <Image src="/logo.png" alt="MAYUR" width={1812} height={868} priority className="h-auto w-28" />
+          <div className="flex items-center gap-4">
+            <LiveRefresh branchId={null} />
+            <form action={portalSignOut}>
+              <button className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted hover:text-text">
+                <LogOut className="size-4" aria-hidden /> Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+        <section className="bg-peacock-gradient rounded-[var(--radius-card)] p-5 text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/80">{patient.business}</p>
+          <h1 className="mt-1 font-display text-3xl leading-tight">{patient.full_name}</h1>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/90">
+            <div>
+              <dt className="sr-only">Patient ID</dt>
+              <dd className="font-mono tabular-nums">{patient.code}</dd>
+            </div>
+            {patient.phone && (
+              <div>
+                <dt className="sr-only">Mobile</dt>
+                <dd className="tabular-nums">{formatPhone(patient.phone)}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="sr-only">Registered at</dt>
+              <dd>Registered at {patient.registered_branch}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <Card>
+          <CardHeader eyebrow="Appointments" title="Upcoming visits" />
+          {upcoming.length ? (
+            <ul className="divide-y divide-border">{upcoming.map((v) => <VisitRow key={v.id} v={v} />)}</ul>
+          ) : (
+            <Empty icon={CalendarDays}>No upcoming visits. To book, call the clinic or use the Madhaav website.</Empty>
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader eyebrow="History" title="Past visits & procedures" />
+          {past.length ? (
+            <ul className="divide-y divide-border">{past.map((v) => <VisitRow key={v.id} v={v} />)}</ul>
+          ) : (
+            <Empty icon={CalendarDays}>Your past visits will be listed here.</Empty>
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader eyebrow="Billing" title="Bills & payments" />
+          <Empty icon={ReceiptIndianRupee}>No bills yet. Invoices and receipts from the clinic will appear here.</Empty>
+        </Card>
+
+        <Card>
+          <CardHeader eyebrow="Documents" title="Reports & prescriptions" />
+          <Empty icon={FileText}>No reports yet. Lab reports and prescriptions your doctor shares will appear here.</Empty>
+        </Card>
+
+        <p className="pb-4 text-center text-xs text-text-muted">
+          Something looks wrong? Please tell the reception at {patient.registered_branch}; they can update your record.
+        </p>
+      </main>
+    </div>
+  );
+}
