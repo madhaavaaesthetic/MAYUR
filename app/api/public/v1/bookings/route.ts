@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { authorized, json, resolveBranch, resolveService } from "@/lib/public-api";
-import { availability } from "@/lib/scheduling";
+import { authorized, json, resolveBranch, resolveService, websiteAvailability } from "@/lib/public-api";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { timeToMinutes, zonedToUtcIso } from "@/lib/time";
 import { normalizeIndianPhone } from "@/lib/utils";
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
 
   // Authoritative slot check: the website's list may be a few seconds old.
   const start = timeToMinutes(b.time);
-  const { days } = await availability({ branchId: branch.id, from: b.date, days: 1, durationMinutes: duration }, db);
+  const { days } = await websiteAvailability(db, branch.id, b.date, duration);
   const slot = days[0]?.slots.find((s) => s.start === start);
   if (slot?.status !== "open") return json({ error: "Slot not available", slotTaken: slot?.status === "full" }, 409);
 

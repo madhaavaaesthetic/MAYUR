@@ -97,7 +97,7 @@ export function rulesFor(cal: BranchCalendar, date: string): DayRules {
 }
 
 /** Bookings for [from, to] grouped by branch-local date. `excludeId` leaves out the appointment being rescheduled. */
-async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string, to: string, excludeId?: string, db?: Db) {
+async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string, to: string, excludeId?: string, db?: Db, types?: string[]) {
   const supabase = await userDb(db);
   let q = supabase
     .from("appointments")
@@ -107,6 +107,7 @@ async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string
     .gte("starts_at", zonedToUtcIso(from, 0, cal.timezone))
     .lt("starts_at", zonedToUtcIso(addDays(to, 1), 0, cal.timezone));
   if (excludeId) q = q.neq("id", excludeId);
+  if (types?.length) q = q.in("type", types);
   const { data } = await q;
   const byDay = new Map<string, Booking[]>();
   for (const a of data ?? []) {
@@ -133,6 +134,10 @@ export type AvailabilityInput = {
   staffId?: string | null;
   roomId?: string | null;
   excludeAppointmentId?: string;
+  /** Override the "no doctor chosen" cap (default: slot capacity × providers). */
+  branchCapacity?: number;
+  /** Only count these appointment types against capacity (default: all). */
+  countTypes?: string[];
 };
 
 /** Slot results for each day in the range — drives the date strip (OFF/FULL) and the slot grid. */
@@ -140,7 +145,7 @@ export async function availability(input: AvailabilityInput, db?: Db): Promise<{
   const to = addDays(input.from, Math.max(0, input.days - 1));
   const [settings, cal, providers] = await Promise.all([getBookingSettings(db), branchCalendar(input.branchId, input.from, to, db), branchProviders(input.branchId, db)]);
   const [bookings, off] = await Promise.all([
-    bookingsByDay(input.branchId, cal, input.from, to, input.excludeAppointmentId, db),
+    bookingsByDay(input.branchId, cal, input.from, to, input.excludeAppointmentId, db, input.countTypes),
     staffOffDates(input.staffId, input.from, to, db),
   ]);
   const today = zonedToday(cal.timezone);
@@ -152,7 +157,7 @@ export async function availability(input: AvailabilityInput, db?: Db): Promise<{
       slotMinutes: settings.slotMinutes,
       durationMinutes: input.durationMinutes,
       staffCapacity: settings.slotCapacity,
-      branchCapacity: settings.slotCapacity * Math.max(1, providers.length),
+      branchCapacity: input.branchCapacity ?? settings.slotCapacity * Math.max(1, providers.length),
       staffId: input.staffId,
       roomId: input.roomId,
       staffOff: off.has(date),

@@ -1,5 +1,17 @@
 import "server-only";
-import type { Db } from "@/lib/scheduling";
+import { availability, getBookingSettings, type Db } from "@/lib/scheduling";
+
+/**
+ * Website rule (same as the site's old email-based flow): at most `booking.slot_capacity` (2)
+ * consultations/follow-ups per slot per clinic. Procedures in the OT don't block consultation slots.
+ */
+export async function websiteAvailability(db: Db, branchId: string, date: string, durationMinutes: number) {
+  const settings = await getBookingSettings(db);
+  return availability(
+    { branchId, from: date, days: 1, durationMinutes, branchCapacity: settings.slotCapacity, countTypes: ["consultation", "follow_up"] },
+    db,
+  );
+}
 
 /**
  * Server-to-server API used by the Madhaav website (madhaavaaesthetic.com) to read availability

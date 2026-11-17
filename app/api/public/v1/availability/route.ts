@@ -1,5 +1,4 @@
-import { authorized, json, resolveBranch } from "@/lib/public-api";
-import { availability } from "@/lib/scheduling";
+import { authorized, json, resolveBranch, websiteAvailability } from "@/lib/public-api";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +21,7 @@ export async function GET(request: Request) {
   const branch = await resolveBranch(db, clinic);
   if (!branch) return json({ error: "Unknown clinic" }, 404);
 
-  const { days } = await availability({ branchId: branch.id, from: date, days: 1, durationMinutes: minutes }, db);
+  const { days } = await websiteAvailability(db, branch.id, date, minutes);
   const day = days[0]!;
   return json({
     clinic: branch.code,
