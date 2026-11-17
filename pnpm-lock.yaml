@@ -24,13 +24,13 @@ importers:
         specifier: 1.3.4
         version: 1.3.4(@cloudflare/vite-plugin@2.0.0-beta.v.17(@types/node@26.6.6)(vite@8.3.0(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(workerd@1.20261113.1))(cf@1.0.0-beta.32(@types/node@26.6.6))(vinext@1.4.5(@types/node@26.6.6)(@vitejs/plugin-react@6.3.0(vite@8.3.0(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))(@vitejs/plugin-rsc@0.5.39(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.112.2))(react@19.3.1)(vite@8.3.0(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.112.2))(react@19.3.1)(vite@8.3.0(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))
       clsx:
-        specifier: ^2.1.1
+        specifier: 2.1.1
         version: 2.1.1
       date-fns:
         specifier: 4.4.0
         version: 4.4.0
       lucide-react:
-        specifier: ^1.73.0
+        specifier: 1.73.0
         version: 1.73.0(@types/react@19.3.0)(react@19.3.1)
       react:
         specifier: 19.3.1
@@ -48,7 +48,7 @@ importers:
         specifier: 0.0.1
         version: 0.0.1
       tailwind-merge:
-        specifier: ^3.7.0
+        specifier: 3.7.0
         version: 3.7.0
       vinext:
         specifier: 1.4.5
