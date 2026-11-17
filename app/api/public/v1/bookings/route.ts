@@ -110,5 +110,7 @@ export async function POST(request: Request) {
   const { data: appointmentId, error } = await db.rpc("book_appointment", args as unknown as Parameters<typeof db.rpc<"book_appointment">>[1]);
   if (error || !appointmentId) return json({ error: "Could not create the appointment" }, 500);
 
-  return json({ appointmentId, patientCode: patient.code, newPatient, branch: branch.code }, 201);
+  // The booking reference (MA-<BRANCH>-<DDMMYY>-<serial>) is what the website shows the patient; staff search the same value.
+  const { data: created } = await db.from("appointments").select("ref").eq("id", appointmentId).single();
+  return json({ ref: created?.ref ?? null, appointmentId, patientCode: patient.code, newPatient, branch: branch.code }, 201);
 }

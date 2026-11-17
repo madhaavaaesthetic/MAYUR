@@ -83,9 +83,13 @@ export default async function AppointmentPage({ params, searchParams }: { params
                 <>{a.guest_name} <span className="text-base text-text-muted">(enquiry, not registered)</span></>
               )}
             </h1>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted">
-              {patient && <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-text">{patient.code}</span>}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted">
+              <span className="rounded-full bg-[#E3EEF9] px-2.5 py-0.5 font-mono text-xs font-semibold text-peacock-deep" title="Booking reference (the number given to the patient)">
+                {a.ref}
+              </span>
+              {patient && <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-text" title="Patient number">{patient.code}</span>}
               <span className="tabular-nums">{formatPhone(patient?.phone ?? a.guest_phone)}</span>
+              {a.source === "website" && <Badge tone="info">Booked on website</Badge>}
             </div>
           </div>
           <span

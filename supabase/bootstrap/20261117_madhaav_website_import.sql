@@ -43,7 +43,7 @@ begin
   returning id into tna;
 
   insert into public.branches (business_id, code, name, invoice_prefix, phone, address)
-  values (biz, 'BHW', 'Bhiwadi', 'MAY/BHW', '+919116004222', jsonb_build_object(  -- CONFIRM code BHW
+  values (biz, 'BHW', 'Bhiwadi', 'MAY/BHW', '+919116004222', jsonb_build_object(  -- renamed to BW on 2026-11-18 (user)
       'line1', 'First Floor, D-11, Madhav Marg, Bhagat Singh Colony', 'locality', 'U.I.T.',
       'city', 'Bhiwadi', 'district', 'Khairthal-Tijara', 'state', 'Rajasthan', 'state_code', 'RJ', 'postal_code', '301019',
       'geo', jsonb_build_object('lat', 28.2057328, 'lng', 76.8113928),

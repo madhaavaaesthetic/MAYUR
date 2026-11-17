@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { Building2, LogOut, Search } from "lucide-react";
 import { Avatar } from "@/components/ui/card";
 import { LiveRefresh } from "./live-refresh";
+import { NotificationBell } from "./notification-bell";
 import { switchBranch } from "@/app/(admin)/actions";
 import { signOut } from "@/app/(auth)/login/actions";
 
@@ -33,7 +34,7 @@ export function Topbar({
         <input
           id="global-search"
           name="q"
-          placeholder="Search patients by name, phone or MAY- code"
+          placeholder="Search name, phone, MAY- patient no. or MA- booking ref"
           className="h-10 w-full rounded-full border border-border bg-surface-sunken pl-10 pr-4 text-sm placeholder:text-text-faint focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
       </form>
@@ -61,6 +62,7 @@ export function Topbar({
           </select>
         </form>
 
+        <NotificationBell />
         <Link href="/account" className="hidden items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-blush/40 sm:flex" title="Your account">
           <Avatar name={user.name} />
           <div className="leading-tight">

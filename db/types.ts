@@ -116,6 +116,7 @@ export type Database = {
           needs_approval: boolean
           notes: string | null
           patient_id: string | null
+          ref: string
           room_id: string | null
           source: string
           staff_id: string | null
@@ -144,6 +145,7 @@ export type Database = {
           needs_approval?: boolean
           notes?: string | null
           patient_id?: string | null
+          ref?: string
           room_id?: string | null
           source?: string
           staff_id?: string | null
@@ -172,6 +174,7 @@ export type Database = {
           needs_approval?: boolean
           notes?: string | null
           patient_id?: string | null
+          ref?: string
           room_id?: string | null
           source?: string
           staff_id?: string | null
@@ -568,6 +571,97 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_reads: {
+        Row: {
+          notification_id: string
+          read_at: string
+          staff_id: string
+        }
+        Insert: {
+          notification_id: string
+          read_at?: string
+          staff_id: string
+        }
+        Update: {
+          notification_id?: string
+          read_at?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_reads_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_reads_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          appointment_id: string | null
+          body: string | null
+          branch_id: string | null
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          title: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          body?: string | null
+          branch_id?: string | null
+          business_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          link?: string | null
+          title: string
+        }
+        Update: {
+          appointment_id?: string | null
+          body?: string | null
+          branch_id?: string | null
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]

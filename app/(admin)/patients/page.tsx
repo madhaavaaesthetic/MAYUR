@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Search, UserPlus } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/card";
@@ -18,6 +19,14 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const onlyBranch = scope === "branch" && ctx.activeBranch;
 
   const supabase = await createClient();
+
+  // A booking reference (MA-BAM-201126-003, as shown on the website) opens that appointment directly.
+  const bookingRef = q.trim().toUpperCase();
+  if (/^MA-[A-Z0-9]{2,6}-\d{6}-\d{1,6}$/.test(bookingRef) && can(ctx, "appointments", "view")) {
+    const { data: appt } = await supabase.from("appointments").select("id").eq("ref", bookingRef).maybeSingle();
+    if (appt) redirect(`/appointments/${appt.id}`);
+  }
+
   let query = supabase
     .from("patients")
     .select("id, code, full_name, phone, gender, date_of_birth, is_active, created_at, branches!patients_registered_branch_id_fkey(code)", {

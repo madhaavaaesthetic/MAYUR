@@ -41,7 +41,7 @@ export function authorized(request: Request) {
 }
 
 /** Website clinic slugs → MAYUR branch codes. New Delhi patients are seen at Bhiwadi. */
-const CLINIC_TO_BRANCH: Record<string, string> = { berhampur: "BAM", thane: "TNA", bhiwadi: "BHW", "new-delhi": "BHW" };
+const CLINIC_TO_BRANCH: Record<string, string> = { berhampur: "BAM", thane: "TNA", bhiwadi: "BW", "new-delhi": "BW" };
 
 export async function resolveBranch(db: Db, clinic: string) {
   const code = CLINIC_TO_BRANCH[clinic.toLowerCase()] ?? clinic.toUpperCase();

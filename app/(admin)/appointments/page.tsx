@@ -30,6 +30,8 @@ type Appt = {
   roomName: string | null;
   branchCode: string;
   needsApproval: boolean;
+  ref: string;
+  web: boolean;
 };
 
 function lanes(items: Appt[]) {
@@ -69,7 +71,7 @@ export default async function AppointmentsPage({
   let q = supabase
     .from("appointments")
     .select(
-      "id, status, type, starts_at, ends_at, guest_name, staff_id, needs_approval, patients(full_name, code), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
+      "id, status, type, starts_at, ends_at, guest_name, staff_id, needs_approval, ref, source, patients(full_name, code), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
     )
     .neq("status", "draft")
     .gte("starts_at", zonedToUtcIso(from, 0, tz))
@@ -80,7 +82,7 @@ export default async function AppointmentsPage({
     ? await supabase
         .from("appointments")
         .select(
-          "id, status, type, starts_at, ends_at, guest_name, staff_id, needs_approval, patients(full_name, code), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
+          "id, status, type, starts_at, ends_at, guest_name, staff_id, needs_approval, ref, source, patients(full_name, code), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
         )
         .eq("needs_approval", true)
         .in("branch_id", branch ? [branch.id] : ctx.branches.map((b) => b.id))
@@ -106,6 +108,8 @@ export default async function AppointmentsPage({
       roomName: (r.rooms as { name: string } | null)?.name ?? null,
       branchCode: (r.branches as { code: string } | null)?.code ?? "",
       needsApproval: r.needs_approval,
+      ref: r.ref,
+      web: r.source === "website",
     };
   });
   const counts = new Map<string, number>();
@@ -247,6 +251,7 @@ function ApptCard({ a, compact = false, style }: { a: Appt; compact?: boolean; s
       title={`${a.who} · ${a.services || APPOINTMENT_TYPES[a.type].label} · ${minutesLabel(a.start)}–${minutesLabel(a.end)} · ${st.label}`}
     >
       <span className="block truncate font-semibold">
+        {a.web && <span className="mr-1 rounded bg-teal px-1 align-[1px] text-[9px] font-bold tracking-wide text-white">WEB</span>}
         {a.needsApproval && "⚑ "}
         {a.who}
       </span>
@@ -378,6 +383,7 @@ function ListView({ appts, showBranch, canApprove }: { appts: Appt[]; showBranch
       <table className="w-full text-[13px]">
         <thead className="bg-surface-sunken text-left">
           <tr className="eyebrow !text-[11px]">
+            <th className="px-5 py-3">Ref</th>
             <th className="px-5 py-3">When</th>
             <th className="px-5 py-3">Patient</th>
             <th className="px-5 py-3">Services</th>
@@ -392,11 +398,13 @@ function ListView({ appts, showBranch, canApprove }: { appts: Appt[]; showBranch
             const st = statusStyle(a.status);
             return (
               <tr key={a.id} className="hover:bg-shell">
+                <td className="whitespace-nowrap px-5 py-2.5 font-mono text-xs text-peacock-deep">{a.ref}</td>
                 <td className="whitespace-nowrap px-5 py-2.5 tabular-nums">
                   {new Date(`${a.date}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}, {minutesLabel(a.start)}
                 </td>
                 <td className="px-5 py-2.5">
                   <Link href={`/appointments/${a.id}`} className="font-semibold text-text hover:text-primary">
+                    {a.web && <span className="mr-1 rounded bg-teal px-1 align-[1px] text-[9px] font-bold tracking-wide text-white">WEB</span>}
                     {a.needsApproval && "⚑ "}
                     {a.who}
                   </Link>

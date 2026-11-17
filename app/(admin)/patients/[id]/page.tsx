@@ -94,7 +94,7 @@ export default async function PatientPage({
       ? (
           await supabase
             .from("appointments")
-            .select("id, status, type, starts_at, branches(code, timezone), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+            .select("id, ref, source, status, type, starts_at, branches(code, timezone), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
             .eq("patient_id", p.id)
             .neq("status", "draft")
             .order("starts_at", { ascending: false })
@@ -230,7 +230,9 @@ export default async function PatientPage({
                 return (
                   <li key={ap.id}>
                     <Link href={`/appointments/${ap.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm hover:bg-shell">
+                      <span className="w-28 font-mono text-xs text-peacock-deep">{ap.ref}</span>
                       <span className="w-52 font-semibold tabular-nums text-text">{when}</span>
+                      {ap.source === "website" && <Badge tone="info">Website</Badge>}
                       <span className="flex-1 text-text-muted">
                         {svc || ap.type} · {(ap.staff as { full_name: string } | null)?.full_name ?? "Any doctor"} · {br?.code}
                       </span>
