@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* The ₹ sign comes from a system font so the web fonts don't need their latin-ext files. */
+@font-face {
+  font-family: "Rupee";
+  src: local("Segoe UI"), local("Nirmala UI"), local("Roboto"), local("Helvetica Neue"), local("Arial");
+  unicode-range: U+20B9;
+}
+
+/* Tokens: DESIGN.md §2.2. Components use the semantic names, never the raw brand names. */
+@theme {
+  /* Brand — MAYUR logo */
+  --color-peacock: #1d63ac;
+  --color-peacock-deep: #164e8c;
+  --color-teal-night: #0f4c52;
+  --color-teal: #0e7490;
+  --color-pea-green: #22a06b;
+  --color-lime: #7ac143;
+  --color-gold: #d4b106;
+
+  /* Brand — Madhaav website */
+  --color-ember: #f26a21;
+  --color-vermilion: #c8321f;
+  --color-crimson: #a61e22;
+  --color-cocoa: #3a1d18;
+  --color-night: #1c0e0b;
+  --color-cream: #f6eee7;
+  --color-shell: #fbf7f3;
+  --color-sand: #e8d6c6;
+  --color-blush: #f4d9ca;
+  --color-clay: #8a5a4a;
+
+  /* Semantic */
+  --color-canvas: #fbf7f3;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f6eee7;
+  --color-border: #e8d6c6;
+  --color-border-strong: #d9bfa9;
+  --color-text: #3a1d18;
+  --color-text-muted: #8a5a4a;
+  --color-text-faint: #b08a7a;
+  --color-primary: #1d63ac;
+  --color-primary-hover: #164e8c;
+  --color-accent: #f26a21;
+  --color-info: #0e7490;
+  --color-destructive: #a61e22;
+  --color-sidebar: #0f4c52;
+  --color-sidebar-hover: #14616a;
+  --color-sidebar-active: #f26a21;
+  --color-sidebar-text: #cfe3e1;
+
+  /* Status (DESIGN.md §4) — functional palette, never brand colors */
+  --color-status-draft: #8a5a4a;
+  --color-status-scheduled: #d97706;
+  --color-status-scheduled-tint: #fef3c7;
+  --color-status-confirmed: #2563eb;
+  --color-status-confirmed-tint: #dbeafe;
+  --color-status-checked-in: #7c3aed;
+  --color-status-checked-in-tint: #ede9fe;
+  --color-status-engaged: #0d9488;
+  --color-status-engaged-tint: #ccfbf1;
+  --color-status-completed: #16a34a;
+  --color-status-completed-tint: #dcfce7;
+  --color-status-no-show: #dc2626;
+  --color-status-no-show-tint: #fee2e2;
+  --color-status-cancelled: #6b7280;
+  --color-status-cancelled-tint: #f3f4f6;
+
+  /* Appointment-type card tints */
+  --color-type-consultation: #fef9c3;
+  --color-type-counselling: #cffafe;
+  --color-type-procedure: #fce7f3;
+  --color-type-follow-up: #f3e8ff;
+
+  --font-sans: "Rupee", var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Rupee", var(--font-playfair), Georgia, "Times New Roman", serif;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-modal: 20px;
+  --radius-arch: 999px 999px 28px 28px;
+
+  --shadow-card: 0 1px 2px rgb(58 29 24 / 0.06), 0 8px 24px -16px rgb(58 29 24 / 0.25);
+  --shadow-pop: 0 24px 60px -28px rgb(58 29 24 / 0.4);
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-silk: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-canvas);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-peacock);
+  color: var(--color-shell);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+@utility font-display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+@utility glass {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.28));
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.6);
+}
+
+@utility bg-peacock-gradient {
+  background-image: linear-gradient(120deg, #1d63ac, #0e7490 45%, #22a06b 80%, #7ac143);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

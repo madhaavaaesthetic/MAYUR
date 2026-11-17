@@ -1,0 +1,233 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Pencil } from "lucide-react";
+import { buttonClass } from "@/components/ui/button";
+import { Avatar, Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { FormMessage } from "@/components/ui/form";
+import { can, requirePermission } from "@/lib/auth/staff";
+import { createClient } from "@/lib/supabase/server";
+import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
+import { setPatientActive } from "../actions";
+
+export const metadata: Metadata = { title: "Patient" };
+
+const TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "appointments", label: "Appointments", soon: "M2 (scheduling)" },
+  { key: "clinical", label: "Clinical & Rx", soon: "M4 (consultations, prescriptions, treatment plans)" },
+  { key: "packages", label: "Packages", soon: "M4 (package sessions and progress)" },
+  { key: "billing", label: "Billing", soon: "M3 (invoices, payments, wallet)" },
+  { key: "photos", label: "Photos", soon: "M4 (before/after library with consent)" },
+  { key: "history", label: "Change history", superAdmin: true },
+] as const;
+
+const FIELD_LABELS: Record<string, string> = {
+  full_name: "Name",
+  phone: "Mobile",
+  email: "Email",
+  gender: "Gender",
+  date_of_birth: "Date of birth",
+  profession: "Profession",
+  source: "Source",
+  referred_by: "Referred by",
+  assigned_doctor_id: "Assigned doctor",
+  address: "Address",
+  tags: "Tags",
+  notes: "Notes",
+  is_active: "Active",
+};
+
+function Detail({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm text-text">{value || "—"}</dd>
+    </div>
+  );
+}
+
+export default async function PatientPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string; created?: string; saved?: string }>;
+}) {
+  const ctx = await requirePermission("patients", "view");
+  const { id } = await params;
+  const { tab = "overview", created, saved } = await searchParams;
+
+  const supabase = await createClient();
+  const { data: p } = await supabase
+    .from("patients")
+    .select(
+      "*, branch:branches!patients_registered_branch_id_fkey(code, name), doctor:staff_profiles!patients_assigned_doctor_id_fkey(full_name), creator:staff_profiles!patients_created_by_fkey(full_name)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!p) notFound();
+
+  const branch = p.branch as { code: string; name: string } | null;
+  const doctor = p.doctor as { full_name: string } | null;
+  const creator = p.creator as { full_name: string } | null;
+  const address = (p.address ?? {}) as { line1?: string | null; city?: string | null; postal_code?: string | null };
+  const age = ageFrom(p.date_of_birth);
+  const tabs = TABS.filter((t) => !("superAdmin" in t) || ctx.isSuperAdmin);
+  const current = tabs.find((t) => t.key === tab) ?? tabs[0]!;
+
+  const history =
+    current.key === "history"
+      ? (
+          await supabase
+            .from("audit_logs")
+            .select("id, at, action, before, after, actor_staff_id")
+            .eq("table_name", "patients")
+            .eq("row_id", p.id)
+            .order("at", { ascending: false })
+            .limit(50)
+        ).data
+      : null;
+  const actorIds = [...new Set((history ?? []).map((h) => h.actor_staff_id).filter(Boolean))] as string[];
+  const actors = actorIds.length
+    ? new Map(((await supabase.from("staff_profiles").select("id, full_name").in("id", actorIds)).data ?? []).map((s) => [s.id, s.full_name]))
+    : new Map<string, string>();
+
+  return (
+    <>
+      {created && (
+        <div className="mb-5">
+          <FormMessage tone="success">
+            Registered. Patient number <strong className="font-mono">{p.code}</strong>. Give this to the patient; they sign in to the portal
+            with it or their mobile number.
+          </FormMessage>
+        </div>
+      )}
+      {saved && (
+        <div className="mb-5">
+          <FormMessage tone="success">Changes saved.</FormMessage>
+        </div>
+      )}
+
+      <Card className="mb-6 p-5 md:p-6">
+        <div className="flex flex-wrap items-start gap-5">
+          <Avatar name={p.full_name} className="size-16 text-xl" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[26px] leading-tight text-text">{p.full_name}</h1>
+              {!p.is_active && <Badge>Inactive</Badge>}
+              {p.tags.map((t) => (
+                <Badge key={t} tone={t.toLowerCase() === "vip" ? "gold" : "info"}>
+                  {t}
+                </Badge>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted">
+              <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-text">{p.code}</span>
+              <span className="tabular-nums">{formatPhone(p.phone)}</span>
+              {(age !== null || p.gender) && <span>{[age !== null ? `${age} years` : null, p.gender].filter(Boolean).join(" · ")}</span>}
+              {branch && <span>Registered at {branch.name}</span>}
+            </div>
+          </div>
+          {can(ctx, "patients", "edit") && (
+            <div className="flex gap-2">
+              <Link href={`/patients/${p.id}/edit`} className={buttonClass("secondary", "sm")}>
+                <Pencil className="size-3.5" aria-hidden /> Edit
+              </Link>
+              <form action={setPatientActive.bind(null, p.id, !p.is_active)}>
+                <button type="submit" className={buttonClass("ghost", "sm")}>
+                  {p.is_active ? "Deactivate" : "Reactivate"}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Patient record">
+        {tabs.map((t) => (
+          <Link
+            key={t.key}
+            href={`/patients/${p.id}?tab=${t.key}`}
+            aria-current={t.key === current.key ? "page" : undefined}
+            className={cn(
+              "-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm",
+              t.key === current.key ? "border-accent font-semibold text-text" : "border-transparent text-text-muted hover:text-text",
+            )}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {current.key === "overview" && (
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          <Card>
+            <CardHeader title="Details" />
+            <dl className="grid gap-5 p-5 sm:grid-cols-2">
+              <Detail label="Email" value={p.email} />
+              <Detail label="Date of birth" value={p.date_of_birth ? formatDate(p.date_of_birth) : null} />
+              <Detail label="Profession" value={p.profession} />
+              <Detail label="Assigned doctor" value={doctor?.full_name} />
+              <Detail label="Source" value={p.source} />
+              <Detail label="Referred by" value={p.referred_by} />
+              <Detail label="Address" value={[address.line1, address.city, address.postal_code].filter(Boolean).join(", ")} />
+              <Detail label="Notes" value={p.notes} />
+            </dl>
+          </Card>
+          <Card>
+            <CardHeader title="Record" />
+            <dl className="grid gap-5 p-5">
+              <Detail label="Patient number" value={<span className="font-mono">{p.code}</span>} />
+              <Detail label="Registered" value={`${formatDateTime(p.created_at)}${creator ? ` by ${creator.full_name}` : ""}`} />
+              <Detail label="Portal access" value={p.portal_user_id ? "Signed in at least once" : "Not used yet"} />
+            </dl>
+          </Card>
+        </div>
+      )}
+
+      {"soon" in current && (
+        <Card>
+          <EmptyState title={`${current.label} arrive${current.label.endsWith("s") ? "" : "s"} in a later milestone`}>
+            Part of {current.soon}.
+          </EmptyState>
+        </Card>
+      )}
+
+      {current.key === "history" && (
+        <Card>
+          {history && history.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {history.map((h) => {
+                const after = (h.after ?? {}) as Record<string, unknown>;
+                const before = (h.before ?? {}) as Record<string, unknown>;
+                const fields = h.action === "UPDATE" ? Object.keys(after).filter((k) => k in FIELD_LABELS) : [];
+                return (
+                  <li key={h.id} className="px-5 py-3 text-sm">
+                    <p className="text-text">
+                      <span className="font-semibold">{h.action === "INSERT" ? "Registered" : h.action === "UPDATE" ? "Updated" : "Deleted"}</span>
+                      {" by "}
+                      {(h.actor_staff_id && actors.get(h.actor_staff_id)) ?? "system"}
+                      <span className="text-text-muted"> · {formatDateTime(h.at)}</span>
+                    </p>
+                    {fields.length > 0 && (
+                      <ul className="mt-1 text-xs text-text-muted">
+                        {fields.map((f) => (
+                          <li key={f}>
+                            {FIELD_LABELS[f]}: {JSON.stringify(before[f])} → {JSON.stringify(after[f])}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState title="No changes recorded" />
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
