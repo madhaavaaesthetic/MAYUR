@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Message Central (VerifyNow) — OTP by SMS. Server-only: the auth token never reaches a browser.
- * MAYUR sends nothing over WhatsApp (client decision, 2026-11-18).
+ * Client decisions (2026-11-18): SMS is used ONLY for OTP; MAYUR sends no SMS notifications and nothing over WhatsApp.
  * Message Central generates the code and checks it; we only keep the verificationId it returns.
  *
  *   send:     POST {base}/verification/v3/send?countryCode&customerId&flowType&mobileNumber&otpLength   (header authToken)
