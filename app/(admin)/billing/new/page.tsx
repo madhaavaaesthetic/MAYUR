@@ -7,7 +7,7 @@ import { InvoiceBuilder, type CatalogItem, type PatientPick } from "./invoice-bu
 
 export const metadata: Metadata = { title: "New invoice" };
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string }> }) {
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string }> }) {
   const ctx = await requirePermission("billing", "create");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -69,6 +69,38 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   } else if (sp.patient) {
     const { data: p } = await supabase.from("patients").select("id, code, full_name, phone").eq("id", sp.patient).maybeSingle();
     if (p) patient = { id: p.id, code: p.code, name: p.full_name, phone: p.phone };
+    // From a treatment plan: one line per planned procedure, at the planned price (GST from the catalog).
+    if (p && sp.plan) {
+      const { data: plan } = await supabase
+        .from("treatment_plans")
+        .select("branch_id, treatment_plan_items(sort, kind, ref_id, description, params, sessions, price_paise)")
+        .eq("id", sp.plan)
+        .eq("patient_id", p.id)
+        .maybeSingle();
+      if (plan && branchIds.includes(plan.branch_id)) {
+        branchId = plan.branch_id;
+        lines = [...((plan.treatment_plan_items ?? []) as { sort: number; kind: string; ref_id: string | null; description: string; params: { label: string; value: string }[]; sessions: number; price_paise: number }[])]
+          .sort((x, y) => x.sort - y.sort)
+          .map((i) => {
+            const c = catalog.find((x) => x.id === i.ref_id);
+            const detail = i.params.filter((q) => q.value).map((q) => `${q.label} ${q.value}`).join(", ");
+            const gst = c?.gstPct ?? 18;
+            return {
+              kind: (c?.kind ?? "other") as DraftLine["kind"],
+              refId: c?.id ?? null,
+              description: `${i.description}${i.sessions > 1 ? ` (${i.sessions} sessions)` : ""}${detail ? ` — ${detail}` : ""}`.slice(0, 200),
+              sacCode: c?.sacCode ?? null,
+              qty: 1,
+              ratePaise: i.price_paise,
+              discount: null,
+              gstPct: gst,
+              mode: "incl" as const,
+              taxable: gst > 0,
+              performedBy: null,
+            };
+          });
+      }
+    }
   }
 
   return (

@@ -2260,6 +2260,112 @@ export type Database = {
           },
         ]
       }
+      photos: {
+        Row: {
+          angle: string
+          appointment_id: string | null
+          body_part_id: string | null
+          branch_id: string
+          business_id: string
+          caption: string | null
+          consent_confirmed: boolean
+          created_at: string
+          created_by: string | null
+          file_path: string
+          height: number | null
+          id: string
+          is_active: boolean
+          kind: string
+          patient_id: string
+          patient_visible: boolean
+          taken_at: string
+          width: number | null
+        }
+        Insert: {
+          angle?: string
+          appointment_id?: string | null
+          body_part_id?: string | null
+          branch_id: string
+          business_id: string
+          caption?: string | null
+          consent_confirmed?: boolean
+          created_at?: string
+          created_by?: string | null
+          file_path: string
+          height?: number | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          patient_id: string
+          patient_visible?: boolean
+          taken_at?: string
+          width?: number | null
+        }
+        Update: {
+          angle?: string
+          appointment_id?: string | null
+          body_part_id?: string | null
+          branch_id?: string
+          business_id?: string
+          caption?: string | null
+          consent_confirmed?: boolean
+          created_at?: string
+          created_by?: string | null
+          file_path?: string
+          height?: number | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          patient_id?: string
+          patient_visible?: boolean
+          taken_at?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_body_part_id_fkey"
+            columns: ["body_part_id"]
+            isOneToOne: false
+            referencedRelation: "body_parts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_otp_requests: {
         Row: {
           attempts: number
@@ -2970,6 +3076,163 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["key"]
+          },
+        ]
+      }
+      treatment_plan_items: {
+        Row: {
+          body_part_ids: string[]
+          description: string
+          id: string
+          kind: string
+          notes: string | null
+          params: Json
+          plan_id: string
+          price_paise: number
+          ref_id: string | null
+          sessions: number
+          sort: number
+        }
+        Insert: {
+          body_part_ids?: string[]
+          description: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          params?: Json
+          plan_id: string
+          price_paise?: number
+          ref_id?: string | null
+          sessions?: number
+          sort: number
+        }
+        Update: {
+          body_part_ids?: string[]
+          description?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          params?: Json
+          plan_id?: string
+          price_paise?: number
+          ref_id?: string | null
+          sessions?: number
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_plan_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "treatment_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treatment_plans: {
+        Row: {
+          base_diagram: string
+          branch_id: string
+          business_id: string
+          consultation_id: string | null
+          created_at: string
+          created_by: string | null
+          doctor_id: string | null
+          id: string
+          markup: Json
+          notes: string | null
+          patient_id: string
+          photo_id: string | null
+          status: string
+          title: string
+          total_paise: number
+          updated_at: string
+        }
+        Insert: {
+          base_diagram?: string
+          branch_id: string
+          business_id: string
+          consultation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string | null
+          id?: string
+          markup?: Json
+          notes?: string | null
+          patient_id: string
+          photo_id?: string | null
+          status?: string
+          title?: string
+          total_paise?: number
+          updated_at?: string
+        }
+        Update: {
+          base_diagram?: string
+          branch_id?: string
+          business_id?: string
+          consultation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string | null
+          id?: string
+          markup?: Json
+          notes?: string | null
+          patient_id?: string
+          photo_id?: string | null
+          status?: string
+          title?: string
+          total_paise?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_plans_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_plans_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_plans_consultation_id_fkey"
+            columns: ["consultation_id"]
+            isOneToOne: false
+            referencedRelation: "consultations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_plans_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_plans_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_plans_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_plans_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
           },
         ]
       }

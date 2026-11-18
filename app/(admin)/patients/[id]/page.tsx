@@ -12,6 +12,8 @@ import { formatINR } from "@/lib/money";
 import { PaymentPanel } from "../../billing/payment-panel";
 import { WalletAdjust } from "../../billing/wallet-adjust";
 import { PackageStatusActions, SessionActions } from "../../packages/session-actions";
+import { PhotoGallery } from "@/components/clinical/photo-gallery";
+import { PhotoUpload } from "@/components/clinical/photo-upload";
 import { packageProgress, type SessionStatus } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
@@ -25,7 +27,7 @@ const TABS = [
   { key: "clinical", label: "Clinical & Rx" },
   { key: "packages", label: "Packages" },
   { key: "billing", label: "Billing" },
-  { key: "photos", label: "Photos", soon: "M4 (before/after library with consent)" },
+  { key: "photos", label: "Photos" },
   { key: "history", label: "Change history", superAdmin: true },
 ] as const;
 
@@ -146,13 +148,35 @@ export default async function PatientPage({
             .limit(50),
           supabase.from("prescriptions").select("id, created_at, items, patient_visible").eq("patient_id", p.id).order("created_at", { ascending: false }).limit(50),
           supabase
+            .from("treatment_plans")
+            .select("id, title, status, total_paise, created_at, treatment_plan_items(description), doctor:staff_profiles!treatment_plans_doctor_id_fkey(full_name)")
+            .eq("patient_id", p.id)
+            .order("created_at", { ascending: false })
+            .limit(30),
+          supabase
             .from("care_tasks")
             .select("id, title, kind, status, created_at, completed_at, report, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)")
             .eq("patient_id", p.id)
             .neq("status", "cancelled")
             .order("created_at", { ascending: false })
             .limit(50),
-        ]).then(([c, r, t]) => ({ consultations: c.data ?? [], prescriptions: r.data ?? [], tasks: t.data ?? [] }))
+        ]).then(([c, r, pl, t]) => ({ consultations: c.data ?? [], prescriptions: r.data ?? [], plans: pl.data ?? [], tasks: t.data ?? [] }))
+      : null;
+  const photoData =
+    current.key === "photos" && can(ctx, "photos", "view")
+      ? await supabase
+          .from("photos")
+          .select("id, file_path, kind, angle, caption, taken_at")
+          .eq("patient_id", p.id)
+          .eq("is_active", true)
+          .order("taken_at", { ascending: false })
+          .limit(120)
+          .then(async ({ data }) => {
+            const rows = data ?? [];
+            const { data: signed } = rows.length ? await supabase.storage.from("clinical-photos").createSignedUrls(rows.map((r) => r.file_path), 3600) : { data: [] };
+            const url = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+            return rows.map((r) => ({ id: r.id, url: url.get(r.file_path) ?? null, kind: r.kind, angle: r.angle, caption: r.caption, takenAt: r.taken_at }));
+          })
       : null;
   const [bodyParts, signoffEnabled] =
     current.key === "packages"
@@ -314,6 +338,25 @@ export default async function PatientPage({
         </Card>
       )}
 
+      {current.key === "photos" && (
+        <Card>
+          <CardHeader
+            title={photoData ? `${photoData.length} photo${photoData.length === 1 ? "" : "s"}` : "Photos"}
+            eyebrow="Private clinical photos. Hidden from the patient unless marked visible."
+            actions={can(ctx, "photos", "create") && <PhotoUpload businessId={p.business_id} patientId={p.id} branchId={ctx.activeBranch?.id ?? p.registered_branch_id} />}
+          />
+          <div className="p-5">
+            {!photoData ? (
+              <p className="text-sm text-text-muted">Your role can't see clinical photos.</p>
+            ) : photoData.length ? (
+              <PhotoGallery photos={photoData} />
+            ) : (
+              <p className="text-sm text-text-muted">No photos yet. Add before photos at the first visit to compare progress later.</p>
+            )}
+          </div>
+        </Card>
+      )}
+
       {current.key === "clinical" && !clinical && (
         <Card>
           <EmptyState title="Clinical records are restricted">Your role can't see consultations or prescriptions.</EmptyState>
@@ -343,6 +386,42 @@ export default async function PatientPage({
               </ul>
             ) : (
               <EmptyState title="No consultations yet" />
+            )}
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader
+              title="Treatment plans"
+              eyebrow="Face markup, procedures and costs"
+              actions={
+                can(ctx, "clinical", "create") && (
+                  <Link href={`/patients/${p.id}/plans/new`} className={buttonClass("primary", "sm")}>
+                    New treatment plan
+                  </Link>
+                )
+              }
+            />
+            {clinical.plans.length ? (
+              <ul className="divide-y divide-border">
+                {clinical.plans.map((pl) => (
+                  <li key={pl.id}>
+                    <Link href={`/patients/${p.id}/plans/${pl.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-shell">
+                      <span className="min-w-0">
+                        <span className="font-semibold text-text">{pl.title}</span>
+                        <span className="block truncate text-xs text-text-muted">
+                          {formatDate(pl.created_at)} · {(pl.doctor as { full_name: string } | null)?.full_name ?? ""} ·{" "}
+                          {(pl.treatment_plan_items as { description: string }[]).map((i) => i.description).join(", ") || "No procedures yet"}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="tabular-nums">{formatINR(pl.total_paise)}</span>
+                        <Badge tone={pl.status === "accepted" || pl.status === "completed" ? "success" : pl.status === "declined" ? "neutral" : "info"}>{pl.status}</Badge>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title="No treatment plans yet">Plan procedures on the patient's photo or a face diagram, then turn the plan into an invoice.</EmptyState>
             )}
           </Card>
           {clinical.tasks.length > 0 && (
@@ -576,13 +655,6 @@ export default async function PatientPage({
         </div>
       )}
 
-      {"soon" in current && (
-        <Card>
-          <EmptyState title={`${current.label} arrive${current.label.endsWith("s") ? "" : "s"} in a later milestone`}>
-            Part of {current.soon}.
-          </EmptyState>
-        </Card>
-      )}
 
       {current.key === "history" && (
         <Card>

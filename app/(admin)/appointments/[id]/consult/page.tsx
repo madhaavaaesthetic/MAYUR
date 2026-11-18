@@ -48,9 +48,16 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
         eyebrow={`Consultation · ${a.ref}`}
         title={patient.full_name}
         actions={
-          <Link href={`/appointments/${a.id}`} className="text-sm font-semibold text-peacock hover:underline">
-            ← Appointment
-          </Link>
+          <span className="flex items-center gap-4">
+            {can(ctx, "clinical", "create") && (
+              <Link href={`/patients/${a.patient_id}/plans/new${consult?.id ? `?consultation=${consult.id}` : ""}`} className="text-sm font-semibold text-peacock hover:underline">
+                Treatment plan (face markup)
+              </Link>
+            )}
+            <Link href={`/appointments/${a.id}`} className="text-sm font-semibold text-peacock hover:underline">
+              ← Appointment
+            </Link>
+          </span>
         }
       />
       <p className="-mt-3 mb-5 text-sm text-text-muted">
