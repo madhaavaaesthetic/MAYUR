@@ -13,6 +13,9 @@ import { PaymentPanel } from "../../billing/payment-panel";
 import { WalletAdjust } from "../../billing/wallet-adjust";
 import { PackageStatusActions, SessionActions } from "../../packages/session-actions";
 import { AlertNote } from "@/components/clinical/alert-note";
+import { ConsentCapture } from "@/components/clinical/consent-capture";
+import { SignatureView } from "@/components/clinical/signature-pad";
+import { CONSENT_KINDS, CONSENT_LANGS, CONSENT_METHODS, SIGNER_RELATIONS, type ConsentKind } from "@/config/consents";
 import { PhotoGallery } from "@/components/clinical/photo-gallery";
 import { PhotoUpload } from "@/components/clinical/photo-upload";
 import { packageProgress, type SessionStatus } from "@/lib/packages";
@@ -29,6 +32,7 @@ const TABS = [
   { key: "packages", label: "Packages" },
   { key: "billing", label: "Billing" },
   { key: "photos", label: "Photos" },
+  { key: "consents", label: "Consents" },
   { key: "history", label: "Change history", superAdmin: true },
 ] as const;
 
@@ -179,6 +183,25 @@ export default async function PatientPage({
             return rows.map((r) => ({ id: r.id, url: url.get(r.file_path) ?? null, kind: r.kind, angle: r.angle, caption: r.caption, takenAt: r.taken_at }));
           })
       : null;
+  // Consents: current published forms + this patient's signed records (also drives the photo gate hint).
+  const consentData =
+    current.key === "consents" || current.key === "photos"
+      ? await Promise.all([
+          supabase.from("consent_documents").select("id, kind, title, body, version, lang, services(name)").eq("status", "published").order("kind"),
+          supabase
+            .from("consent_acceptances")
+            .select("id, method, evidence, signer_name, signer_relation, accepted_at, consent_document_id, consent_documents(title, version, status, kind), captured:staff_profiles!consent_acceptances_captured_by_fkey(full_name), branches(code)")
+            .eq("patient_id", p.id)
+            .order("accepted_at", { ascending: false })
+            .limit(100),
+        ]).then(([d, a]) => ({ docs: d.data ?? [], acceptances: a.data ?? [] }))
+      : null;
+  const signedDocIds = new Set((consentData?.acceptances ?? []).map((a) => a.consent_document_id));
+  const photoDocs = (consentData?.docs ?? []).filter((d) => d.kind === "photo");
+  const photoBlocked = photoDocs.length > 0 && !photoDocs.some((d) => signedDocIds.has(d.id)) ? "Photo consent isn't signed for the current version. Capture it in the Consents tab first." : null;
+  const clinicName =
+    current.key === "photos" ? ((await supabase.from("businesses").select("name").eq("id", p.business_id).maybeSingle()).data?.name ?? "") : "";
+
   const [bodyParts, signoffEnabled] =
     current.key === "packages"
       ? await Promise.all([
@@ -381,18 +404,107 @@ export default async function PatientPage({
           <CardHeader
             title={photoData ? `${photoData.length} photo${photoData.length === 1 ? "" : "s"}` : "Photos"}
             eyebrow="Private clinical photos. Hidden from the patient unless marked visible."
-            actions={can(ctx, "photos", "create") && <PhotoUpload businessId={p.business_id} patientId={p.id} branchId={ctx.activeBranch?.id ?? p.registered_branch_id} />}
+            actions={
+              can(ctx, "photos", "create") && (
+                <PhotoUpload businessId={p.business_id} patientId={p.id} branchId={ctx.activeBranch?.id ?? p.registered_branch_id} blockedReason={photoBlocked} />
+              )
+            }
           />
           <div className="p-5">
             {!photoData ? (
               <p className="text-sm text-text-muted">Your role can't see clinical photos.</p>
             ) : photoData.length ? (
-              <PhotoGallery photos={photoData} />
+              <PhotoGallery photos={photoData} canExport={can(ctx, "photos", "export")} clinicName={clinicName} />
             ) : (
               <p className="text-sm text-text-muted">No photos yet. Add before photos at the first visit to compare progress later.</p>
             )}
           </div>
         </Card>
+      )}
+
+      {current.key === "consents" && consentData && (
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardHeader title="Consent forms" eyebrow="The patient signs the current published version of each form that applies." />
+            {consentData.docs.length ? (
+              <ul className="divide-y divide-border">
+                {consentData.docs.map((d) => {
+                  const signedCurrent = signedDocIds.has(d.id);
+                  const signedOlder = !signedCurrent && consentData.acceptances.some((a) => (a.consent_documents as { kind: string; title: string } | null)?.kind === d.kind && (a.consent_documents as { title: string } | null)?.title === d.title);
+                  return (
+                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-text">
+                          {d.title} <span className="font-normal text-text-muted">· v{d.version}</span>
+                        </p>
+                        <p className="text-xs text-text-muted">
+                          {CONSENT_KINDS[d.kind as ConsentKind]?.label ?? d.kind}
+                          {(d.services as { name: string } | null)?.name ? ` · ${(d.services as { name: string }).name}` : ""} · {CONSENT_LANGS[d.lang as keyof typeof CONSENT_LANGS] ?? d.lang}
+                        </p>
+                      </div>
+                      {signedCurrent ? <Badge tone="success">Signed</Badge> : signedOlder ? <Badge tone="warning">Older version signed</Badge> : <Badge tone="danger">Not signed</Badge>}
+                      {!signedCurrent && (can(ctx, "patients", "edit") || can(ctx, "photos", "create")) && (
+                        <ConsentCapture
+                          doc={{ id: d.id, title: d.title, body: d.body, version: d.version, lang: d.lang }}
+                          patientId={p.id}
+                          patientName={p.full_name}
+                          branchId={ctx.activeBranch?.id ?? p.registered_branch_id}
+                          hasPhone={!!p.phone}
+                          label={signedOlder ? "Re-sign" : "Capture"}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyState title="No consent forms published">
+                {can(ctx, "settings", "edit") ? (
+                  <>
+                    Publish forms in{" "}
+                    <Link href="/settings/consents" className="font-semibold text-peacock hover:underline">
+                      Settings → Consent forms
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "An admin publishes consent forms in Settings."
+                )}
+              </EmptyState>
+            )}
+          </Card>
+          <Card>
+            <CardHeader title="Signed records" />
+            {consentData.acceptances.length ? (
+              <ul className="divide-y divide-border">
+                {consentData.acceptances.map((a) => {
+                  const doc = a.consent_documents as { title: string; version: number; status: string } | null;
+                  const ev = (a.evidence ?? {}) as { strokes?: number[][]; phone_masked?: string };
+                  return (
+                    <li key={a.id} className="flex flex-wrap items-center gap-4 px-5 py-3.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-text">
+                          {doc?.title ?? "Consent"} <span className="font-normal text-text-muted">· v{doc?.version}</span>
+                          {doc?.status === "archived" && <span className="ml-2 text-xs font-normal text-text-muted">(since replaced)</span>}
+                        </p>
+                        <p className="text-xs text-text-muted">
+                          {formatDateTime(a.accepted_at)} · {CONSENT_METHODS[a.method as keyof typeof CONSENT_METHODS] ?? a.method}
+                          {ev.phone_masked ? ` (${ev.phone_masked})` : ""} · signed by {a.signer_name}
+                          {a.signer_relation !== "self" ? ` (${SIGNER_RELATIONS[a.signer_relation as keyof typeof SIGNER_RELATIONS] ?? a.signer_relation})` : ""} · recorded by{" "}
+                          {(a.captured as { full_name: string } | null)?.full_name ?? "staff"}
+                          {(a.branches as { code: string } | null)?.code ? ` at ${(a.branches as { code: string }).code}` : ""}
+                        </p>
+                      </div>
+                      {ev.strokes?.length ? <SignatureView strokes={ev.strokes} className="h-12 w-28 rounded border border-border bg-white" /> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyState title="Nothing signed yet" />
+            )}
+          </Card>
+        </div>
       )}
 
       {current.key === "clinical" && !clinical && (

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { PhotoExport } from "./photo-export";
 
 export type GalleryPhoto = { id: string; url: string | null; kind: string; angle: string; caption: string | null; takenAt: string };
 
 /** Grid of a patient's photos; pick two to compare before/after with a slider. */
-export function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
+export function PhotoGallery({ photos, canExport = false, clinicName = "" }: { photos: GalleryPhoto[]; canExport?: boolean; clinicName?: string }) {
   const [sel, setSel] = useState<string[]>([]);
   const [pos, setPos] = useState(50);
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id].slice(-2)));
@@ -31,7 +32,17 @@ export function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
           <input type="range" min={0} max={100} value={pos} onChange={(e) => setPos(Number(e.target.value))} className="mt-2 w-full" aria-label="Compare slider" />
         </div>
       )}
-      <p className="text-xs text-text-muted">{sel.length < 2 ? "Tap two photos to compare them side by side." : "Tap another photo to change the comparison."}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-text-muted">{sel.length < 2 ? "Tap two photos to compare them side by side." : "Tap another photo to change the comparison."}</p>
+        {canExport && sel.length > 0 && (
+          <span className="flex gap-2">
+            {sel.map((id) => {
+              const ph = photos.find((p) => p.id === id);
+              return ph ? <PhotoExport key={id} photo={ph} clinicName={clinicName} /> : null;
+            })}
+          </span>
+        )}
+      </div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {photos.map((p) => (
           <button key={p.id} type="button" onClick={() => toggle(p.id)} className={cn("group relative aspect-[3/4] overflow-hidden rounded-[var(--radius-control)] border-2", sel.includes(p.id) ? "border-primary" : "border-transparent")}>

@@ -643,6 +643,226 @@ export type Database = {
           },
         ]
       }
+      consent_acceptances: {
+        Row: {
+          accepted_at: string
+          appointment_id: string | null
+          branch_id: string
+          business_id: string
+          captured_by: string | null
+          consent_document_id: string
+          evidence: Json
+          id: string
+          method: string
+          patient_id: string
+          signer_name: string
+          signer_relation: string
+        }
+        Insert: {
+          accepted_at?: string
+          appointment_id?: string | null
+          branch_id: string
+          business_id: string
+          captured_by?: string | null
+          consent_document_id: string
+          evidence?: Json
+          id?: string
+          method: string
+          patient_id: string
+          signer_name: string
+          signer_relation?: string
+        }
+        Update: {
+          accepted_at?: string
+          appointment_id?: string | null
+          branch_id?: string
+          business_id?: string
+          captured_by?: string | null
+          consent_document_id?: string
+          evidence?: Json
+          id?: string
+          method?: string
+          patient_id?: string
+          signer_name?: string
+          signer_relation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_acceptances_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_acceptances_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_acceptances_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_acceptances_captured_by_fkey"
+            columns: ["captured_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_acceptances_consent_document_id_fkey"
+            columns: ["consent_document_id"]
+            isOneToOne: false
+            referencedRelation: "consent_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_acceptances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consent_documents: {
+        Row: {
+          body: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          lang: string
+          published_at: string | null
+          service_id: string | null
+          status: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          body: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          lang?: string
+          published_at?: string | null
+          service_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          body?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          lang?: string
+          published_at?: string | null
+          service_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_documents_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_documents_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consent_otp_requests: {
+        Row: {
+          business_id: string
+          consent_document_id: string
+          created_at: string
+          id: string
+          patient_id: string
+          phone_masked: string
+          requested_by: string
+          verification_id: string
+        }
+        Insert: {
+          business_id: string
+          consent_document_id: string
+          created_at?: string
+          id?: string
+          patient_id: string
+          phone_masked: string
+          requested_by: string
+          verification_id: string
+        }
+        Update: {
+          business_id?: string
+          consent_document_id?: string
+          created_at?: string
+          id?: string
+          patient_id?: string
+          phone_masked?: string
+          requested_by?: string
+          verification_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_otp_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_otp_requests_consent_document_id_fkey"
+            columns: ["consent_document_id"]
+            isOneToOne: false
+            referencedRelation: "consent_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_otp_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_otp_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consultation_templates: {
         Row: {
           business_id: string
@@ -2263,6 +2483,61 @@ export type Database = {
           },
         ]
       }
+      photo_exports: {
+        Row: {
+          anonymized: boolean
+          business_id: string
+          exported_at: string
+          exported_by: string | null
+          id: string
+          photo_id: string
+          purpose: string
+          watermarked: boolean
+        }
+        Insert: {
+          anonymized: boolean
+          business_id: string
+          exported_at?: string
+          exported_by?: string | null
+          id?: string
+          photo_id: string
+          purpose: string
+          watermarked: boolean
+        }
+        Update: {
+          anonymized?: boolean
+          business_id?: string
+          exported_at?: string
+          exported_by?: string | null
+          id?: string
+          photo_id?: string
+          purpose?: string
+          watermarked?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_exports_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_exports_exported_by_fkey"
+            columns: ["exported_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_exports_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       photos: {
         Row: {
           angle: string
@@ -3443,6 +3718,10 @@ export type Database = {
         }
         Returns: string
       }
+      archive_consent_document: {
+        Args: { p_document: string }
+        Returns: undefined
+      }
       book_appointment: {
         Args: {
           p_branch_id: string
@@ -3500,6 +3779,10 @@ export type Database = {
         Returns: string
       }
       portal_rx_header: { Args: { p_prescription: string }; Returns: Json }
+      publish_consent_document: {
+        Args: { p_document: string }
+        Returns: undefined
+      }
       reassign_care_task: {
         Args: { p_role: string; p_staff: string; p_task: string }
         Returns: undefined

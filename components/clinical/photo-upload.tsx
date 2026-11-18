@@ -31,12 +31,15 @@ export function PhotoUpload({
   branchId,
   appointmentId = null,
   onUploaded,
+  blockedReason = null,
 }: {
   businessId: string;
   patientId: string;
   branchId: string;
   appointmentId?: string | null;
   onUploaded?: (photo: { id: string; path: string }) => void;
+  /** Set when a published photo consent exists and this patient hasn't signed the current version. */
+  blockedReason?: string | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,6 +51,7 @@ export function PhotoUpload({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  if (blockedReason) return <span className="max-w-xs text-right text-xs text-status-no-show">{blockedReason}</span>;
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "sm")}>

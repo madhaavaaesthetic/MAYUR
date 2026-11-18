@@ -149,7 +149,11 @@ export async function registerPhoto(raw: z.infer<typeof photoInput>): Promise<{ 
     })
     .select("id")
     .single();
-  if (error || !data) return { error: "Couldn't save the photo." };
+  if (error || !data) {
+    // Refused (e.g. by the photo-consent gate): remove the file the browser just uploaded so no unconsented image stays in Storage.
+    await supabase.storage.from("clinical-photos").remove([v.path]);
+    return { error: error?.code === "23514" && /photo consent/.test(error.message) ? error.message : "Couldn't save the photo." };
+  }
   revalidatePath(`/patients/${v.patientId}`);
   return { id: data.id };
 }

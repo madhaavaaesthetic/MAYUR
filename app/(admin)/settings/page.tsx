@@ -35,7 +35,15 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Settings" title="Branches & rules" />
+      <PageHeader
+        eyebrow="Settings"
+        title="Branches & rules"
+        actions={
+          <Link href="/settings/consents" className="text-sm font-semibold text-peacock hover:underline">
+            Consent forms →
+          </Link>
+        }
+      />
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {(branches ?? [])
