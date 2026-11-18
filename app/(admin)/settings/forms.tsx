@@ -147,7 +147,7 @@ export function NewBranchForm({ action }: { action: Action }) {
   );
 }
 
-export function BookingRulesForm({ action, initial }: { action: Action; initial: Record<string, number> }) {
+export function BookingRulesForm({ action, initial, flags }: { action: Action; initial: Record<string, number>; flags: Record<string, boolean> }) {
   const [state, formAction, pending] = useActionState(action, {});
   const fields: { key: string; label: string; hint: string }[] = [
     { key: "booking.slot_minutes", label: "Slot length (minutes)", hint: "Patient portal and front-desk slot grid." },
@@ -175,6 +175,22 @@ export function BookingRulesForm({ action, initial }: { action: Action; initial:
             ))}
           </Select>
         </Field>
+      </div>
+      <div className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="billing.round_to_rupee" defaultChecked={flags["billing.round_to_rupee"] ?? true} className="mt-1" />
+          <span>
+            <span className="font-semibold text-text">Round invoice totals to the rupee</span>
+            <span className="block text-xs text-text-muted">Adds a round-off line (up to ±50 paise).</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="packages.signoff_otp" defaultChecked={flags["packages.signoff_otp"] ?? false} className="mt-1" />
+          <span>
+            <span className="font-semibold text-text">Patient sign-off by OTP for package sessions</span>
+            <span className="block text-xs text-text-muted">Offers an optional SMS code the patient reads out when a session is completed (uses Message Central OTP credits).</span>
+          </span>
+        </label>
       </div>
       <Button type="submit" disabled={pending} className="self-end">
         {pending ? "Saving…" : "Save rules"}

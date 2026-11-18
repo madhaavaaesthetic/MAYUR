@@ -1,10 +1,130 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { CalendarPlus, Check, MoveRight } from "lucide-react";
+import { CalendarPlus, Check, MoveRight, PencilLine } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
-import { completeSession, moveSession, setPackageStatus } from "./actions";
+import { FormMessage, Input } from "@/components/ui/form";
+import { cn } from "@/lib/utils";
+import { completeSessionWithDetails, moveSession, sendSessionSignoffOtp, setPackageStatus } from "./actions";
+
+export type BodyPart = { id: string; name: string; parentId: string | null };
+
+/** Body areas, note and optional patient OTP sign-off for one session. */
+function CompletePanel({
+  sessionId,
+  seq,
+  bodyParts,
+  initialParts,
+  signoffEnabled,
+  detailsOnly,
+  onClose,
+}: {
+  sessionId: string;
+  seq: number;
+  bodyParts: BodyPart[];
+  initialParts: string[];
+  signoffEnabled: boolean;
+  detailsOnly: boolean;
+  onClose: () => void;
+}) {
+  const [parts, setParts] = useState<Set<string>>(new Set(initialParts));
+  const [note, setNote] = useState("");
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const groups = useMemo(() => {
+    const parents = bodyParts.filter((b) => !b.parentId);
+    return parents.map((p) => ({ parent: p, children: bodyParts.filter((b) => b.parentId === p.id) }));
+  }, [bodyParts]);
+  const toggle = (id: string) => setParts((s) => (s.has(id) ? (s.delete(id), new Set(s)) : new Set(s.add(id))));
+
+  return (
+    <div className="mt-2 w-full rounded-[var(--radius-control)] border border-border bg-shell p-3 text-left">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+        {detailsOnly ? `Session ${seq} details` : `Complete session ${seq}`} · body areas treated
+      </p>
+      {error && (
+        <div className="mb-2">
+          <FormMessage>{error}</FormMessage>
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
+        {groups.map(({ parent, children }) => (
+          <div key={parent.id} className="flex flex-wrap items-center gap-1.5">
+            {[parent, ...children].map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => toggle(b.id)}
+                aria-pressed={parts.has(b.id)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-xs",
+                  b.id === parent.id && "font-semibold",
+                  parts.has(b.id) ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border bg-surface text-text-muted hover:text-text",
+                )}
+              >
+                {b.name}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      <Input className="mt-3 h-9" placeholder="Notes (product, dose, settings, reaction…)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+
+      {signoffEnabled && !detailsOnly && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          {otpSentTo ? (
+            <>
+              <span className="text-text-muted">Code sent to {otpSentTo}</span>
+              <Input className="h-9 w-28 tabular-nums" inputMode="numeric" placeholder="Code" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              className={buttonClass("secondary", "sm")}
+              onClick={() =>
+                start(async () => {
+                  setError(null);
+                  const res = await sendSessionSignoffOtp(sessionId);
+                  if (res.error) setError(res.error);
+                  else setOtpSentTo(res.masked ?? "the patient");
+                })
+              }
+            >
+              Patient sign-off: send OTP
+            </button>
+          )}
+          <span className="text-xs text-text-faint">Optional</span>
+        </div>
+      )}
+
+      <div className="mt-3 flex justify-end gap-2">
+        <button type="button" onClick={onClose} className={buttonClass("ghost", "sm")}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          className={buttonClass("primary", "sm")}
+          onClick={() =>
+            start(async () => {
+              setError(null);
+              const res = await completeSessionWithDetails(sessionId, { bodyPartIds: [...parts], note, otp: otp.trim() || null });
+              if (res.error) setError(res.error);
+              else onClose();
+            })
+          }
+        >
+          {pending ? "Saving…" : detailsOnly ? "Save details" : otp.trim() ? "Verify & complete" : "Mark done"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function SessionActions({
   instanceId,
@@ -15,6 +135,9 @@ export function SessionActions({
   bookHref,
   canEdit,
   canBook,
+  bodyParts,
+  initialParts,
+  signoffEnabled,
 }: {
   instanceId: string;
   sessionId: string;
@@ -24,13 +147,37 @@ export function SessionActions({
   bookHref: string;
   canEdit: boolean;
   canBook: boolean;
+  bodyParts: BodyPart[];
+  initialParts: string[];
+  signoffEnabled: boolean;
 }) {
-  const [mode, setMode] = useState<"idle" | "move">("idle");
+  const [mode, setMode] = useState<"idle" | "move" | "complete">("idle");
   const [newDate, setNewDate] = useState(plannedDate ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const open = status === "pending" || status === "missed";
+  const completed = status === "completed";
 
+  if (mode === "complete") {
+    return (
+      <CompletePanel
+        sessionId={sessionId}
+        seq={seq}
+        bodyParts={bodyParts}
+        initialParts={initialParts}
+        signoffEnabled={signoffEnabled}
+        detailsOnly={completed}
+        onClose={() => setMode("idle")}
+      />
+    );
+  }
+  if (completed) {
+    return canEdit ? (
+      <button type="button" onClick={() => setMode("complete")} className={buttonClass("ghost", "sm")} title="Body areas and notes">
+        <PencilLine className="size-3.5" aria-hidden /> {initialParts.length ? "Edit details" : "Add details"}
+      </button>
+    ) : null;
+  }
   if (!open) return null;
   if (mode === "move") {
     return (
@@ -72,17 +219,8 @@ export function SessionActions({
           <button type="button" onClick={() => setMode("move")} className={buttonClass("ghost", "sm")} title="Change the planned date (later sessions follow)">
             <MoveRight className="size-3.5" aria-hidden /> Move
           </button>
-          <button
-            type="button"
-            disabled={pending}
-            className={buttonClass("ghost", "sm")}
-            title="Mark done without an appointment"
-            onClick={() => {
-              if (!window.confirm(`Mark session ${seq} as done?`)) return;
-              start(async () => setMsg((await completeSession(sessionId, "")).error ?? null));
-            }}
-          >
-            <Check className="size-3.5" aria-hidden /> Done
+          <button type="button" onClick={() => setMode("complete")} className={buttonClass("ghost", "sm")} title="Record body areas and mark done">
+            <Check className="size-3.5" aria-hidden /> Complete
           </button>
         </>
       )}

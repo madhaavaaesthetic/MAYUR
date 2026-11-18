@@ -31,6 +31,7 @@ export default async function SettingsPage() {
       : `${formatTime(h.opens_at)}–${formatTime(h.closes_at)}`;
   };
   const rules = Object.fromEntries((settings ?? []).filter((s) => typeof s.value === "number").map((s) => [s.key, s.value as number]));
+  const flags = Object.fromEntries((settings ?? []).filter((s) => typeof s.value === "boolean").map((s) => [s.key, s.value as boolean]));
 
   return (
     <>
@@ -75,7 +76,7 @@ export default async function SettingsPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader eyebrow="Super admin" title="Booking rules" />
-            <BookingRulesForm action={saveBookingRules} initial={rules} />
+            <BookingRulesForm action={saveBookingRules} initial={rules} flags={flags} />
           </Card>
           <Card className="self-start">
             <CardHeader eyebrow="Super admin" title="Add a branch" />

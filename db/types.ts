@@ -1232,6 +1232,7 @@ export type Database = {
       package_instance_sessions: {
         Row: {
           appointment_id: string | null
+          body_part_ids: string[]
           completed_at: string | null
           completed_by: string | null
           id: string
@@ -1240,10 +1241,12 @@ export type Database = {
           notes: string | null
           planned_date: string | null
           seq: number
+          signoff: Json | null
           status: string
         }
         Insert: {
           appointment_id?: string | null
+          body_part_ids?: string[]
           completed_at?: string | null
           completed_by?: string | null
           id?: string
@@ -1252,10 +1255,12 @@ export type Database = {
           notes?: string | null
           planned_date?: string | null
           seq: number
+          signoff?: Json | null
           status?: string
         }
         Update: {
           appointment_id?: string | null
+          body_part_ids?: string[]
           completed_at?: string | null
           completed_by?: string | null
           id?: string
@@ -1264,6 +1269,7 @@ export type Database = {
           notes?: string | null
           planned_date?: string | null
           seq?: number
+          signoff?: Json | null
           status?: string
         }
         Relationships: [
@@ -2709,6 +2715,15 @@ export type Database = {
         }
         Returns: string
       }
+      record_session_completion: {
+        Args: {
+          p_body_parts: string[]
+          p_note: string
+          p_session: string
+          p_signed_off: boolean
+        }
+        Returns: undefined
+      }
       register_payment_link: {
         Args: {
           p_amount_paise: number
@@ -2731,6 +2746,14 @@ export type Database = {
       }
       set_package_status: {
         Args: { p_instance: string; p_reason: string; p_status: string }
+        Returns: undefined
+      }
+      start_session_signoff: {
+        Args: {
+          p_phone_masked: string
+          p_session: string
+          p_verification_id: string
+        }
         Returns: undefined
       }
       void_invoice: {

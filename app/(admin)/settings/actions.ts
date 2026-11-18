@@ -187,6 +187,8 @@ const RULES = {
   "promo.free_consultation_weekday": { min: -1, max: 6 },
 } as const;
 
+const FLAGS = ["billing.round_to_rupee", "packages.signoff_otp"] as const;
+
 export async function saveBookingRules(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireStaff();
   if (!ctx.isSuperAdmin) return { error: "Only a super admin can change booking rules." };
@@ -194,8 +196,10 @@ export async function saveBookingRules(_prev: FormState, formData: FormData): Pr
   for (const [key, range] of Object.entries(RULES)) {
     const n = Number(formData.get(key));
     if (!Number.isInteger(n) || n < range.min || n > range.max) return { error: `Check “${key}”: whole number from ${range.min} to ${range.max}.` };
-    rows.push({ business_id: ctx.staff.businessId, branch_id: null, key, value: n });
+    rows.push({ business_id: ctx.staff.businessId, branch_id: null, key, value: n as number | boolean });
   }
+  // On/off switches (checkboxes: present = on).
+  for (const key of FLAGS) rows.push({ business_id: ctx.staff.businessId, branch_id: null, key, value: formData.get(key) === "on" });
   const supabase = await createClient();
   for (const row of rows) {
     const { data: existing } = await supabase.from("settings").select("id").is("branch_id", null).eq("key", row.key).maybeSingle();

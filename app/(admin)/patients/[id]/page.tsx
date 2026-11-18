@@ -129,12 +129,22 @@ export default async function PatientPage({
           await supabase
             .from("package_instances")
             .select(
-              "id, name, status, start_date, valid_till, total_sessions, branch_id, created_at, branches(code), package_instance_sessions(id, seq, name, planned_date, status, completed_at, appointment_id, appointments(ref, starts_at), package_instance_session_services(service_id))",
+              "id, name, status, start_date, valid_till, total_sessions, branch_id, created_at, branches(code), package_instance_sessions(id, seq, name, planned_date, status, completed_at, appointment_id, body_part_ids, signoff, notes, appointments(ref, starts_at), package_instance_session_services(service_id))",
             )
             .eq("patient_id", p.id)
             .order("created_at", { ascending: false })
         ).data
       : null;
+  const [bodyParts, signoffEnabled] =
+    current.key === "packages"
+      ? await Promise.all([
+          supabase.from("body_parts").select("id, name, parent_id, sort").eq("is_active", true).order("sort").then(({ data }) =>
+            (data ?? []).map((b) => ({ id: b.id, name: b.name, parentId: b.parent_id })),
+          ),
+          supabase.from("settings").select("value").is("branch_id", null).eq("key", "packages.signoff_otp").maybeSingle().then(({ data }) => data?.value === true),
+        ])
+      : [[], false];
+  const partName = new Map(bodyParts.map((b) => [b.id, b.name]));
 
   const actorIds = [...new Set((history ?? []).map((h) => h.actor_staff_id).filter(Boolean))] as string[];
   const actors = actorIds.length
@@ -303,6 +313,9 @@ export default async function PatientPage({
               appointment_id: string | null;
               appointments: { ref: string; starts_at: string } | null;
               package_instance_session_services: { service_id: string }[];
+              body_part_ids: string[];
+              signoff: { phone_masked?: string; verified_at?: string } | null;
+              notes: string | null;
             }[])].sort((a, b) => a.seq - b.seq);
             const prog = packageProgress(sessions);
             return (
@@ -335,7 +348,16 @@ export default async function PatientPage({
                     return (
                       <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
                         <span className="w-8 tabular-nums text-text-muted">#{s.seq}</span>
-                        <span className="min-w-36 flex-1 text-text">{s.name}</span>
+                        <span className="min-w-36 flex-1 text-text">
+                          {s.name}
+                          {s.status === "completed" && (s.body_part_ids.length > 0 || s.notes || s.signoff?.verified_at) && (
+                            <span className="block text-xs text-text-muted">
+                              {s.body_part_ids.map((id) => partName.get(id)).filter(Boolean).join(", ")}
+                              {s.notes ? `${s.body_part_ids.length ? " · " : ""}${s.notes}` : ""}
+                              {s.signoff?.verified_at ? " · signed off by patient (OTP)" : ""}
+                            </span>
+                          )}
+                        </span>
                         <span className="w-32 tabular-nums text-text-muted">
                           {s.status === "completed" && s.completed_at ? formatDate(s.completed_at) : s.planned_date ? formatDate(s.planned_date) : "Not planned"}
                         </span>
@@ -350,7 +372,7 @@ export default async function PatientPage({
                               Open appointment
                             </Link>
                           ) : (
-                            pk.status === "active" && (
+                            (pk.status === "active" || s.status === "completed") && (
                               <SessionActions
                                 instanceId={pk.id}
                                 sessionId={s.id}
@@ -360,6 +382,9 @@ export default async function PatientPage({
                                 bookHref={bookHref}
                                 canEdit={can(ctx, "appointments", "edit")}
                                 canBook={can(ctx, "appointments", "create")}
+                                bodyParts={bodyParts}
+                                initialParts={s.body_part_ids}
+                                signoffEnabled={signoffEnabled}
                               />
                             )
                           )}
