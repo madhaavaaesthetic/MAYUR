@@ -18,10 +18,10 @@ import { AppointmentActions } from "./appointment-actions";
 
 export const metadata: Metadata = { title: "Appointment" };
 
-export default async function AppointmentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ booked?: string }> }) {
+export default async function AppointmentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ booked?: string; session?: string }> }) {
   const ctx = await requirePermission("appointments", "view");
   const { id } = await params;
-  const { booked } = await searchParams;
+  const { booked, session } = await searchParams;
   const supabase = await createClient();
 
   const { data: a } = await supabase
@@ -56,12 +56,24 @@ export default async function AppointmentPage({ params, searchParams }: { params
       : Promise.resolve({ data: [] as { id: string; number: string; status: string; total_paise: number }[] }),
   ]);
   const dues = (open ?? []).reduce((s, i) => s + i.balance_paise, 0);
+  const { data: pkgSession } = await supabase
+    .from("package_instance_sessions")
+    .select("seq, name, package_instances(name, total_sessions)")
+    .eq("appointment_id", a.id)
+    .maybeSingle();
+  const pkgInst = pkgSession?.package_instances as { name: string; total_sessions: number } | null;
 
   return (
     <div className="mx-auto max-w-5xl">
       {booked && (
         <div className="mb-5">
-          <FormMessage tone="success">Appointment booked.</FormMessage>
+          <FormMessage tone={session === "unlinked" ? "error" : "success"}>
+            {session === "unlinked"
+              ? "Appointment booked, but it couldn't be linked to the package session (it may already be booked). Link it from the patient's Packages tab."
+              : session === "linked"
+                ? "Appointment booked and linked to the package session."
+                : "Appointment booked."}
+          </FormMessage>
         </div>
       )}
       {dues > 0 && (
@@ -110,6 +122,11 @@ export default async function AppointmentPage({ params, searchParams }: { params
               {patient && <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-text" title="Patient number">{patient.code}</span>}
               <span className="tabular-nums">{formatPhone(patient?.phone ?? a.guest_phone)}</span>
               {a.source === "website" && <Badge tone="info">Booked on website</Badge>}
+              {pkgSession && pkgInst && (
+                <Badge tone="gold">
+                  {pkgInst.name} · session {pkgSession.seq} of {pkgInst.total_sessions}
+                </Badge>
+              )}
             </div>
           </div>
           <span

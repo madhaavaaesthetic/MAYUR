@@ -8,6 +8,7 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { creditNoteSplit, GstError } from "@/lib/gst";
 import { invoicePayload, type DraftLine } from "@/lib/invoice";
 import { createPaymentLink, razorpayConfigured, RazorpayError } from "@/lib/integrations/razorpay";
+import { activateInvoicePackages } from "@/lib/package-activation";
 import { createClient } from "@/lib/supabase/server";
 
 const uuid = z.string().uuid();
@@ -107,9 +108,31 @@ export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("create_invoice", { p_header: payload.p_header, p_items: payload.p_items });
   if (error || !id) return { error: friendly(error, "Couldn't save the invoice.") };
+
+  // Packages on the invoice start today; if that fails the invoice page offers "Start package".
+  let packageNote = "";
+  if (input.lines.some((l) => l.kind === "package")) {
+    const { data: inv } = await supabase.from("invoices").select("invoice_date").eq("id", id).single();
+    const res = await activateInvoicePackages(id, inv?.invoice_date ?? new Date().toISOString().slice(0, 10));
+    if (res.errors.length) packageNote = "pkg=retry";
+  }
   revalidatePath("/billing");
   revalidatePath(`/patients/${input.patientId}`);
-  redirect(`/billing/${id}${input.payNow && payload.totals.totalPaise > 0 ? "?pay=1" : ""}`);
+  const qs = [input.payNow && payload.totals.totalPaise > 0 ? "pay=1" : "", packageNote].filter(Boolean).join("&");
+  redirect(`/billing/${id}${qs ? `?${qs}` : ""}`);
+}
+
+/** Starts the packages on an invoice that weren't started yet (retry / older invoices). */
+export async function startInvoicePackages(invoiceId: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "create")) return { error: "You don't have permission to do this." };
+  const supabase = await createClient();
+  const { data: inv } = await supabase.from("invoices").select("invoice_date, patient_id").eq("id", uuid.parse(invoiceId)).maybeSingle();
+  if (!inv) return { error: "Invoice not found." };
+  const res = await activateInvoicePackages(invoiceId, inv.invoice_date);
+  revalidatePath(`/billing/${invoiceId}`);
+  revalidatePath(`/patients/${inv.patient_id}`);
+  return res.errors.length ? { error: res.errors.join("; ") } : {};
 }
 
 const splitInput = z.object({

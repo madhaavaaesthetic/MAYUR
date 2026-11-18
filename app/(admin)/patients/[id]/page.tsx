@@ -11,6 +11,8 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";
 import { PaymentPanel } from "../../billing/payment-panel";
 import { WalletAdjust } from "../../billing/wallet-adjust";
+import { PackageStatusActions, SessionActions } from "../../packages/session-actions";
+import { packageProgress, type SessionStatus } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { setPatientActive } from "../actions";
@@ -21,7 +23,7 @@ const TABS = [
   { key: "overview", label: "Overview" },
   { key: "appointments", label: "Appointments" },
   { key: "clinical", label: "Clinical & Rx", soon: "M4 (consultations, prescriptions, treatment plans)" },
-  { key: "packages", label: "Packages", soon: "M4 (package sessions and progress)" },
+  { key: "packages", label: "Packages" },
   { key: "billing", label: "Billing" },
   { key: "photos", label: "Photos", soon: "M4 (before/after library with consent)" },
   { key: "history", label: "Change history", superAdmin: true },
@@ -119,6 +121,19 @@ export default async function PatientPage({
           supabase.from("wallets").select("balance_paise").eq("patient_id", p.id).maybeSingle(),
           supabase.from("wallet_transactions").select("id, kind, amount_paise, balance_after, remarks, created_at").eq("patient_id", p.id).order("created_at", { ascending: false }).limit(20),
         ]).then(([inv, w, tx]) => ({ invoices: inv.data ?? [], wallet: w.data?.balance_paise ?? 0, txns: tx.data ?? [] }))
+      : null;
+
+  const packages =
+    current.key === "packages"
+      ? (
+          await supabase
+            .from("package_instances")
+            .select(
+              "id, name, status, start_date, valid_till, total_sessions, branch_id, created_at, branches(code), package_instance_sessions(id, seq, name, planned_date, status, completed_at, appointment_id, appointments(ref, starts_at), package_instance_session_services(service_id))",
+            )
+            .eq("patient_id", p.id)
+            .order("created_at", { ascending: false })
+        ).data
       : null;
 
   const actorIds = [...new Set((history ?? []).map((h) => h.actor_staff_id).filter(Boolean))] as string[];
@@ -268,6 +283,95 @@ export default async function PatientPage({
             <EmptyState title="No appointments yet" />
           )}
         </Card>
+      )}
+
+      {packages && (
+        <div className="flex flex-col gap-5">
+          {packages.length === 0 && (
+            <Card>
+              <EmptyState title="No packages yet">Sell a package from a new invoice; its sessions are planned automatically.</EmptyState>
+            </Card>
+          )}
+          {packages.map((pk) => {
+            const sessions = [...((pk.package_instance_sessions ?? []) as {
+              id: string;
+              seq: number;
+              name: string;
+              planned_date: string | null;
+              status: SessionStatus;
+              completed_at: string | null;
+              appointment_id: string | null;
+              appointments: { ref: string; starts_at: string } | null;
+              package_instance_session_services: { service_id: string }[];
+            }[])].sort((a, b) => a.seq - b.seq);
+            const prog = packageProgress(sessions);
+            return (
+              <Card key={pk.id}>
+                <CardHeader
+                  eyebrow={`${(pk.branches as { code: string } | null)?.code ?? ""} · started ${formatDate(pk.start_date)}${pk.valid_till ? ` · valid till ${formatDate(pk.valid_till)}` : ""}`}
+                  title={
+                    <span className="flex flex-wrap items-center gap-2">
+                      {pk.name}
+                      <Badge tone={pk.status === "active" ? "info" : pk.status === "completed" ? "success" : pk.status === "paused" ? "warning" : "neutral"}>{pk.status}</Badge>
+                    </span>
+                  }
+                  actions={<PackageStatusActions instanceId={pk.id} status={pk.status} canEdit={can(ctx, "appointments", "edit")} canDiscontinue={can(ctx, "billing", "approve")} />}
+                />
+                <div className="px-5 pt-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-semibold text-text">
+                      {prog.done} of {prog.total} sessions done
+                    </span>
+                    <span className="text-text-muted">{prog.remaining} remaining</span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-sunken" role="progressbar" aria-valuenow={prog.percent} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full bg-status-completed" style={{ width: `${prog.percent}%` }} />
+                  </div>
+                </div>
+                <ul className="mt-3 divide-y divide-border">
+                  {sessions.map((s) => {
+                    const svc = s.package_instance_session_services.map((x) => x.service_id);
+                    const bookHref = `/appointments/new?branch=${pk.branch_id}&patient=${p.id}&session=${s.id}${svc.length ? `&services=${svc.join(",")}` : ""}`;
+                    return (
+                      <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
+                        <span className="w-8 tabular-nums text-text-muted">#{s.seq}</span>
+                        <span className="min-w-36 flex-1 text-text">{s.name}</span>
+                        <span className="w-32 tabular-nums text-text-muted">
+                          {s.status === "completed" && s.completed_at ? formatDate(s.completed_at) : s.planned_date ? formatDate(s.planned_date) : "Not planned"}
+                        </span>
+                        <span className="w-40">
+                          <Badge tone={s.status === "completed" ? "success" : s.status === "scheduled" ? "info" : s.status === "missed" ? "danger" : "neutral"}>
+                            {s.status === "scheduled" && s.appointments ? `Booked · ${s.appointments.ref}` : s.status}
+                          </Badge>
+                        </span>
+                        <span className="ml-auto">
+                          {s.status === "scheduled" && s.appointment_id ? (
+                            <Link href={`/appointments/${s.appointment_id}`} className="text-xs font-semibold text-peacock hover:underline">
+                              Open appointment
+                            </Link>
+                          ) : (
+                            pk.status === "active" && (
+                              <SessionActions
+                                instanceId={pk.id}
+                                sessionId={s.id}
+                                seq={s.seq}
+                                plannedDate={s.planned_date}
+                                status={s.status}
+                                bookHref={bookHref}
+                                canEdit={can(ctx, "appointments", "edit")}
+                                canBook={can(ctx, "appointments", "create")}
+                              />
+                            )
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            );
+          })}
+        </div>
       )}
 
       {current.key === "billing" && !billing && (

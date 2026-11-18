@@ -8,6 +8,7 @@ import { isPatientClaims } from "@/lib/auth/portal";
 import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { formatINR } from "@/lib/money";
 import { PayBillButton } from "./pay-button";
+import { packageProgress, type SessionStatus } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/utils";
 import { portalSignOut } from "./actions";
@@ -133,6 +134,11 @@ export default async function MyRecordPage({ searchParams }: { searchParams: Pro
   }
 
   const { patient, appointments } = record;
+  // RLS: a signed-in patient reads only their own packages.
+  const { data: myPackages } = await supabase
+    .from("package_instances")
+    .select("id, name, status, valid_till, package_instance_sessions(seq, name, planned_date, status)")
+    .order("created_at", { ascending: false });
   const now = Date.now();
   const upcoming = appointments.filter((a) => ACTIVE.has(a.status) && new Date(a.ends_at).getTime() >= now).reverse();
   const past = appointments.filter((a) => !upcoming.includes(a));
@@ -207,6 +213,41 @@ export default async function MyRecordPage({ searchParams }: { searchParams: Pro
             <Empty icon={CalendarDays}>Your past visits will be listed here.</Empty>
           )}
         </Card>
+
+        {(myPackages ?? []).length > 0 && (
+          <Card>
+            <CardHeader eyebrow="Treatments" title="My packages" />
+            <ul className="divide-y divide-border">
+              {(myPackages ?? []).map((pk) => {
+                const sessions = (pk.package_instance_sessions ?? []) as { seq: number; name: string; planned_date: string | null; status: SessionStatus }[];
+                const prog = packageProgress(sessions);
+                const next = [...sessions].sort((a, b) => a.seq - b.seq).find((s) => s.status !== "completed" && s.status !== "cancelled");
+                return (
+                  <li key={pk.id} className="px-5 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold text-text">{pk.name}</p>
+                      <Badge tone={pk.status === "completed" ? "success" : pk.status === "active" ? "info" : "neutral"} className="shrink-0">
+                        {pk.status === "active" ? `${prog.done}/${prog.total} done` : pk.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-sunken" role="progressbar" aria-valuenow={prog.percent} aria-valuemin={0} aria-valuemax={100}>
+                      <div className="h-full rounded-full bg-status-completed" style={{ width: `${prog.percent}%` }} />
+                    </div>
+                    {next && pk.status === "active" && (
+                      <p className="mt-2 text-xs text-text-muted">
+                        Next: {next.name}
+                        {next.planned_date
+                          ? ` · around ${new Date(`${next.planned_date}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`
+                          : ""}
+                        {next.status === "scheduled" ? " (booked)" : ""}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
 
         <Card>
           <CardHeader

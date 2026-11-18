@@ -9,7 +9,7 @@ import { amountInWords } from "@/lib/invoice";
 import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
-import { PrintButton, ReversePaymentButton, VoidInvoiceButton } from "../invoice-actions";
+import { PrintButton, ReversePaymentButton, StartPackagesButton, VoidInvoiceButton } from "../invoice-actions";
 import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { CreditNoteForm } from "../credit-note-form";
 import { PaymentLinkButton } from "../payment-link";
@@ -33,6 +33,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
     .eq("id", id)
     .maybeSingle();
   if (!inv) notFound();
+
+  const packageLineIds = ((inv.invoice_items ?? []) as { id: string; kind: string }[]).filter((i) => i.kind === "package").map((i) => i.id);
+  const { data: startedPackages } = packageLineIds.length
+    ? await supabase.from("package_instances").select("id, invoice_item_id, name, status, total_sessions").in("invoice_item_id", packageLineIds)
+    : { data: [] as { id: string; invoice_item_id: string | null; name: string; status: string; total_sessions: number }[] };
+  const unstarted = packageLineIds.filter((lid) => !(startedPackages ?? []).some((p) => p.invoice_item_id === lid));
 
   const [{ data: payments }, { data: wallet }, { data: business }, { data: credits }] = await Promise.all([
     supabase
@@ -211,6 +217,29 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
 
       {/* ───── Payments ───── */}
       <div className="flex flex-col gap-5 print:hidden">
+        {packageLineIds.length > 0 && (
+          <Card>
+            <CardHeader title="Packages" />
+            <div className="flex flex-col gap-2 p-5 text-sm">
+              {(startedPackages ?? []).map((p) => (
+                <Link key={p.id} href={`/patients/${patient.id}?tab=packages`} className="flex items-center justify-between hover:underline">
+                  <span className="font-semibold text-text">{p.name}</span>
+                  <span className="text-text-muted">
+                    {p.total_sessions} sessions · {p.status}
+                  </span>
+                </Link>
+              ))}
+              {unstarted.length > 0 && inv.status !== "void" && (
+                <>
+                  <p className="text-text-muted">
+                    {unstarted.length} package{unstarted.length > 1 ? "s" : ""} on this invoice {unstarted.length > 1 ? "haven't" : "hasn't"} been started.
+                  </p>
+                  {can(ctx, "billing", "create") && <StartPackagesButton invoiceId={inv.id} />}
+                </>
+              )}
+            </div>
+          </Card>
+        )}
         {canPay && (
           <Card>
             <CardHeader eyebrow={`Balance ${formatINR(inv.balance_paise)}`} title="Take payment" />

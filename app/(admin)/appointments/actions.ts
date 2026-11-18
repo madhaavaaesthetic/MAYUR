@@ -111,6 +111,7 @@ const bookingSchema = z
     notes: z.string().trim().max(1000).nullable(),
     source: z.enum(["staff", "phone", "whatsapp", "walk_in", "website"]),
     manual: z.boolean(),
+    packageSessionId: uuid.nullable().optional(),
   })
   .refine((v) => v.patientId || (v.guestName && v.guestPhone && (v.status === "tentative" || v.status === "draft")), {
     message: "Choose a patient. Enquiry holds without a registered patient must be tentative.",
@@ -169,8 +170,15 @@ export async function bookAppointment(input: BookingInput): Promise<{ error?: st
   const { data: id, error } = await supabase.rpc("book_appointment", args as unknown as Parameters<typeof supabase.rpc<"book_appointment">>[1]);
   if (error || !id) return { error: friendly(error, "Couldn't book the appointment. Please try again.") };
 
+  // Booking a package session: link it so the session follows the appointment's status.
+  let linkNote = "";
+  if (v.packageSessionId && v.patientId) {
+    const { error: linkError } = await supabase.rpc("link_session_appointment", { p_session: v.packageSessionId, p_appointment: id });
+    linkNote = linkError ? "&session=unlinked" : "&session=linked";
+    if (v.patientId) revalidatePath(`/patients/${v.patientId}`);
+  }
   revalidatePath("/appointments");
-  redirect(`/appointments/${id}?booked=1`);
+  redirect(`/appointments/${id}?booked=1${linkNote}`);
 }
 
 // ───────── Lifecycle ─────────

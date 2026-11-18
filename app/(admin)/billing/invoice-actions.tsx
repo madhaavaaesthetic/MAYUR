@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Printer } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
-import { reversePayment, voidInvoice } from "./actions";
+import { reversePayment, startInvoicePackages, voidInvoice } from "./actions";
 
 export function PrintButton() {
   return (
@@ -46,6 +46,28 @@ function ReasonAction({ label, prompt, run, className }: { label: string; prompt
 
 export function VoidInvoiceButton({ invoiceId }: { invoiceId: string }) {
   return <ReasonAction label="Void invoice" prompt="Why is this invoice being voided? (kept in the audit log)" run={(r) => voidInvoice(invoiceId, r)} />;
+}
+
+export function StartPackagesButton({ invoiceId }: { invoiceId: string }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      <button
+        type="button"
+        disabled={pending}
+        className={buttonClass("secondary", "sm")}
+        onClick={() => start(async () => setError((await startInvoicePackages(invoiceId)).error ?? null))}
+      >
+        {pending ? "Starting…" : "Start package & plan sessions"}
+      </button>
+      {error && (
+        <span role="alert" className="text-xs text-destructive">
+          {error}
+        </span>
+      )}
+    </span>
+  );
 }
 
 export function ReversePaymentButton({ paymentId }: { paymentId: string }) {

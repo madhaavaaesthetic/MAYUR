@@ -10,7 +10,7 @@ import { BookingWizard } from "./booking-wizard";
 
 export const metadata: Metadata = { title: "Book appointment" };
 
-export default async function NewAppointmentPage({ searchParams }: { searchParams: Promise<{ branch?: string; patient?: string }> }) {
+export default async function NewAppointmentPage({ searchParams }: { searchParams: Promise<{ branch?: string; patient?: string; session?: string; services?: string }> }) {
   const ctx = await requirePermission("appointments", "create");
   const sp = await searchParams;
   const branch = ctx.branches.find((b) => b.id === sp.branch) ?? ctx.activeBranch;
@@ -23,7 +23,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
           <p className="mb-4 text-sm text-text-muted">Which branch is this booking for?</p>
           <div className="flex flex-wrap gap-2">
             {ctx.branches.map((b) => (
-              <Link key={b.id} href={`/appointments/new?branch=${b.id}${sp.patient ? `&patient=${sp.patient}` : ""}`} className={buttonClass("secondary")}>
+              <Link key={b.id} href={`/appointments/new?branch=${b.id}${sp.patient ? `&patient=${sp.patient}` : ""}${sp.session ? `&session=${sp.session}` : ""}${sp.services ? `&services=${sp.services}` : ""}`} className={buttonClass("secondary")}>
                 {b.name} ({b.code})
               </Link>
             ))}
@@ -43,6 +43,21 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
     sp.patient ? supabase.from("patients").select("id, code, full_name, phone").eq("id", sp.patient).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
+  // "Book" from a package session: show which session this booking fulfils.
+  const pkgSession = sp.session
+    ? await supabase
+        .from("package_instance_sessions")
+        .select("id, seq, name, status, package_instances(name, patient_id)")
+        .eq("id", sp.session)
+        .maybeSingle()
+        .then(({ data }) => {
+          const inst = data?.package_instances as { name: string; patient_id: string } | null;
+          return data && inst && inst.patient_id === sp.patient && (data.status === "pending" || data.status === "missed")
+            ? { id: data.id, label: `${inst.name} · session ${data.seq} (${data.name})` }
+            : null;
+        })
+    : null;
+
   const serviceList = (services ?? [])
     .map((s) => {
       const cat = s.service_categories as { name: string; sort: number } | null;
@@ -52,7 +67,8 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader eyebrow={`Appointments · ${branch.name}`} title="Book an appointment" />
+      <PageHeader eyebrow={`Appointments · ${branch.name}`} title={pkgSession ? "Book package session" : "Book an appointment"} />
+      {pkgSession && <p className="-mt-3 mb-5 rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-2.5 text-sm text-peacock-deep">Booking {pkgSession.label}. It will be linked to the package.</p>}
       <BookingWizard
         branch={branch}
         today={zonedToday(branchRow?.timezone ?? "Asia/Kolkata")}
@@ -63,6 +79,8 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
         canRegister={can(ctx, "patients", "create")}
         freeConsultationWeekday={settings.freeConsultationWeekday}
         initialPatient={patient ? { id: patient.id, code: patient.code, name: patient.full_name, phone: patient.phone } : null}
+        initialServiceIds={(sp.services ?? "").split(",").filter((x) => serviceList.some((s) => s.id === x))}
+        packageSession={pkgSession}
       />
     </div>
   );

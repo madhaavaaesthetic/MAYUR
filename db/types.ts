@@ -1118,6 +1118,48 @@ export type Database = {
           },
         ]
       }
+      package_adjustments: {
+        Row: {
+          at: string
+          by_staff_id: string | null
+          detail: Json
+          id: number
+          instance_id: string
+          kind: string
+        }
+        Insert: {
+          at?: string
+          by_staff_id?: string | null
+          detail?: Json
+          id?: never
+          instance_id: string
+          kind: string
+        }
+        Update: {
+          at?: string
+          by_staff_id?: string | null
+          detail?: Json
+          id?: never
+          instance_id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "package_adjustments_by_staff_id_fkey"
+            columns: ["by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_adjustments_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "package_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       package_branch_prices: {
         Row: {
           branch_id: string
@@ -1153,6 +1195,197 @@ export type Database = {
             columns: ["package_id"]
             isOneToOne: false
             referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      package_instance_session_services: {
+        Row: {
+          service_id: string
+          session_id: string
+        }
+        Insert: {
+          service_id: string
+          session_id: string
+        }
+        Update: {
+          service_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "package_instance_session_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instance_session_services_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "package_instance_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      package_instance_sessions: {
+        Row: {
+          appointment_id: string | null
+          completed_at: string | null
+          completed_by: string | null
+          id: string
+          instance_id: string
+          name: string
+          notes: string | null
+          planned_date: string | null
+          seq: number
+          status: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          id?: string
+          instance_id: string
+          name: string
+          notes?: string | null
+          planned_date?: string | null
+          seq: number
+          status?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          id?: string
+          instance_id?: string
+          name?: string
+          notes?: string | null
+          planned_date?: string | null
+          seq?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "package_instance_sessions_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instance_sessions_completed_by_fkey"
+            columns: ["completed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instance_sessions_instance_id_fkey"
+            columns: ["instance_id"]
+            isOneToOne: false
+            referencedRelation: "package_instances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      package_instances: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          id: string
+          invoice_item_id: string | null
+          name: string
+          notes: string | null
+          package_id: string
+          patient_id: string
+          price_paise: number
+          sold_by: string | null
+          start_date: string
+          status: string
+          total_sessions: number
+          updated_at: string
+          valid_till: string | null
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          id?: string
+          invoice_item_id?: string | null
+          name: string
+          notes?: string | null
+          package_id: string
+          patient_id: string
+          price_paise?: number
+          sold_by?: string | null
+          start_date: string
+          status?: string
+          total_sessions: number
+          updated_at?: string
+          valid_till?: string | null
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          invoice_item_id?: string | null
+          name?: string
+          notes?: string | null
+          package_id?: string
+          patient_id?: string
+          price_paise?: number
+          sold_by?: string | null
+          start_date?: string
+          status?: string
+          total_sessions?: number
+          updated_at?: string
+          valid_till?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "package_instances_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instances_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instances_invoice_item_id_fkey"
+            columns: ["invoice_item_id"]
+            isOneToOne: true
+            referencedRelation: "invoice_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instances_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instances_sold_by_fkey"
+            columns: ["sold_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2396,6 +2629,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_package: {
+        Args: { p_invoice_item: string; p_sessions: Json; p_start: string }
+        Returns: string
+      }
       adjust_wallet: {
         Args: {
           p_amount_paise: number
@@ -2433,6 +2670,10 @@ export type Database = {
         Returns: string
       }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
+      complete_package_session: {
+        Args: { p_note: string; p_session: string }
+        Returns: undefined
+      }
       create_credit_note: {
         Args: { p_invoice: string; p_reason: string; p_split: Json }
         Returns: string
@@ -2440,6 +2681,10 @@ export type Database = {
       create_invoice: {
         Args: { p_header: Json; p_items: Json }
         Returns: string
+      }
+      link_session_appointment: {
+        Args: { p_appointment: string; p_session: string }
+        Returns: undefined
       }
       portal_my_record: { Args: never; Returns: Json }
       portal_open_payment_link: { Args: { p_invoice: string }; Returns: string }
@@ -2476,8 +2721,16 @@ export type Database = {
         }
         Returns: string
       }
+      reschedule_package_sessions: {
+        Args: { p_changes: Json; p_instance: string; p_reason: string }
+        Returns: undefined
+      }
       reverse_payment: {
         Args: { p_payment: string; p_reason: string }
+        Returns: undefined
+      }
+      set_package_status: {
+        Args: { p_instance: string; p_reason: string; p_status: string }
         Returns: undefined
       }
       void_invoice: {

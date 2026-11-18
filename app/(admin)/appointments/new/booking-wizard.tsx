@@ -32,6 +32,8 @@ export function BookingWizard({
   canRegister,
   freeConsultationWeekday,
   initialPatient,
+  initialServiceIds = [],
+  packageSession = null,
 }: {
   branch: { id: string; name: string; code: string };
   today: string;
@@ -42,11 +44,14 @@ export function BookingWizard({
   canRegister: boolean;
   freeConsultationWeekday: number;
   initialPatient: PatientPick | null;
+  initialServiceIds?: string[];
+  /** Booking a package session: the appointment is linked to it after booking. */
+  packageSession?: { id: string; label: string } | null;
 }) {
   const [step, setStep] = useState(initialPatient ? 1 : 0);
   const [patient, setPatient] = useState<PatientPick | null>(initialPatient);
   const [guest, setGuest] = useState<{ name: string; phone: string } | null>(null);
-  const [serviceIds, setServiceIds] = useState<string[]>([]);
+  const [serviceIds, setServiceIds] = useState<string[]>(initialServiceIds);
   const [type, setType] = useState<(typeof TYPES)[number]["value"]>("consultation");
   const [typeTouched, setTypeTouched] = useState(false);
   const [duration, setDuration] = useState(30);
@@ -98,6 +103,7 @@ export function BookingWizard({
         notes: notes.trim() || null,
         source,
         manual: slot.manual,
+        packageSessionId: packageSession?.id ?? null,
       });
       if (res?.error) setError(res.error);
     });
