@@ -46,7 +46,7 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "catalog", label: "Services & Packages", href: "/catalog", icon: Sparkles },
   { key: "staff", label: "Staff", href: "/staff", icon: UserCog },
   { key: "messages", label: "Messages", href: "/messages", icon: MessageCircle, soon: "M2" },
-  { key: "reports", label: "Reports", href: "/reports", icon: ChartColumn, soon: "M6" },
+  { key: "reports", label: "Reports", href: "/reports", icon: ChartColumn },
   { key: "settings", label: "Settings", href: "/settings", icon: Settings },
   { key: "audit", label: "Audit log", href: "/audit", icon: ScrollText },
 ];

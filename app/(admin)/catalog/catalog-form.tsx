@@ -81,7 +81,9 @@ export function CatalogForm({
                     {showDuration ? (
                       <Input name={`duration_${r.id}`} type="number" defaultValue={r.duration} disabled={!editable} className="h-9 w-20" aria-label={`${r.name} minutes`} />
                     ) : (
-                      <span className="inline-block pt-2 text-text-muted">{r.sessions}</span>
+                      <a href={`/catalog/packages/${r.id}`} className="inline-block pt-2 font-semibold text-peacock hover:underline" title="Edit the session plan">
+                        {r.sessions} ›
+                      </a>
                     )}
                   </td>
                   <td className="px-3 py-2">

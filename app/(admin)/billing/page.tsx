@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, zonedToUtcIso, zonedToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CloseDayButton } from "./close-day";
+import { CollectionTab, CreditNotesTab, PaymentsTab } from "./tabs";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -20,7 +21,7 @@ const FILTERS = [
   { key: "void", label: "Void" },
 ] as const;
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ date?: string; status?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ date?: string; status?: string; tab?: string; from?: string; to?: string }> }) {
   const ctx = await requirePermission("billing", "view");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -30,6 +31,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const today = zonedToday(tz);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : today;
   const status = FILTERS.some((f) => f.key === sp.status) ? sp.status! : "";
+  const tab = (["invoices", "payments", "credit_notes", "collection"] as const).find((t) => t === sp.tab) ?? "invoices";
+  const isDate = (v?: string) => !!v && /^d{4}-d{2}-d{2}$/.test(v);
+  const rangeFrom = isDate(sp.from) ? sp.from! : `${today.slice(0, 8)}01`;
+  const rangeTo = isDate(sp.to) ? sp.to! : today;
 
   let q = supabase
     .from("invoices")
@@ -63,7 +68,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const closed = branch ? (closures ?? []).find((c) => c.branch_id === branch.id) : null;
 
   const href = (patch: Record<string, string>) => {
-    const p = new URLSearchParams({ date, status, ...patch });
+    const p = new URLSearchParams({ date, status, tab: tab === "invoices" ? "" : tab, ...patch });
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `/billing?${p}`;
   };
@@ -144,6 +149,21 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </div>
       </Card>
 
+      <div className="mb-4 flex flex-wrap gap-1 rounded-full bg-surface-sunken p-1 text-sm sm:w-fit">
+        {(
+          [
+            ["invoices", "Invoices"],
+            ["payments", "Payment transactions"],
+            ["credit_notes", "Credit notes"],
+            ["collection", "Total collection"],
+          ] as const
+        ).map(([k, l]) => (
+          <Link key={k} href={href({ tab: k === "invoices" ? "" : k })} className={cn("rounded-full px-3.5 py-1 font-semibold", tab === k ? "bg-surface text-text shadow-sm" : "text-text-muted")}>
+            {l}
+          </Link>
+        ))}
+      </div>
+      {tab === "invoices" && (
       <Card>
         <CardHeader title={`${invoices?.length ?? 0} invoice${invoices?.length === 1 ? "" : "s"}`} />
         {invoices && invoices.length ? (
@@ -193,6 +213,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <EmptyState title="No invoices on this day">Create one from New invoice, a patient&apos;s Billing tab, or an appointment.</EmptyState>
         )}
       </Card>
+      )}
+      {tab === "payments" && <PaymentsTab branchIds={branchIds} date={date} showBranch={!branch} />}
+      {tab === "credit_notes" && <CreditNotesTab branchIds={branchIds} date={date} />}
+      {tab === "collection" && <CollectionTab branchIds={branchIds} from={rangeFrom} to={rangeTo} />}
 
       {can(ctx, "billing", "export") && (
         <Card className="mt-5">
