@@ -6,6 +6,7 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { EMPTY_RX, type FieldSpec, type RxItem } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom } from "@/lib/utils";
+import { AssignTask } from "@/components/tasks/assign-task";
 import { ConsultForm } from "./consult-form";
 
 export const metadata: Metadata = { title: "Consultation" };
@@ -16,13 +17,13 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
   const supabase = await createClient();
   const { data: a } = await supabase
     .from("appointments")
-    .select("id, ref, starts_at, patient_id, patients(full_name, code, gender, date_of_birth), staff:staff_profiles!appointments_staff_id_fkey(full_name)")
+    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, gender, date_of_birth), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
     .eq("id", id)
     .maybeSingle();
   if (!a || !a.patient_id) notFound();
   const patient = a.patients as { full_name: string; code: string; gender: string | null; date_of_birth: string | null };
 
-  const [{ data: templates }, { data: rxTemplates }, { data: consult }, { data: history }] = await Promise.all([
+  const [{ data: templates }, { data: rxTemplates }, { data: consult }, { data: history }, { data: staffRows }, { data: visitTasks }] = await Promise.all([
     supabase.from("consultation_templates").select("id, name, specialty, schema").eq("is_active", true).order("sort"),
     supabase.from("rx_templates").select("id, name, items, doctor_id").eq("is_active", true).order("name"),
     supabase.from("consultations").select("id, template_id, chief_complaint, data, diagnosis, advice, follow_up_date, prescriptions(id, items, notes, patient_visible)").eq("appointment_id", a.id).maybeSingle(),
@@ -33,7 +34,11 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
       .neq("appointment_id", a.id)
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name"),
+    supabase.from("care_tasks").select("id, title, status, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", id).order("created_at"),
   ]);
+  const staffOptions = (staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }));
+  const serviceNames = ((a.appointment_services ?? []) as { services: { name: string } | null }[]).map((x) => x.services?.name).filter(Boolean).join(", ");
   const rx = ((consult?.prescriptions ?? []) as { id: string; items: RxItem[]; notes: string | null; patient_visible: boolean }[])[0];
   const age = ageFrom(patient.date_of_birth);
 
@@ -79,6 +84,63 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
           prescriptionId: rx?.id ?? null,
         }}
       />
+
+      {can(ctx, "tasks", "create") && (
+        <section className="mt-6 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold text-text">Hand off</h2>
+          <p className="mb-3 text-sm text-text-muted">Send work to the team. They are notified and file a report that appears here and on the patient record.</p>
+          {(visitTasks ?? []).length > 0 && (
+            <ul className="mb-3 divide-y divide-border rounded-[var(--radius-control)] border border-border text-sm">
+              {(visitTasks ?? []).map((tk) => (
+                <li key={tk.id}>
+                  <Link href={`/tasks/${tk.id}`} className="flex justify-between gap-3 px-3 py-2 hover:bg-shell">
+                    <span>{tk.title}</span>
+                    <span className="text-text-muted">
+                      {(tk.assignee as { full_name: string } | null)?.full_name ?? tk.assigned_role} · {tk.status.replace("_", " ")}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <AssignTask
+              branchId={a.branch_id}
+              patientId={a.patient_id}
+              staff={staffOptions}
+              appointmentId={a.id}
+              consultationId={consult?.id ?? null}
+              defaultKind="procedure"
+              defaultTitle={serviceNames ? `${serviceNames} — ${patient.full_name}` : ""}
+              buttonLabel="Procedure → technician"
+            />
+            {rx?.id && (
+              <AssignTask
+                branchId={a.branch_id}
+                patientId={a.patient_id}
+                staff={staffOptions}
+                appointmentId={a.id}
+                consultationId={consult?.id ?? null}
+                prescriptionId={rx.id}
+                defaultKind="dispense"
+                defaultTitle={`Dispense prescription — ${patient.full_name}`}
+                buttonLabel="Send Rx to pharmacy"
+              />
+            )}
+            <AssignTask
+              branchId={a.branch_id}
+              patientId={a.patient_id}
+              staff={staffOptions}
+              appointmentId={a.id}
+              consultationId={consult?.id ?? null}
+              defaultKind="counselling"
+              defaultTitle={`Counselling & quotation — ${patient.full_name}`}
+              buttonLabel="Counselling / quotation"
+            />
+            <AssignTask branchId={a.branch_id} patientId={a.patient_id} staff={staffOptions} appointmentId={a.id} consultationId={consult?.id ?? null} defaultKind="follow_up" buttonLabel="Other task" />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

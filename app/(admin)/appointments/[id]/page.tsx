@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { minutesLabel, zonedParts, zonedToday } from "@/lib/time";
 import { formatDateTime, formatPhone } from "@/lib/utils";
 import { approveAppointment } from "../actions";
+import { AssignTask } from "@/components/tasks/assign-task";
 import { AppointmentActions } from "./appointment-actions";
 
 export const metadata: Metadata = { title: "Appointment" };
@@ -62,6 +63,12 @@ export default async function AppointmentPage({ params, searchParams }: { params
     .eq("appointment_id", a.id)
     .maybeSingle();
   const pkgInst = pkgSession?.package_instances as { name: string; total_sessions: number } | null;
+  const [{ data: visitTasks }, { data: staffRows }] = await Promise.all([
+    supabase.from("care_tasks").select("id, title, status, priority, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", a.id).order("created_at"),
+    can(ctx, "tasks", "create")
+      ? supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name")
+      : Promise.resolve({ data: [] as { id: string; full_name: string; role_key: string }[] }),
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -203,6 +210,27 @@ export default async function AppointmentPage({ params, searchParams }: { params
               />
             ) : (
               <p className="text-sm text-text-muted">You can view this appointment but not change it.</p>
+            )}
+            {((visitTasks ?? []).length > 0 || (patient && can(ctx, "tasks", "create"))) && (
+              <div className="mt-5 border-t border-border pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Tasks</p>
+                {(visitTasks ?? []).map((tk) => (
+                  <Link key={tk.id} href={`/tasks/${tk.id}`} className="mb-1 flex items-center justify-between gap-3 text-sm hover:underline">
+                    <span>
+                      {tk.priority === "urgent" && <span className="mr-1 font-semibold text-destructive">Urgent</span>}
+                      {tk.title}
+                    </span>
+                    <span className="shrink-0 text-xs text-text-muted">
+                      {(tk.assignee as { full_name: string } | null)?.full_name ?? tk.assigned_role} · {tk.status.replace("_", " ")}
+                    </span>
+                  </Link>
+                ))}
+                {patient && can(ctx, "tasks", "create") && (
+                  <div className="mt-2">
+                    <AssignTask branchId={branch.id} patientId={patient.id} staff={(staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }))} appointmentId={a.id} />
+                  </div>
+                )}
+              </div>
             )}
             {patient && can(ctx, "clinical", "view") && (
               <div className="mt-5 border-t border-border pt-4">

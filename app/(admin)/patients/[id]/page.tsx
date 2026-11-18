@@ -145,7 +145,14 @@ export default async function PatientPage({
             .order("created_at", { ascending: false })
             .limit(50),
           supabase.from("prescriptions").select("id, created_at, items, patient_visible").eq("patient_id", p.id).order("created_at", { ascending: false }).limit(50),
-        ]).then(([c, r]) => ({ consultations: c.data ?? [], prescriptions: r.data ?? [] }))
+          supabase
+            .from("care_tasks")
+            .select("id, title, kind, status, created_at, completed_at, report, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)")
+            .eq("patient_id", p.id)
+            .neq("status", "cancelled")
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ]).then(([c, r, t]) => ({ consultations: c.data ?? [], prescriptions: r.data ?? [], tasks: t.data ?? [] }))
       : null;
   const [bodyParts, signoffEnabled] =
     current.key === "packages"
@@ -338,6 +345,31 @@ export default async function PatientPage({
               <EmptyState title="No consultations yet" />
             )}
           </Card>
+          {clinical.tasks.length > 0 && (
+            <Card className="lg:col-span-2">
+              <CardHeader title="Procedures & tasks" eyebrow="Reports filed by the team" />
+              <ul className="divide-y divide-border">
+                {clinical.tasks.map((tk) => {
+                  const rep = tk.report as { outcome?: string; notes?: string; complications?: string } | null;
+                  return (
+                    <li key={tk.id}>
+                      <Link href={`/tasks/${tk.id}`} className="block px-5 py-3 text-sm hover:bg-shell">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-text">{tk.title}</span>
+                          <Badge tone={tk.status === "done" ? "success" : tk.status === "in_progress" ? "info" : "warning"}>{tk.status.replace("_", " ")}</Badge>
+                        </span>
+                        <span className="block text-xs text-text-muted">
+                          {formatDate(tk.completed_at ?? tk.created_at)} · {(tk.assignee as { full_name: string } | null)?.full_name ?? "unassigned"}
+                          {rep?.outcome ? ` · ${rep.outcome}` : ""}
+                        </span>
+                        {rep?.complications && <span className="block text-xs text-destructive">{rep.complications}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
           <Card>
             <CardHeader title="Prescriptions" />
             {clinical.prescriptions.length ? (

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, Globe, X } from "lucide-react";
+import { Bell, ClipboardList, Globe, X } from "lucide-react";
 import { loadNotifications, markNotificationsRead, type NotificationItem } from "@/app/(admin)/notifications/actions";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,13 @@ export function NotificationBell() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) => {
         const n = payload.new as { id: string; title: string; body: string | null; link: string | null; created_at: string };
         const item: NotificationItem = { id: n.id, title: n.title, body: n.body, link: n.link, createdAt: n.created_at, read: false };
+        setItems((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev].slice(0, 30)));
+        setToast(item);
+      })
+      // Personal: tasks for me / my role, task reports (RLS: only my own rows are delivered).
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "staff_notifications" }, (payload) => {
+        const n = payload.new as { id: string; title: string; body: string | null; link: string | null; created_at: string };
+        const item: NotificationItem = { id: `s:${n.id}`, title: n.title, body: n.body, link: n.link, createdAt: n.created_at, read: false };
         setItems((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev].slice(0, 30)));
         setToast(item);
       })
@@ -113,13 +120,13 @@ export function NotificationBell() {
               )}
             </div>
             {items.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-text-muted">No notifications yet. Website bookings appear here.</p>
+              <p className="px-4 py-8 text-center text-sm text-text-muted">No notifications yet. Website bookings and tasks for you appear here.</p>
             ) : (
               <ul className="max-h-[420px] divide-y divide-border overflow-y-auto">
                 {items.map((i) => (
                   <li key={i.id}>
                     <button type="button" onClick={() => openItem(i)} className={cn("flex w-full gap-3 px-4 py-3 text-left hover:bg-shell", !i.read && "bg-[#E3EEF9]/60")}>
-                      <Globe className="mt-0.5 size-4 shrink-0 text-teal" aria-hidden />
+                      {i.id.startsWith("s:") ? <ClipboardList className="mt-0.5 size-4 shrink-0 text-peacock" aria-hidden /> : <Globe className="mt-0.5 size-4 shrink-0 text-teal" aria-hidden />}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-text">{i.title}</span>
@@ -140,7 +147,7 @@ export function NotificationBell() {
       {toast && (
         <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 w-[min(360px,calc(100vw-2rem))] rounded-[var(--radius-card)] bg-night p-4 text-shell shadow-[var(--shadow-pop)]">
           <div className="flex items-start gap-3">
-            <Globe className="mt-0.5 size-5 shrink-0 text-ember" aria-hidden />
+            {toast.id.startsWith("s:") ? <ClipboardList className="mt-0.5 size-5 shrink-0 text-ember" aria-hidden /> : <Globe className="mt-0.5 size-5 shrink-0 text-ember" aria-hidden />}
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{toast.title}</p>
               {toast.body && <p className="mt-0.5 text-sm text-shell/80">{toast.body}</p>}

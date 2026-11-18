@@ -471,6 +471,178 @@ export type Database = {
         }
         Relationships: []
       }
+      care_tasks: {
+        Row: {
+          appointment_id: string | null
+          assigned_role: string | null
+          assigned_staff_id: string | null
+          branch_id: string
+          business_id: string
+          cancel_reason: string | null
+          completed_at: string | null
+          completed_by: string | null
+          consultation_id: string | null
+          created_at: string
+          created_by: string | null
+          details: Json
+          due_at: string | null
+          id: string
+          instructions: string | null
+          kind: string
+          package_session_id: string | null
+          patient_id: string | null
+          prescription_id: string | null
+          priority: string
+          report: Json | null
+          started_at: string | null
+          started_by: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          assigned_role?: string | null
+          assigned_staff_id?: string | null
+          branch_id: string
+          business_id: string
+          cancel_reason?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          consultation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          details?: Json
+          due_at?: string | null
+          id?: string
+          instructions?: string | null
+          kind: string
+          package_session_id?: string | null
+          patient_id?: string | null
+          prescription_id?: string | null
+          priority?: string
+          report?: Json | null
+          started_at?: string | null
+          started_by?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          assigned_role?: string | null
+          assigned_staff_id?: string | null
+          branch_id?: string
+          business_id?: string
+          cancel_reason?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          consultation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          details?: Json
+          due_at?: string | null
+          id?: string
+          instructions?: string | null
+          kind?: string
+          package_session_id?: string | null
+          patient_id?: string | null
+          prescription_id?: string | null
+          priority?: string
+          report?: Json | null
+          started_at?: string | null
+          started_by?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_tasks_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_assigned_role_fkey"
+            columns: ["assigned_role"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "care_tasks_assigned_staff_id_fkey"
+            columns: ["assigned_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_completed_by_fkey"
+            columns: ["completed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_consultation_id_fkey"
+            columns: ["consultation_id"]
+            isOneToOne: false
+            referencedRelation: "consultations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_package_session_id_fkey"
+            columns: ["package_session_id"]
+            isOneToOne: false
+            referencedRelation: "package_instance_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_prescription_id_fkey"
+            columns: ["prescription_id"]
+            isOneToOne: false
+            referencedRelation: "prescriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consultation_templates: {
         Row: {
           business_id: string
@@ -2645,6 +2817,57 @@ export type Database = {
           },
         ]
       }
+      staff_notifications: {
+        Row: {
+          body: string | null
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          read_at: string | null
+          recipient_staff_id: string
+          title: string
+        }
+        Insert: {
+          body?: string | null
+          business_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          link?: string | null
+          read_at?: string | null
+          recipient_staff_id: string
+          title: string
+        }
+        Update: {
+          body?: string | null
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read_at?: string | null
+          recipient_staff_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_notifications_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_notifications_recipient_staff_id_fkey"
+            columns: ["recipient_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_off_days: {
         Row: {
           created_at: string
@@ -2972,11 +3195,20 @@ export type Database = {
         }
         Returns: string
       }
+      cancel_care_task: {
+        Args: { p_reason: string; p_task: string }
+        Returns: undefined
+      }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
+      complete_care_task: {
+        Args: { p_report: Json; p_task: string }
+        Returns: undefined
+      }
       complete_package_session: {
         Args: { p_note: string; p_session: string }
         Returns: undefined
       }
+      create_care_task: { Args: { p: Json }; Returns: string }
       create_credit_note: {
         Args: { p_invoice: string; p_reason: string; p_split: Json }
         Returns: string
@@ -3002,6 +3234,10 @@ export type Database = {
         Returns: string
       }
       portal_rx_header: { Args: { p_prescription: string }; Returns: Json }
+      reassign_care_task: {
+        Args: { p_role: string; p_staff: string; p_task: string }
+        Returns: undefined
+      }
       record_payment: {
         Args: {
           p_branch: string
@@ -3046,6 +3282,7 @@ export type Database = {
         Args: { p_instance: string; p_reason: string; p_status: string }
         Returns: undefined
       }
+      start_care_task: { Args: { p_task: string }; Returns: undefined }
       start_session_signoff: {
         Args: {
           p_phone_masked: string
