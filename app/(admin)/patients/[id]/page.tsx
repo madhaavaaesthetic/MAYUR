@@ -12,6 +12,7 @@ import { formatINR } from "@/lib/money";
 import { PaymentPanel } from "../../billing/payment-panel";
 import { WalletAdjust } from "../../billing/wallet-adjust";
 import { PackageStatusActions, SessionActions } from "../../packages/session-actions";
+import { AlertNote } from "@/components/clinical/alert-note";
 import { PhotoGallery } from "@/components/clinical/photo-gallery";
 import { PhotoUpload } from "@/components/clinical/photo-upload";
 import { packageProgress, type SessionStatus } from "@/lib/packages";
@@ -189,6 +190,17 @@ export default async function PatientPage({
       : [[], false];
   const partName = new Map(bodyParts.map((b) => [b.id, b.name]));
 
+  // Summary tiles (TrueAtoms customer profile): visits, revenue, unpaid, wallet.
+  const seeMoney = can(ctx, "billing", "view");
+  const [{ count: visitCount }, moneyRows, walletRow] = await Promise.all([
+    supabase.from("appointments").select("id", { count: "exact", head: true }).eq("patient_id", p.id).in("status", ["scheduled", "confirmed", "checked_in", "engaged", "completed"]),
+    seeMoney ? supabase.from("invoices").select("total_paise, balance_paise, credited_paise, status").eq("patient_id", p.id).neq("status", "void") : Promise.resolve({ data: null }),
+    seeMoney ? supabase.from("wallets").select("balance_paise").eq("patient_id", p.id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const revenue = (moneyRows.data ?? []).reduce((s, i) => s + i.total_paise - i.credited_paise, 0);
+  const unpaid = (moneyRows.data ?? []).reduce((s, i) => s + Math.max(0, i.balance_paise), 0);
+  const pendingCount = (moneyRows.data ?? []).filter((i) => i.balance_paise > 0).length;
+
   const actorIds = [...new Set((history ?? []).map((h) => h.actor_staff_id).filter(Boolean))] as string[];
   const actors = actorIds.length
     ? new Map(((await supabase.from("staff_profiles").select("id, full_name").in("id", actorIds)).data ?? []).map((s) => [s.id, s.full_name]))
@@ -244,6 +256,32 @@ export default async function PatientPage({
           )}
         </div>
       </Card>
+
+      <AlertNote patientId={p.id} note={p.alert_note} canEdit={can(ctx, "patients", "edit")} />
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-l-4 border-l-peacock p-4">
+          <p className="text-xs text-text-muted">Total appointments</p>
+          <p className="mt-1 font-display text-2xl tabular-nums text-peacock">{visitCount ?? 0}</p>
+        </Card>
+        {seeMoney && (
+          <>
+            <Card className="border-l-4 border-l-status-completed p-4">
+              <p className="text-xs text-text-muted">Total revenue</p>
+              <p className="mt-1 font-display text-2xl tabular-nums text-status-completed">{formatINR(revenue, { compact: true })}</p>
+            </Card>
+            <Card className="border-l-4 border-l-status-no-show p-4">
+              <p className="text-xs text-text-muted">Unpaid amount</p>
+              <p className="mt-1 font-display text-2xl tabular-nums text-status-no-show">{formatINR(unpaid, { compact: true })}</p>
+              {pendingCount > 0 && <p className="text-xs text-status-no-show">Pending invoices: {pendingCount}</p>}
+            </Card>
+            <Card className="border-l-4 border-l-ember p-4">
+              <p className="text-xs text-text-muted">Wallet balance</p>
+              <p className="mt-1 font-display text-2xl tabular-nums text-ember">{formatINR(walletRow.data?.balance_paise ?? 0, { compact: true })}</p>
+            </Card>
+          </>
+        )}
+      </div>
 
       <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Patient record">
         {tabs.map((t) => (

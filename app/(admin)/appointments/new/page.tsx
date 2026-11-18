@@ -81,6 +81,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
         initialPatient={patient ? { id: patient.id, code: patient.code, name: patient.full_name, phone: patient.phone } : null}
         initialServiceIds={(sp.services ?? "").split(",").filter((x) => serviceList.some((s) => s.id === x))}
         packageSession={pkgSession}
+        canBill={can(ctx, "billing", "create")}
       />
     </div>
   );

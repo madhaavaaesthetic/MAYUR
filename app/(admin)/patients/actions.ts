@@ -81,3 +81,15 @@ export async function setPatientActive(patientId: string, active: boolean) {
   await supabase.from("patients").update({ is_active: active }).eq("id", patientId);
   revalidatePath(`/patients/${patientId}`);
 }
+
+/** The note staff must see before every visit (allergy, sensitivity, preferences). Empty clears it. */
+export async function setAlertNote(patientId: string, note: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "patients", "edit")) return { error: "You don't have permission to edit patients." };
+  const clean = note.trim().slice(0, 300);
+  const supabase = await createClient();
+  const { error } = await supabase.from("patients").update({ alert_note: clean || null }).eq("id", patientId);
+  if (error) return { error: "Couldn't save the note." };
+  revalidatePath(`/patients/${patientId}`);
+  return {};
+}

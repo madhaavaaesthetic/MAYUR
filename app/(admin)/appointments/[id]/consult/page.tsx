@@ -7,6 +7,7 @@ import { EMPTY_RX, type FieldSpec, type RxItem } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom } from "@/lib/utils";
 import { AssignTask } from "@/components/tasks/assign-task";
+import { AlertNote } from "@/components/clinical/alert-note";
 import { ConsultForm } from "./consult-form";
 
 export const metadata: Metadata = { title: "Consultation" };
@@ -17,11 +18,11 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
   const supabase = await createClient();
   const { data: a } = await supabase
     .from("appointments")
-    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, gender, date_of_birth), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, gender, date_of_birth, alert_note), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
     .eq("id", id)
     .maybeSingle();
   if (!a || !a.patient_id) notFound();
-  const patient = a.patients as { full_name: string; code: string; gender: string | null; date_of_birth: string | null };
+  const patient = a.patients as { full_name: string; code: string; gender: string | null; date_of_birth: string | null; alert_note: string | null };
 
   const [{ data: templates }, { data: rxTemplates }, { data: consult }, { data: history }, { data: staffRows }, { data: visitTasks }] = await Promise.all([
     supabase.from("consultation_templates").select("id, name, specialty, schema").eq("is_active", true).order("sort"),
@@ -72,6 +73,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
           </>
         )}
       </p>
+      {patient.alert_note && <AlertNote patientId={a.patient_id} note={patient.alert_note} canEdit={false} />}
       <ConsultForm
         appointmentId={a.id}
         canWrite={can(ctx, "clinical", "create")}

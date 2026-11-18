@@ -18,13 +18,13 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const { data: t } = await supabase
     .from("care_tasks")
     .select(
-      "*, patients(id, full_name, code, gender, date_of_birth, phone, notes), assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name), creator:staff_profiles!care_tasks_created_by_fkey(full_name), completer:staff_profiles!care_tasks_completed_by_fkey(full_name), appointments(id, ref, starts_at, branches(timezone)), prescriptions(items, notes), package_instance_sessions(seq, name, package_instances(name, total_sessions))",
+      "*, patients(id, full_name, code, gender, date_of_birth, phone, alert_note), assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name), creator:staff_profiles!care_tasks_created_by_fkey(full_name), completer:staff_profiles!care_tasks_completed_by_fkey(full_name), appointments(id, ref, starts_at, branches(timezone)), prescriptions(items, notes), package_instance_sessions(seq, name, package_instances(name, total_sessions))",
     )
     .eq("id", id)
     .maybeSingle();
   if (!t) notFound();
 
-  const patient = t.patients as { id: string; full_name: string; code: string; gender: string | null; date_of_birth: string | null; phone: string | null; notes: string | null } | null;
+  const patient = t.patients as { id: string; full_name: string; code: string; gender: string | null; date_of_birth: string | null; phone: string | null; alert_note: string | null } | null;
   const details = (t.details ?? {}) as TaskDetails;
   const report = t.report as TaskReport | null;
   const st = TASK_STATUSES[t.status as TaskStatus];
@@ -181,7 +181,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               <p className="text-text-muted">
                 {[age !== null ? `${age} years` : null, patient.gender, formatPhone(patient.phone)].filter(Boolean).join(" · ")}
               </p>
-              {patient.notes && <p className="mt-2 rounded-[var(--radius-control)] bg-status-scheduled-tint px-3 py-2 text-status-scheduled">{patient.notes}</p>}
+              {patient.alert_note && <p className="mt-2 rounded-[var(--radius-control)] bg-status-scheduled-tint px-3 py-2 font-semibold text-status-scheduled">⚠ {patient.alert_note}</p>}
             </div>
           </Card>
         )}

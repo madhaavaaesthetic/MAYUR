@@ -34,6 +34,7 @@ export function BookingWizard({
   initialPatient,
   initialServiceIds = [],
   packageSession = null,
+  canBill = false,
 }: {
   branch: { id: string; name: string; code: string };
   today: string;
@@ -47,6 +48,7 @@ export function BookingWizard({
   initialServiceIds?: string[];
   /** Booking a package session: the appointment is linked to it after booking. */
   packageSession?: { id: string; label: string } | null;
+  canBill?: boolean;
 }) {
   const [step, setStep] = useState(initialPatient ? 1 : 0);
   const [patient, setPatient] = useState<PatientPick | null>(initialPatient);
@@ -62,6 +64,7 @@ export function BookingWizard({
   const [status, setStatus] = useState<"confirmed" | "scheduled" | "tentative">("confirmed");
   const [source, setSource] = useState<"staff" | "phone" | "whatsapp" | "walk_in" | "website">("walk_in");
   const [notes, setNotes] = useState("");
+  const [billNow, setBillNow] = useState(false);
   const [error, setError] = useState("");
   const [submitting, startSubmit] = useTransition();
 
@@ -104,6 +107,7 @@ export function BookingWizard({
         source,
         manual: slot.manual,
         packageSessionId: packageSession?.id ?? null,
+        billNow: billNow && !guest,
       });
       if (res?.error) setError(res.error);
     });
@@ -258,9 +262,19 @@ export function BookingWizard({
                 </Field>
               </div>
             </div>
-            <p className="mt-4 rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 text-xs text-text-muted">
-              After the visit, bill it from the appointment page (&quot;Bill this visit&quot;) or from Billing.
-            </p>
+            {canBill && !guest ? (
+              <label className="mt-4 flex items-start gap-2 rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 text-sm">
+                <input type="checkbox" checked={billNow} onChange={(e) => setBillNow(e.target.checked)} className="mt-1" />
+                <span>
+                  <span className="font-semibold text-text">Bill now</span>
+                  <span className="block text-xs text-text-muted">After booking, open a ready invoice for these services to take payment or an advance.</span>
+                </span>
+              </label>
+            ) : (
+              <p className="mt-4 rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 text-xs text-text-muted">
+                After the visit, bill it from the appointment page (&quot;Bill this visit&quot;) or from Billing.
+              </p>
+            )}
           </Card>
         )}
 

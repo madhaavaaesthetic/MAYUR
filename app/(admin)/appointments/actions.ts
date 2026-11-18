@@ -112,6 +112,7 @@ const bookingSchema = z
     source: z.enum(["staff", "phone", "whatsapp", "walk_in", "website"]),
     manual: z.boolean(),
     packageSessionId: uuid.nullable().optional(),
+    billNow: z.boolean().optional(),
   })
   .refine((v) => v.patientId || (v.guestName && v.guestPhone && (v.status === "tentative" || v.status === "draft")), {
     message: "Choose a patient. Enquiry holds without a registered patient must be tentative.",
@@ -178,6 +179,7 @@ export async function bookAppointment(input: BookingInput): Promise<{ error?: st
     if (v.patientId) revalidatePath(`/patients/${v.patientId}`);
   }
   revalidatePath("/appointments");
+  if (v.billNow && v.patientId && can(ctx, "billing", "create")) redirect(`/billing/new?appointment=${id}`);
   redirect(`/appointments/${id}?booked=1${linkNote}`);
 }
 

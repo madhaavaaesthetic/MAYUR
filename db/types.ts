@@ -1936,6 +1936,7 @@ export type Database = {
       patients: {
         Row: {
           address: Json
+          alert_note: string | null
           assigned_doctor_id: string | null
           business_id: string
           code: string
@@ -1959,6 +1960,7 @@ export type Database = {
         }
         Insert: {
           address?: Json
+          alert_note?: string | null
           assigned_doctor_id?: string | null
           business_id: string
           code?: string
@@ -1982,6 +1984,7 @@ export type Database = {
         }
         Update: {
           address?: Json
+          alert_note?: string | null
           assigned_doctor_id?: string | null
           business_id?: string
           code?: string

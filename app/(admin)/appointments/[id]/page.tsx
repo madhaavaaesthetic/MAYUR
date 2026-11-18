@@ -15,6 +15,7 @@ import { minutesLabel, zonedParts, zonedToday } from "@/lib/time";
 import { formatDateTime, formatPhone } from "@/lib/utils";
 import { approveAppointment } from "../actions";
 import { AssignTask } from "@/components/tasks/assign-task";
+import { AlertNote } from "@/components/clinical/alert-note";
 import { AppointmentActions } from "./appointment-actions";
 
 export const metadata: Metadata = { title: "Appointment" };
@@ -28,14 +29,14 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const { data: a } = await supabase
     .from("appointments")
     .select(
-      "*, patients(id, full_name, code, phone), staff:staff_profiles!appointments_staff_id_fkey(full_name), booker:staff_profiles!appointments_booked_by_fkey(full_name), rooms(name), branches(id, name, code, timezone), appointment_services(duration_minutes, services(name))",
+      "*, patients(id, full_name, code, phone, alert_note), staff:staff_profiles!appointments_staff_id_fkey(full_name), booker:staff_profiles!appointments_booked_by_fkey(full_name), rooms(name), branches(id, name, code, timezone), appointment_services(duration_minutes, services(name))",
     )
     .eq("id", id)
     .maybeSingle();
   if (!a) notFound();
 
   const branch = a.branches as { id: string; name: string; code: string; timezone: string };
-  const patient = a.patients as { id: string; full_name: string; code: string; phone: string | null } | null;
+  const patient = a.patients as { id: string; full_name: string; code: string; phone: string | null; alert_note: string | null } | null;
   const tz = branch.timezone;
   const s = zonedParts(a.starts_at, tz);
   const e = zonedParts(a.ends_at, tz);
@@ -83,6 +84,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
           </FormMessage>
         </div>
       )}
+      {patient?.alert_note && <AlertNote patientId={patient.id} note={patient.alert_note} canEdit={can(ctx, "patients", "edit")} />}
       {dues > 0 && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-status-no-show-tint px-4 py-2.5 text-sm text-crimson">
           <span>

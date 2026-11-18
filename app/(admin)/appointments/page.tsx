@@ -14,34 +14,38 @@ import { DayBoard } from "./day-board";
 
 export const metadata: Metadata = { title: "Appointments" };
 
-type View = "day" | "week" | "list";
+type View = "day" | "week" | "month" | "list";
 const LEGEND: AppointmentStatus[] = ["tentative", "scheduled", "confirmed", "checked_in", "engaged", "completed", "no_show", "cancelled"];
 
 const statusStyle = (s: AppointmentStatus) => APPOINTMENT_STATUSES[s];
+const ROLE_TAG: Record<string, string> = { doctor: "DOC", therapist: "THP", technician: "TECH", super_admin: "DOC", branch_manager: "MGR" };
 
 export default async function AppointmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; view?: string; status?: string; approval?: string }>;
+  searchParams: Promise<{ date?: string; view?: string; status?: string; approval?: string; q?: string }>;
 }) {
   const ctx = await requirePermission("appointments", "view");
   const sp = await searchParams;
   const branch = ctx.activeBranch;
-  const view: View = sp.view === "week" || sp.view === "list" ? sp.view : branch ? "day" : "list";
+  const view: View = sp.view === "week" || sp.view === "list" || sp.view === "month" ? sp.view : branch ? "day" : "list";
+  const search = (sp.q ?? "").trim().toLowerCase().slice(0, 60);
   const supabase = await createClient();
 
   const tz = branch ? ((await supabase.from("branches").select("timezone").eq("id", branch.id).single()).data?.timezone ?? "Asia/Kolkata") : "Asia/Kolkata";
   const today = zonedToday(tz);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : today;
   const weekStart = addDays(date, -((weekdayOf(date) + 6) % 7)); // Monday
-  const [from, to] = view === "week" ? [weekStart, addDays(weekStart, 6)] : [date, date];
+  const monthStart = `${date.slice(0, 8)}01`;
+  const monthEnd = addDays(`${addDays(monthStart, 31).slice(0, 8)}01`, -1);
+  const [from, to] = view === "week" ? [weekStart, addDays(weekStart, 6)] : view === "month" ? [monthStart, monthEnd] : [date, date];
   const filter = new Set((sp.status ?? "").split(",").filter((s): s is AppointmentStatus => s in APPOINTMENT_STATUSES));
   const approvalOnly = sp.approval === "1";
 
   let q = supabase
     .from("appointments")
     .select(
-      "id, status, type, starts_at, ends_at, guest_name, staff_id, room_id, needs_approval, ref, source, patients(full_name, code), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
+      "id, status, type, starts_at, ends_at, guest_name, staff_id, room_id, needs_approval, ref, source, patients(full_name, code, alert_note), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
     )
     .neq("status", "draft")
     .gte("starts_at", zonedToUtcIso(from, 0, tz))
@@ -52,7 +56,7 @@ export default async function AppointmentsPage({
     ? await supabase
         .from("appointments")
         .select(
-          "id, status, type, starts_at, ends_at, guest_name, staff_id, room_id, needs_approval, ref, source, patients(full_name, code), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
+          "id, status, type, starts_at, ends_at, guest_name, staff_id, room_id, needs_approval, ref, source, patients(full_name, code, alert_note), staff:staff_profiles!appointments_staff_id_fkey(full_name), rooms(name), branches(code), appointment_services(services(name))",
         )
         .eq("needs_approval", true)
         .in("branch_id", branch ? [branch.id] : ctx.branches.map((b) => b.id))
@@ -62,7 +66,7 @@ export default async function AppointmentsPage({
   const all: Appt[] = (rows ?? []).map((r) => {
     const s = zonedParts(r.starts_at, tz);
     const e = zonedParts(r.ends_at, tz);
-    const p = r.patients as { full_name: string; code: string } | null;
+    const p = r.patients as { full_name: string; code: string; alert_note: string | null } | null;
     return {
       id: r.id,
       status: r.status as AppointmentStatus,
@@ -81,11 +85,13 @@ export default async function AppointmentsPage({
       needsApproval: r.needs_approval,
       ref: r.ref,
       web: r.source === "website",
+      alert: p?.alert_note ?? null,
     };
   });
   const counts = new Map<string, number>();
   for (const a of all) counts.set(a.status, (counts.get(a.status) ?? 0) + 1);
-  const appts = filter.size ? all.filter((a) => filter.has(a.status)) : all;
+  const matches = (a: Appt) => !search || [a.who, a.code, a.ref, a.services, a.staffName].some((x) => x?.toLowerCase().includes(search));
+  const appts = all.filter((a) => (!filter.size || filter.has(a.status)) && matches(a));
 
   const { count: pendingApproval } = await supabase
     .from("appointments")
@@ -95,13 +101,17 @@ export default async function AppointmentsPage({
 
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const merged = { date, view, status: [...filter].join(",") || undefined, ...patch };
+    const merged = { date, view, status: [...filter].join(",") || undefined, q: search || undefined, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     return `/appointments?${p}`;
   };
   const step = view === "week" ? 7 : 1;
+  const prevDate = view === "month" ? `${addDays(monthStart, -1).slice(0, 8)}01` : addDays(date, -step);
+  const nextDate = view === "month" ? addDays(monthEnd, 1) : addDays(date, step);
   const heading =
-    view === "week"
+    view === "month"
+      ? new Date(`${monthStart}T12:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" })
+      : view === "week"
       ? `${new Date(`${from}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })} – ${new Date(`${to}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`
       : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -127,13 +137,13 @@ export default async function AppointmentsPage({
 
       <Card className="mb-4 flex flex-wrap items-center gap-3 p-3">
         <div className="flex items-center gap-1">
-          <Link href={href({ date: addDays(date, -step) })} className={buttonClass("ghost", "sm")} aria-label="Previous">
+          <Link href={href({ date: prevDate })} className={buttonClass("ghost", "sm")} aria-label="Previous">
             <ChevronLeft className="size-4" aria-hidden />
           </Link>
           <Link href={href({ date: today })} className={buttonClass("secondary", "sm")}>
             Today
           </Link>
-          <Link href={href({ date: addDays(date, step) })} className={buttonClass("ghost", "sm")} aria-label="Next">
+          <Link href={href({ date: nextDate })} className={buttonClass("ghost", "sm")} aria-label="Next">
             <ChevronRight className="size-4" aria-hidden />
           </Link>
         </div>
@@ -144,9 +154,14 @@ export default async function AppointmentsPage({
             Go
           </button>
         </form>
+        <form action="/appointments" className="flex items-center gap-2">
+          <input type="hidden" name="view" value={view} />
+          <input type="hidden" name="date" value={date} />
+          <input type="search" name="q" defaultValue={sp.q ?? ""} placeholder="Search patient, ref, doctor…" aria-label="Search appointments" className="h-8 w-52 rounded-[var(--radius-control)] border border-border bg-shell px-2 text-sm" />
+        </form>
         <p className="font-semibold text-text">{approvalOnly ? "Waiting for approval" : heading}</p>
         <div className="ml-auto flex rounded-full bg-surface-sunken p-1 text-sm">
-          {(["day", "week", "list"] as View[]).map((v) => (
+          {(["day", "week", "month", "list"] as View[]).map((v) => (
             <Link
               key={v}
               href={href({ view: v, approval: undefined })}
@@ -167,6 +182,8 @@ export default async function AppointmentsPage({
         <ListView appts={appts} showBranch={!branch} canApprove={approvalOnly} />
       ) : view === "day" ? (
         <DayView appts={appts} branchId={branch!.id} date={date} canEdit={can(ctx, "appointments", "edit")} canManual={can(ctx, "appointments", "manual_slot")} />
+      ) : view === "month" ? (
+        <MonthView appts={appts} monthStart={monthStart} monthEnd={monthEnd} today={today} dateHref={(d) => href({ date: d, view: "day" })} />
       ) : (
         <WeekView appts={appts} from={from} today={today} dateHref={(d) => href({ date: d, view: "day" })} />
       )}
@@ -226,7 +243,13 @@ async function DayView({ appts, branchId, date, canEdit, canManual }: { appts: A
 
   const providerIds = new Set(providers.map((p) => p.id));
   const rows = [
-    ...providers.map((p) => ({ id: p.id, name: p.name, sub: p.specialization ?? p.roleKey, staffId: p.id, items: appts.filter((a) => a.staffId === p.id) })),
+    ...providers.map((p) => ({
+      id: p.id,
+      name: p.name,
+      sub: [ROLE_TAG[p.roleKey] ?? p.roleKey.toUpperCase(), p.specialization].filter(Boolean).join(" · "),
+      staffId: p.id,
+      items: appts.filter((a) => a.staffId === p.id),
+    })),
     { id: "none", name: "Unassigned", sub: "No doctor chosen", staffId: null, items: appts.filter((a) => !a.staffId || !providerIds.has(a.staffId)) },
   ];
 
@@ -332,6 +355,44 @@ function ListView({ appts, showBranch, canApprove }: { appts: Appt[]; showBranch
           })}
         </tbody>
       </table>
+    </Card>
+  );
+}
+
+function MonthView({ appts, monthStart, monthEnd, today, dateHref }: { appts: Appt[]; monthStart: string; monthEnd: string; today: string; dateHref: (d: string) => string }) {
+  const gridStart = addDays(monthStart, -((weekdayOf(monthStart) + 6) % 7)); // Monday on/before the 1st
+  const weeks = Math.ceil((((weekdayOf(monthStart) + 6) % 7) + Number(monthEnd.slice(8))) / 7);
+  const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(gridStart, i));
+  const byDay = new Map<string, Appt[]>();
+  for (const a of appts) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a]);
+  return (
+    <Card className="overflow-x-auto">
+      <div className="grid min-w-[760px] grid-cols-7 border-b border-border bg-surface-sunken text-center text-xs font-semibold text-text-muted">
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+          <div key={d} className="py-2">
+            {d}
+          </div>
+        ))}
+      </div>
+      <div className="grid min-w-[760px] grid-cols-7">
+        {days.map((d) => {
+          const items = (byDay.get(d) ?? []).sort((a, b) => a.start - b.start);
+          const inMonth = d >= monthStart && d <= monthEnd;
+          return (
+            <Link key={d} href={dateHref(d)} className={cn("min-h-28 border-b border-r border-border p-1.5 text-left hover:bg-shell", !inMonth && "bg-surface-sunken/50 text-text-faint")}>
+              <span className={cn("inline-grid size-6 place-items-center rounded-full text-xs font-semibold", d === today ? "bg-peacock text-white" : "")}>{Number(d.slice(8))}</span>
+              <span className="mt-1 flex flex-col gap-0.5">
+                {items.slice(0, 3).map((a) => (
+                  <span key={a.id} className="truncate rounded px-1 text-[11px]" style={{ background: APPOINTMENT_TYPES[a.type].tint, borderLeft: `3px solid ${statusStyle(a.status).color}` }}>
+                    {minutesLabel(a.start)} {a.who}
+                  </span>
+                ))}
+                {items.length > 3 && <span className="text-[11px] font-semibold text-peacock">+{items.length - 3} more</span>}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </Card>
   );
 }

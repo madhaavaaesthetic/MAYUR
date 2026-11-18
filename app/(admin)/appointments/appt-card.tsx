@@ -22,6 +22,7 @@ export type Appt = {
   needsApproval: boolean;
   ref: string;
   web: boolean;
+  alert: string | null;
 };
 
 /** Statuses that can still be moved on the calendar (once the patient has arrived, the slot is history). */
@@ -65,6 +66,11 @@ export function ApptCard({
       <span className="block truncate font-semibold">
         {a.web && <span className="mr-1 rounded bg-teal px-1 align-[1px] text-[9px] font-bold tracking-wide text-white">WEB</span>}
         {a.needsApproval && "⚑ "}
+        {a.alert && (
+          <span className="mr-0.5 font-bold text-status-scheduled" title={a.alert}>
+            !
+          </span>
+        )}
         {a.who}
       </span>
       <span className="block truncate">{a.services || APPOINTMENT_TYPES[a.type].label}</span>
