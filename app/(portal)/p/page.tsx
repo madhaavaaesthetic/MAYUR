@@ -139,6 +139,7 @@ export default async function MyRecordPage({ searchParams }: { searchParams: Pro
     .from("package_instances")
     .select("id, name, status, valid_till, package_instance_sessions(seq, name, planned_date, status)")
     .order("created_at", { ascending: false });
+  const { data: myRx } = await supabase.from("prescriptions").select("id, created_at, items").order("created_at", { ascending: false }).limit(30);
   const now = Date.now();
   const upcoming = appointments.filter((a) => ACTIVE.has(a.status) && new Date(a.ends_at).getTime() >= now).reverse();
   const past = appointments.filter((a) => !upcoming.includes(a));
@@ -287,7 +288,26 @@ export default async function MyRecordPage({ searchParams }: { searchParams: Pro
 
         <Card>
           <CardHeader eyebrow="Documents" title="Reports & prescriptions" />
-          <Empty icon={FileText}>No reports yet. Lab reports and prescriptions your doctor shares will appear here.</Empty>
+          {(myRx ?? []).length ? (
+            <ul className="divide-y divide-border">
+              {(myRx ?? []).map((r) => {
+                const items = r.items as { drug: string }[];
+                return (
+                  <li key={r.id}>
+                    <a href={`/p/rx/${r.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-shell">
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-text">Prescription · {new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+                        <span className="block truncate text-xs text-text-muted">{items.map((i) => i.drug).join(", ")}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-peacock">View / print</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty icon={FileText}>No prescriptions yet. Prescriptions your doctor shares will appear here.</Empty>
+          )}
         </Card>
 
         <p className="pb-4 text-center text-xs text-text-muted">

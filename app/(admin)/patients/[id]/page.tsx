@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Patient" };
 const TABS = [
   { key: "overview", label: "Overview" },
   { key: "appointments", label: "Appointments" },
-  { key: "clinical", label: "Clinical & Rx", soon: "M4 (consultations, prescriptions, treatment plans)" },
+  { key: "clinical", label: "Clinical & Rx" },
   { key: "packages", label: "Packages" },
   { key: "billing", label: "Billing" },
   { key: "photos", label: "Photos", soon: "M4 (before/after library with consent)" },
@@ -134,6 +134,18 @@ export default async function PatientPage({
             .eq("patient_id", p.id)
             .order("created_at", { ascending: false })
         ).data
+      : null;
+  const clinical =
+    current.key === "clinical" && can(ctx, "clinical", "view")
+      ? await Promise.all([
+          supabase
+            .from("consultations")
+            .select("id, created_at, chief_complaint, diagnosis, follow_up_date, appointment_id, doctor:staff_profiles!consultations_doctor_id_fkey(full_name), appointments(ref)")
+            .eq("patient_id", p.id)
+            .order("created_at", { ascending: false })
+            .limit(50),
+          supabase.from("prescriptions").select("id, created_at, items, patient_visible").eq("patient_id", p.id).order("created_at", { ascending: false }).limit(50),
+        ]).then(([c, r]) => ({ consultations: c.data ?? [], prescriptions: r.data ?? [] }))
       : null;
   const [bodyParts, signoffEnabled] =
     current.key === "packages"
@@ -293,6 +305,60 @@ export default async function PatientPage({
             <EmptyState title="No appointments yet" />
           )}
         </Card>
+      )}
+
+      {current.key === "clinical" && !clinical && (
+        <Card>
+          <EmptyState title="Clinical records are restricted">Your role can't see consultations or prescriptions.</EmptyState>
+        </Card>
+      )}
+      {clinical && (
+        <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+          <Card>
+            <CardHeader title={`${clinical.consultations.length} consultation${clinical.consultations.length === 1 ? "" : "s"}`} eyebrow="Start one from an appointment" />
+            {clinical.consultations.length ? (
+              <ul className="divide-y divide-border">
+                {clinical.consultations.map((c) => (
+                  <li key={c.id}>
+                    <Link href={c.appointment_id ? `/appointments/${c.appointment_id}/consult` : "#"} className="block px-5 py-3 text-sm hover:bg-shell">
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-text">{formatDate(c.created_at)}</span>
+                        <span className="font-mono text-xs text-text-muted">{(c.appointments as { ref: string } | null)?.ref}</span>
+                      </span>
+                      <span className="block text-text">{c.diagnosis.length ? c.diagnosis.join(", ") : c.chief_complaint || "No diagnosis recorded"}</span>
+                      <span className="block text-xs text-text-muted">
+                        {(c.doctor as { full_name: string } | null)?.full_name ?? ""}
+                        {c.follow_up_date ? ` · follow-up ${formatDate(c.follow_up_date)}` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title="No consultations yet" />
+            )}
+          </Card>
+          <Card>
+            <CardHeader title="Prescriptions" />
+            {clinical.prescriptions.length ? (
+              <ul className="divide-y divide-border">
+                {clinical.prescriptions.map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/prescriptions/${r.id}`} className="block px-5 py-3 text-sm hover:bg-shell">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-text">{formatDate(r.created_at)}</span>
+                        {!r.patient_visible && <Badge>Hidden from patient</Badge>}
+                      </span>
+                      <span className="block truncate text-xs text-text-muted">{(r.items as { drug: string }[]).map((i) => i.drug).join(", ")}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title="No prescriptions yet" />
+            )}
+          </Card>
+        </div>
       )}
 
       {packages && (

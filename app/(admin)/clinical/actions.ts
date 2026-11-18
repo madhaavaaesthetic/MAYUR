@@ -1,0 +1,108 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { can, requireStaff } from "@/lib/auth/staff";
+import { cleanConsultationData, rxItem, type FieldSpec } from "@/lib/clinical";
+import { createClient } from "@/lib/supabase/server";
+
+const uuid = z.string().uuid();
+
+const input = z.object({
+  appointmentId: uuid,
+  templateId: uuid.nullable(),
+  chiefComplaint: z.string().trim().max(500),
+  data: z.record(z.string(), z.unknown()),
+  diagnosis: z.array(z.string().trim().min(1).max(120)).max(20),
+  advice: z.string().trim().max(2000),
+  followUpDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  rx: z.array(rxItem).max(40),
+  rxNotes: z.string().trim().max(1000),
+  rxPatientVisible: z.boolean(),
+});
+export type ConsultationInput = z.infer<typeof input>;
+
+/**
+ * Saves the consultation for an appointment (one per appointment) and its prescription.
+ * Returns the prescription id so the caller can open the printable Rx.
+ */
+export async function saveConsultation(raw: ConsultationInput): Promise<{ error?: string; prescriptionId?: string | null }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "clinical", "create")) return { error: "Only doctors can write consultations." };
+  const parsed = input.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the consultation." };
+  const v = parsed.data;
+  const supabase = await createClient();
+
+  const { data: appt } = await supabase.from("appointments").select("id, branch_id, business_id, patient_id, staff_id").eq("id", v.appointmentId).maybeSingle();
+  if (!appt?.patient_id) return { error: "This appointment has no registered patient." };
+
+  let schema: FieldSpec[] = [];
+  if (v.templateId) {
+    const { data: t } = await supabase.from("consultation_templates").select("schema").eq("id", v.templateId).maybeSingle();
+    schema = (t?.schema ?? []) as FieldSpec[];
+  }
+  // Doctor = the appointment's doctor, else whoever writes it.
+  const doctorId = appt.staff_id ?? ctx.staff.id;
+  const row = {
+    business_id: appt.business_id,
+    branch_id: appt.branch_id,
+    patient_id: appt.patient_id,
+    appointment_id: appt.id,
+    doctor_id: doctorId,
+    template_id: v.templateId,
+    chief_complaint: v.chiefComplaint || null,
+    data: cleanConsultationData(schema, v.data),
+    diagnosis: v.diagnosis,
+    advice: v.advice || null,
+    follow_up_date: v.followUpDate,
+  };
+
+  const { data: existing } = await supabase.from("consultations").select("id").eq("appointment_id", appt.id).maybeSingle();
+  const saved = existing
+    ? await supabase.from("consultations").update(row).eq("id", existing.id).select("id").single()
+    : await supabase.from("consultations").insert({ ...row, created_by: ctx.staff.id }).select("id").single();
+  if (saved.error || !saved.data) return { error: "Couldn't save the consultation." };
+  const consultationId = saved.data.id;
+
+  let prescriptionId: string | null = null;
+  const items = v.rx.filter((i) => i.drug.trim());
+  if (items.length) {
+    const { data: rx } = await supabase.from("prescriptions").select("id").eq("consultation_id", consultationId).order("created_at").limit(1).maybeSingle();
+    const rxRow = {
+      business_id: appt.business_id,
+      branch_id: appt.branch_id,
+      patient_id: appt.patient_id,
+      consultation_id: consultationId,
+      appointment_id: appt.id,
+      doctor_id: doctorId,
+      items,
+      notes: v.rxNotes || null,
+      patient_visible: v.rxPatientVisible,
+    };
+    const res = rx
+      ? await supabase.from("prescriptions").update(rxRow).eq("id", rx.id).select("id").single()
+      : await supabase.from("prescriptions").insert({ ...rxRow, created_by: ctx.staff.id }).select("id").single();
+    if (res.error || !res.data) return { error: "The consultation was saved but the prescription couldn't be." };
+    prescriptionId = res.data.id;
+  }
+  revalidatePath(`/appointments/${appt.id}`);
+  revalidatePath(`/patients/${appt.patient_id}`);
+  return { prescriptionId };
+}
+
+export async function saveRxTemplate(name: string, items: unknown, shared: boolean): Promise<{ error?: string; id?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "clinical", "create")) return { error: "Only doctors can save prescription templates." };
+  const parsed = z.array(rxItem).min(1).max(40).safeParse(items);
+  if (!parsed.success) return { error: "Add at least one medicine first." };
+  if (!name.trim()) return { error: "Name the template." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("rx_templates")
+    .insert({ business_id: ctx.staff.businessId, doctor_id: shared && ctx.isSuperAdmin ? null : ctx.staff.id, name: name.trim().slice(0, 80), items: parsed.data })
+    .select("id")
+    .single();
+  if (error || !data) return { error: "Couldn't save the template." };
+  return { id: data.id };
+}

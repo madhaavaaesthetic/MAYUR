@@ -204,6 +204,14 @@ export default async function AppointmentPage({ params, searchParams }: { params
             ) : (
               <p className="text-sm text-text-muted">You can view this appointment but not change it.</p>
             )}
+            {patient && can(ctx, "clinical", "view") && (
+              <div className="mt-5 border-t border-border pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Clinical</p>
+                <Link href={`/appointments/${a.id}/consult`} className={buttonClass(can(ctx, "clinical", "create") ? "primary" : "secondary", "sm")}>
+                  {can(ctx, "clinical", "create") ? "Consultation & Rx" : "View consultation"}
+                </Link>
+              </div>
+            )}
             {seeBilling && (
               <div className="mt-5 border-t border-border pt-4">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Billing</p>

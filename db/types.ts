@@ -471,6 +471,154 @@ export type Database = {
         }
         Relationships: []
       }
+      consultation_templates: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          schema: Json
+          sort: number
+          specialty: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          schema: Json
+          sort?: number
+          specialty: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          schema?: Json
+          sort?: number
+          specialty?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consultation_templates_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      consultations: {
+        Row: {
+          advice: string | null
+          appointment_id: string | null
+          branch_id: string
+          business_id: string
+          chief_complaint: string | null
+          created_at: string
+          created_by: string | null
+          data: Json
+          diagnosis: string[]
+          doctor_id: string | null
+          follow_up_date: string | null
+          id: string
+          patient_id: string
+          template_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          advice?: string | null
+          appointment_id?: string | null
+          branch_id: string
+          business_id: string
+          chief_complaint?: string | null
+          created_at?: string
+          created_by?: string | null
+          data?: Json
+          diagnosis?: string[]
+          doctor_id?: string | null
+          follow_up_date?: string | null
+          id?: string
+          patient_id: string
+          template_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          advice?: string | null
+          appointment_id?: string | null
+          branch_id?: string
+          business_id?: string
+          chief_complaint?: string | null
+          created_at?: string
+          created_by?: string | null
+          data?: Json
+          diagnosis?: string[]
+          doctor_id?: string | null
+          follow_up_date?: string | null
+          id?: string
+          patient_id?: string
+          template_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consultations_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultations_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultations_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultations_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultations_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "consultation_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_notes: {
         Row: {
           amount_paise: number
@@ -1987,6 +2135,104 @@ export type Database = {
           },
         ]
       }
+      prescriptions: {
+        Row: {
+          appointment_id: string | null
+          branch_id: string
+          business_id: string
+          consultation_id: string | null
+          created_at: string
+          created_by: string | null
+          doctor_id: string | null
+          id: string
+          items: Json
+          notes: string | null
+          patient_id: string
+          patient_visible: boolean
+          updated_at: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          branch_id: string
+          business_id: string
+          consultation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string | null
+          id?: string
+          items: Json
+          notes?: string | null
+          patient_id: string
+          patient_visible?: boolean
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          branch_id?: string
+          business_id?: string
+          consultation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string | null
+          id?: string
+          items?: Json
+          notes?: string | null
+          patient_id?: string
+          patient_visible?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescriptions_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_consultation_id_fkey"
+            columns: ["consultation_id"]
+            isOneToOne: false
+            referencedRelation: "consultations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       razorpay_events: {
         Row: {
           event: string
@@ -2095,6 +2341,57 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rx_templates: {
+        Row: {
+          business_id: string
+          created_at: string
+          doctor_id: string | null
+          id: string
+          is_active: boolean
+          items: Json
+          name: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          doctor_id?: string | null
+          id?: string
+          is_active?: boolean
+          items: Json
+          name: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          doctor_id?: string | null
+          id?: string
+          is_active?: boolean
+          items?: Json
+          name?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rx_templates_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rx_templates_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2704,6 +3001,7 @@ export type Database = {
         }
         Returns: string
       }
+      portal_rx_header: { Args: { p_prescription: string }; Returns: Json }
       record_payment: {
         Args: {
           p_branch: string
