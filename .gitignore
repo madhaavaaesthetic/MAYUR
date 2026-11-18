@@ -9,3 +9,8 @@ next-env.d.ts
 .cloudflare/
 *.tsbuildinfo
 .DS_Store
+
+# Contracts and commercial documents stay out of the code repo
+/Crayora_*
+/*Agreement*
+/*Invoice*
