@@ -105,6 +105,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "appointment_services_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "appointment_services_service_id_fkey"
             columns: ["service_id"]
             isOneToOne: false
@@ -147,6 +154,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: false
             referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_status_history_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
             referencedColumns: ["id"]
           },
           {
@@ -607,6 +621,76 @@ export type Database = {
           },
         ]
       }
+      billing_waivers: {
+        Row: {
+          appointment_id: string
+          branch_id: string
+          business_id: string
+          created_at: string
+          reason: string
+          waived_by: string
+        }
+        Insert: {
+          appointment_id: string
+          branch_id: string
+          business_id: string
+          created_at?: string
+          reason: string
+          waived_by: string
+        }
+        Update: {
+          appointment_id?: string
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          reason?: string
+          waived_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_waivers_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_waivers_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_waivers_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "billing_waivers_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_waivers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_waivers_waived_by_fkey"
+            columns: ["waived_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       biomedical_waste_logs: {
         Row: {
           bags: number | null
@@ -945,6 +1029,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: false
             referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_tasks_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
             referencedColumns: ["id"]
           },
           {
@@ -1359,6 +1450,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "consent_acceptances_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "consent_acceptances_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
@@ -1642,6 +1740,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "consultations_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "consultations_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
@@ -1840,6 +1945,92 @@ export type Database = {
           {
             foreignKeyName: "data_requests_resolved_by_fkey"
             columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      day_close_checks: {
+        Row: {
+          branch_id: string
+          business_id: string
+          cash_counted_paise: number
+          cash_expected_paise: number
+          cash_handed_to: string
+          day: string
+          difference_paise: number | null
+          digital_verified: boolean
+          discounts_refunds_reviewed: boolean
+          discrepancy_note: string | null
+          invoices_reviewed: boolean
+          packages_reviewed: boolean
+          pending_reviewed: boolean
+          prepared_at: string
+          prepared_by: string
+          summary: Json
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          cash_counted_paise: number
+          cash_expected_paise: number
+          cash_handed_to: string
+          day: string
+          difference_paise?: number | null
+          digital_verified: boolean
+          discounts_refunds_reviewed: boolean
+          discrepancy_note?: string | null
+          invoices_reviewed: boolean
+          packages_reviewed: boolean
+          pending_reviewed: boolean
+          prepared_at?: string
+          prepared_by: string
+          summary: Json
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          cash_counted_paise?: number
+          cash_expected_paise?: number
+          cash_handed_to?: string
+          day?: string
+          difference_paise?: number | null
+          digital_verified?: boolean
+          discounts_refunds_reviewed?: boolean
+          discrepancy_note?: string | null
+          invoices_reviewed?: boolean
+          packages_reviewed?: boolean
+          pending_reviewed?: boolean
+          prepared_at?: string
+          prepared_by?: string
+          summary?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_close_checks_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "day_close_checks_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_close_checks_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_close_checks_prepared_by_fkey"
+            columns: ["prepared_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -2491,6 +2682,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "incidents_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "incidents_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
@@ -2784,6 +2982,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "invoices_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "invoices_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
@@ -2980,6 +3185,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notifications_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "notifications_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
@@ -3169,6 +3381,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: true
             referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_instance_sessions_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "unbilled_visits"
             referencedColumns: ["id"]
           },
           {
@@ -3573,6 +3792,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: true
             referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_feedback_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "unbilled_visits"
             referencedColumns: ["id"]
           },
           {
@@ -4117,6 +4343,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "photos_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "photos_body_part_id_fkey"
             columns: ["body_part_id"]
             isOneToOne: false
@@ -4316,6 +4549,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: false
             referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
             referencedColumns: ["id"]
           },
           {
@@ -6742,6 +6982,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "treatment_records_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "treatment_records_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
@@ -7159,6 +7406,65 @@ export type Database = {
           },
         ]
       }
+      unbilled_visits: {
+        Row: {
+          branch_id: string | null
+          business_id: string | null
+          id: string | null
+          patient_id: string | null
+          starts_at: string | null
+          type: string | null
+          visit_date: string | null
+        }
+        Insert: {
+          branch_id?: string | null
+          business_id?: string | null
+          id?: string | null
+          patient_id?: string | null
+          starts_at?: string | null
+          type?: string | null
+          visit_date?: never
+        }
+        Update: {
+          branch_id?: string | null
+          business_id?: string | null
+          id?: string | null
+          patient_id?: string | null
+          starts_at?: string | null
+          type?: string | null
+          visit_date?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "appointments_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       acknowledge_sop: {
@@ -7255,6 +7561,14 @@ export type Database = {
         Args: { p_header: Json; p_items: Json }
         Returns: string
       }
+      daily_branch_report: {
+        Args: { p_branch: string; p_day: string }
+        Returns: Json
+      }
+      day_close_figures: {
+        Args: { p_branch: string; p_day: string }
+        Returns: Json
+      }
       decide_leave: {
         Args: { p_note: string; p_request: string; p_status: string }
         Returns: undefined
@@ -7304,6 +7618,10 @@ export type Database = {
         Returns: string
       }
       portal_rx_header: { Args: { p_prescription: string }; Returns: Json }
+      prepare_day_close: {
+        Args: { p: Json; p_branch: string; p_day: string }
+        Returns: undefined
+      }
       publish_consent_document: {
         Args: { p_document: string }
         Returns: undefined
@@ -7512,6 +7830,10 @@ export type Database = {
       }
       void_invoice: {
         Args: { p_invoice: string; p_reason: string }
+        Returns: undefined
+      }
+      waive_billing: {
+        Args: { p_appointment: string; p_reason: string }
         Returns: undefined
       }
     }

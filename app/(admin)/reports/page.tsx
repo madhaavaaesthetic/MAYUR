@@ -112,7 +112,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader eyebrow={`Reports · ${ctx.activeBranch ? ctx.activeBranch.name : "All your branches"}`} title="Financial summary" />
+      <PageHeader
+        eyebrow={`Reports · ${ctx.activeBranch ? ctx.activeBranch.name : "All your branches"}`}
+        title="Financial summary"
+        actions={
+          <span className="flex gap-4 text-sm font-semibold">
+            <Link href="/reports/daily" className="text-peacock hover:underline">Daily branch report</Link>
+            <Link href="/reports/monthly" className="text-peacock hover:underline">Monthly MIS</Link>
+          </span>
+        }
+      />
       <Card className="mb-5 flex flex-wrap items-end gap-3 p-4">
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (

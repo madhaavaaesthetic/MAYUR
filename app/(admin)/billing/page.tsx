@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, zonedToUtcIso, zonedToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CloseDayButton } from "./close-day";
+import { DayClosePanel } from "./day-close-panel";
 import { CollectionTab, CreditNotesTab, PaymentsTab } from "./tabs";
 
 export const metadata: Metadata = { title: "Billing" };
@@ -66,6 +67,16 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   for (const p of payments ?? []) for (const s of p.payment_splits as { method: string; amount_paise: number }[]) byMethod.set(s.method, (byMethod.get(s.method) ?? 0) + s.amount_paise);
   const due = (outstanding ?? []).reduce((s, i) => s + i.balance_paise, 0);
   const closed = branch ? (closures ?? []).find((c) => c.branch_id === branch.id) : null;
+  // Daily financial closure (Accountant SOP 7.3) for the branch & day being viewed.
+  const closure =
+    branch && !closed && date <= today && can(ctx, "billing", "edit")
+      ? await Promise.all([
+          supabase.rpc("day_close_figures", { p_branch: branch.id, p_day: date }),
+          supabase.from("unbilled_visits").select("id, starts_at, patients(full_name)").eq("branch_id", branch.id).eq("visit_date", date),
+          supabase.from("day_close_checks").select("prepared_at, difference_paise, cash_handed_to, staff_profiles(full_name)").eq("branch_id", branch.id).eq("day", date).maybeSingle(),
+        ])
+      : null;
+  const fig = (closure?.[0].data ?? null) as Record<string, unknown> | null;
 
   const href = (patch: Record<string, string>) => {
     const p = new URLSearchParams({ date, status, tab: tab === "invoices" ? "" : tab, ...patch });
@@ -148,6 +159,41 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
         </div>
       </Card>
+
+      {branch && closure && fig && (
+        <DayClosePanel
+          branchId={branch.id}
+          day={date}
+          figures={{
+            byMethod: (fig.by_method ?? {}) as Record<string, number>,
+            invoices: Number(fig.invoices ?? 0),
+            invoicedPaise: Number(fig.invoiced_paise ?? 0),
+            discountPaise: Number(fig.discount_paise ?? 0),
+            voided: Number(fig.voided ?? 0),
+            creditNotesPaise: Number(fig.credit_notes_paise ?? 0),
+            reversedPayments: Number(fig.reversed_payments ?? 0),
+            packageSalesPaise: Number(fig.package_sales_paise ?? 0),
+            sessionsDone: Number(fig.sessions_done ?? 0),
+            pendingPaise: Number(fig.pending_paise ?? 0),
+          }}
+          unbilled={(closure[1].data ?? []).map((u) => ({
+            id: u.id!,
+            patient: (u.patients as { full_name: string } | null)?.full_name ?? "Patient",
+            time: new Date(u.starts_at!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }),
+          }))}
+          prepared={
+            closure[2].data
+              ? {
+                  by: (closure[2].data.staff_profiles as { full_name: string } | null)?.full_name ?? "",
+                  at: new Date(closure[2].data.prepared_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }),
+                  difference: closure[2].data.difference_paise ?? 0,
+                  handedTo: closure[2].data.cash_handed_to,
+                }
+              : null
+          }
+          canWaive={can(ctx, "billing", "approve")}
+        />
+      )}
 
       <div className="mb-4 flex flex-wrap gap-1 rounded-full bg-surface-sunken p-1 text-sm sm:w-fit">
         {(

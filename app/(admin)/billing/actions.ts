@@ -305,3 +305,45 @@ export async function adjustWallet(patientId: string, amountPaise: number, remar
   revalidatePath(`/patients/${patientId}`);
   return {};
 }
+
+/** Daily financial closure (Accountant SOP 7.3) — required before the day can be closed. */
+export async function prepareDayClose(
+  branchId: string,
+  day: string,
+  input: { cashCountedRupees: string; digital: boolean; invoices: boolean; discounts: boolean; packages: boolean; pending: boolean; handedTo: string; note: string },
+): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "edit")) return { error: "Only accounts or the Center Head prepare the day closure." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Invalid date." };
+  const counted = Math.round(Number(input.cashCountedRupees) * 100);
+  if (!Number.isFinite(counted) || counted < 0 || input.cashCountedRupees.trim() === "") return { error: "Enter the cash you counted." };
+  if (!(input.digital && input.invoices && input.discounts && input.packages && input.pending)) return { error: "Confirm every check in the list." };
+  if (!input.handedTo.trim()) return { error: "Who was the cash handed over to?" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("prepare_day_close", {
+    p_branch: uuid.parse(branchId),
+    p_day: day,
+    p: {
+      cash_counted_paise: counted,
+      digital_verified: input.digital,
+      invoices_reviewed: input.invoices,
+      discounts_refunds_reviewed: input.discounts,
+      packages_reviewed: input.packages,
+      pending_reviewed: input.pending,
+      cash_handed_to: input.handedTo.trim().slice(0, 120),
+      discrepancy_note: input.note.trim().slice(0, 500),
+    },
+  });
+  if (error) return { error: /discrepancy_note|cash_counted_paise = cash_expected/.test(error.message) ? "The counted cash differs from the system. Explain the difference." : friendly(error, "Couldn't save the closure.") };
+  revalidatePath("/billing");
+  return {};
+}
+
+export async function waiveBilling(appointmentId: string, reason: string): Promise<{ error?: string }> {
+  await requireStaff();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("waive_billing", { p_appointment: uuid.parse(appointmentId), p_reason: reason.slice(0, 300) });
+  if (error) return { error: friendly(error, "Couldn't record the reason.") };
+  revalidatePath("/billing");
+  return {};
+}
