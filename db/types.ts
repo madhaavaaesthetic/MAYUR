@@ -1299,6 +1299,161 @@ export type Database = {
           },
         ]
       }
+      grn_items: {
+        Row: {
+          batch_id: string
+          batch_no: string
+          cost_paise: number
+          expiry: string | null
+          free_qty: number
+          grn_id: string
+          gst_pct: number
+          id: string
+          mrp_paise: number | null
+          po_item_id: string | null
+          product_id: string
+          qty: number
+        }
+        Insert: {
+          batch_id: string
+          batch_no: string
+          cost_paise: number
+          expiry?: string | null
+          free_qty?: number
+          grn_id: string
+          gst_pct?: number
+          id?: string
+          mrp_paise?: number | null
+          po_item_id?: string | null
+          product_id: string
+          qty: number
+        }
+        Update: {
+          batch_id?: string
+          batch_no?: string
+          cost_paise?: number
+          expiry?: string | null
+          free_qty?: number
+          grn_id?: string
+          gst_pct?: number
+          id?: string
+          mrp_paise?: number | null
+          po_item_id?: string | null
+          product_id?: string
+          qty?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grn_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "product_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grn_items_grn_id_fkey"
+            columns: ["grn_id"]
+            isOneToOne: false
+            referencedRelation: "grns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grn_items_po_item_id_fkey"
+            columns: ["po_item_id"]
+            isOneToOne: false
+            referencedRelation: "po_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grn_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      grns: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          number: string
+          po_id: string | null
+          total_paise: number
+          vendor_id: string | null
+          vendor_invoice_date: string | null
+          vendor_invoice_no: string | null
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          number: string
+          po_id?: string | null
+          total_paise?: number
+          vendor_id?: string | null
+          vendor_invoice_date?: string | null
+          vendor_invoice_no?: string | null
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          number?: string
+          po_id?: string | null
+          total_paise?: number
+          vendor_id?: string | null
+          vendor_invoice_date?: string | null
+          vendor_invoice_no?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grns_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grns_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grns_po_id_fkey"
+            columns: ["po_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grns_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       holidays: {
         Row: {
           branch_id: string
@@ -1324,6 +1479,35 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "holidays_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_series: {
+        Row: {
+          branch_id: string
+          fy: string
+          kind: string
+          next_no: number
+        }
+        Insert: {
+          branch_id: string
+          fy: string
+          kind: string
+          next_no?: number
+        }
+        Update: {
+          branch_id?: string
+          fy?: string
+          kind?: string
+          next_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_series_branch_id_fkey"
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
@@ -2644,6 +2828,57 @@ export type Database = {
           },
         ]
       }
+      po_items: {
+        Row: {
+          gst_pct: number
+          id: string
+          po_id: string
+          product_id: string
+          qty: number
+          rate_paise: number
+          received_qty: number
+          revision: number
+          sort: number
+        }
+        Insert: {
+          gst_pct?: number
+          id?: string
+          po_id: string
+          product_id: string
+          qty: number
+          rate_paise?: number
+          received_qty?: number
+          revision?: number
+          sort: number
+        }
+        Update: {
+          gst_pct?: number
+          id?: string
+          po_id?: string
+          product_id?: string
+          qty?: number
+          rate_paise?: number
+          received_qty?: number
+          revision?: number
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "po_items_po_id_fkey"
+            columns: ["po_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "po_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_otp_requests: {
         Row: {
           attempts: number
@@ -2699,6 +2934,8 @@ export type Database = {
           consultation_id: string | null
           created_at: string
           created_by: string | null
+          dispensed_at: string | null
+          dispensed_invoice_id: string | null
           doctor_id: string | null
           id: string
           items: Json
@@ -2714,6 +2951,8 @@ export type Database = {
           consultation_id?: string | null
           created_at?: string
           created_by?: string | null
+          dispensed_at?: string | null
+          dispensed_invoice_id?: string | null
           doctor_id?: string | null
           id?: string
           items: Json
@@ -2729,6 +2968,8 @@ export type Database = {
           consultation_id?: string | null
           created_at?: string
           created_by?: string | null
+          dispensed_at?: string | null
+          dispensed_invoice_id?: string | null
           doctor_id?: string | null
           id?: string
           items?: Json
@@ -2774,6 +3015,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "prescriptions_dispensed_invoice_id_fkey"
+            columns: ["dispensed_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "prescriptions_doctor_id_fkey"
             columns: ["doctor_id"]
             isOneToOne: false
@@ -2785,6 +3033,302 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_batches: {
+        Row: {
+          batch_no: string
+          branch_id: string
+          business_id: string
+          cost_paise: number
+          expiry: string | null
+          id: string
+          mrp_paise: number | null
+          product_id: string
+          qty_on_hand: number
+          received_at: string
+        }
+        Insert: {
+          batch_no?: string
+          branch_id: string
+          business_id: string
+          cost_paise?: number
+          expiry?: string | null
+          id?: string
+          mrp_paise?: number | null
+          product_id: string
+          qty_on_hand?: number
+          received_at?: string
+        }
+        Update: {
+          batch_no?: string
+          branch_id?: string
+          business_id?: string
+          cost_paise?: number
+          expiry?: string | null
+          id?: string
+          mrp_paise?: number | null
+          product_id?: string
+          qty_on_hand?: number
+          received_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_batches_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_batches_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_batches_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_branch_settings: {
+        Row: {
+          branch_id: string
+          product_id: string
+          rack: string | null
+          reorder_level: number
+        }
+        Insert: {
+          branch_id: string
+          product_id: string
+          rack?: string | null
+          reorder_level?: number
+        }
+        Update: {
+          branch_id?: string
+          product_id?: string
+          rack?: string | null
+          reorder_level?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_branch_settings_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_branch_settings_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_categories: {
+        Row: {
+          business_id: string
+          id: string
+          name: string
+          sort: number
+        }
+        Insert: {
+          business_id: string
+          id?: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          business_id?: string
+          id?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_categories_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          barcode: string | null
+          batch_tracked: boolean
+          business_id: string
+          category_id: string | null
+          cost_paise: number
+          created_at: string
+          default_reorder_level: number
+          generic_name: string | null
+          gst_pct: number
+          hsn: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          mrp_paise: number | null
+          name: string
+          pack_size: number
+          purpose: string
+          selling_price_paise: number
+          sku: string | null
+          strength: string | null
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          barcode?: string | null
+          batch_tracked?: boolean
+          business_id: string
+          category_id?: string | null
+          cost_paise?: number
+          created_at?: string
+          default_reorder_level?: number
+          generic_name?: string | null
+          gst_pct?: number
+          hsn?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          mrp_paise?: number | null
+          name: string
+          pack_size?: number
+          purpose?: string
+          selling_price_paise?: number
+          sku?: string | null
+          strength?: string | null
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string | null
+          batch_tracked?: boolean
+          business_id?: string
+          category_id?: string | null
+          cost_paise?: number
+          created_at?: string
+          default_reorder_level?: number
+          generic_name?: string | null
+          gst_pct?: number
+          hsn?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          mrp_paise?: number | null
+          name?: string
+          pack_size?: number
+          purpose?: string
+          selling_price_paise?: number
+          sku?: string | null
+          strength?: string | null
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_orders: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          expected_date: string | null
+          id: string
+          notes: string | null
+          number: string
+          order_date: string
+          revision: number
+          status: string
+          total_paise: number
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          expected_date?: string | null
+          id?: string
+          notes?: string | null
+          number: string
+          order_date: string
+          revision?: number
+          status?: string
+          total_paise?: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          expected_date?: string | null
+          id?: string
+          notes?: string | null
+          number?: string
+          order_date?: string
+          revision?: number
+          status?: string
+          total_paise?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]
@@ -3357,6 +3901,389 @@ export type Database = {
           },
         ]
       }
+      stock_adjustment_items: {
+        Row: {
+          adjustment_id: string
+          batch_id: string
+          counted_qty: number | null
+          id: string
+          product_id: string
+          qty_delta: number
+          reason: string | null
+          system_qty: number
+        }
+        Insert: {
+          adjustment_id: string
+          batch_id: string
+          counted_qty?: number | null
+          id?: string
+          product_id: string
+          qty_delta: number
+          reason?: string | null
+          system_qty: number
+        }
+        Update: {
+          adjustment_id?: string
+          batch_id?: string
+          counted_qty?: number | null
+          id?: string
+          product_id?: string
+          qty_delta?: number
+          reason?: string | null
+          system_qty?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_adjustment_items_adjustment_id_fkey"
+            columns: ["adjustment_id"]
+            isOneToOne: false
+            referencedRelation: "stock_adjustments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_adjustment_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "product_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_adjustment_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_adjustments: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          number: string
+          reason: string | null
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          number: string
+          reason?: string | null
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          number?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_adjustments_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_adjustments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_adjustments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_ledger: {
+        Row: {
+          batch_id: string
+          branch_id: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          movement: string
+          note: string | null
+          product_id: string
+          qty: number
+          ref_id: string | null
+          ref_table: string | null
+          unit_cost_paise: number | null
+        }
+        Insert: {
+          batch_id: string
+          branch_id: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          movement: string
+          note?: string | null
+          product_id: string
+          qty: number
+          ref_id?: string | null
+          ref_table?: string | null
+          unit_cost_paise?: number | null
+        }
+        Update: {
+          batch_id?: string
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          movement?: string
+          note?: string | null
+          product_id?: string
+          qty?: number
+          ref_id?: string | null
+          ref_table?: string | null
+          unit_cost_paise?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_ledger_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "product_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_ledger_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_ledger_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_ledger_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_transfer_items: {
+        Row: {
+          id: string
+          product_id: string
+          qty: number
+          transfer_id: string
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          qty: number
+          transfer_id: string
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          qty?: number
+          transfer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "stock_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_transfer_lines: {
+        Row: {
+          batch_id: string
+          dest_batch_id: string | null
+          discrepancy_note: string | null
+          id: string
+          product_id: string
+          qty_dispatched: number
+          qty_received: number | null
+          transfer_id: string
+        }
+        Insert: {
+          batch_id: string
+          dest_batch_id?: string | null
+          discrepancy_note?: string | null
+          id?: string
+          product_id: string
+          qty_dispatched: number
+          qty_received?: number | null
+          transfer_id: string
+        }
+        Update: {
+          batch_id?: string
+          dest_batch_id?: string | null
+          discrepancy_note?: string | null
+          id?: string
+          product_id?: string
+          qty_dispatched?: number
+          qty_received?: number | null
+          transfer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfer_lines_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "product_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfer_lines_dest_batch_id_fkey"
+            columns: ["dest_batch_id"]
+            isOneToOne: false
+            referencedRelation: "product_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfer_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfer_lines_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "stock_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_transfers: {
+        Row: {
+          business_id: string
+          dispatched_at: string | null
+          dispatched_by: string | null
+          from_branch_id: string
+          id: string
+          notes: string | null
+          number: string
+          received_at: string | null
+          received_by: string | null
+          requested_at: string
+          requested_by: string | null
+          status: string
+          to_branch_id: string
+        }
+        Insert: {
+          business_id: string
+          dispatched_at?: string | null
+          dispatched_by?: string | null
+          from_branch_id: string
+          id?: string
+          notes?: string | null
+          number: string
+          received_at?: string | null
+          received_by?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          to_branch_id: string
+        }
+        Update: {
+          business_id?: string
+          dispatched_at?: string | null
+          dispatched_by?: string | null
+          from_branch_id?: string
+          id?: string
+          notes?: string | null
+          number?: string
+          received_at?: string | null
+          received_by?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          to_branch_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_dispatched_by_fkey"
+            columns: ["dispatched_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_from_branch_id_fkey"
+            columns: ["from_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_received_by_fkey"
+            columns: ["received_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transfers_to_branch_id_fkey"
+            columns: ["to_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       treatment_plan_items: {
         Row: {
           body_part_ids: string[]
@@ -3510,6 +4437,59 @@ export type Database = {
             columns: ["photo_id"]
             isOneToOne: false
             referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendors: {
+        Row: {
+          address: string | null
+          business_id: string
+          contact_person: string | null
+          created_at: string
+          email: string | null
+          gstin: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          business_id: string
+          contact_person?: string | null
+          created_at?: string
+          email?: string | null
+          gstin?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          business_id?: string
+          contact_person?: string | null
+          created_at?: string
+          email?: string | null
+          gstin?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendors_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
@@ -3693,11 +4673,54 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      stock_levels: {
+        Row: {
+          branch_id: string | null
+          business_id: string | null
+          expired_qty: number | null
+          expiring_qty: number | null
+          next_expiry: string | null
+          on_hand: number | null
+          product_id: string | null
+          value_paise: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_batches_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_batches_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_batches_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       activate_package: {
         Args: { p_invoice_item: string; p_sessions: Json; p_start: string }
+        Returns: string
+      }
+      adjust_stock: {
+        Args: {
+          p_branch: string
+          p_items: Json
+          p_kind: string
+          p_reason: string
+        }
         Returns: string
       }
       adjust_wallet: {
@@ -3744,6 +4767,10 @@ export type Database = {
         Args: { p_reason: string; p_task: string }
         Returns: undefined
       }
+      cancel_stock_transfer: {
+        Args: { p_transfer: string }
+        Returns: undefined
+      }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
       complete_care_task: {
         Args: { p_report: Json; p_task: string }
@@ -3762,8 +4789,22 @@ export type Database = {
         Args: { p_header: Json; p_items: Json }
         Returns: string
       }
+      dispatch_stock_transfer: {
+        Args: {
+          p_from: string
+          p_lines: Json
+          p_notes: string
+          p_to: string
+          p_transfer: string
+        }
+        Returns: string
+      }
       link_session_appointment: {
         Args: { p_appointment: string; p_session: string }
+        Returns: undefined
+      }
+      mark_prescription_dispensed: {
+        Args: { p_invoice: string; p_rx: string }
         Returns: undefined
       }
       portal_my_record: { Args: never; Returns: Json }
@@ -3785,6 +4826,22 @@ export type Database = {
       }
       reassign_care_task: {
         Args: { p_role: string; p_staff: string; p_task: string }
+        Returns: undefined
+      }
+      receive_stock: {
+        Args: {
+          p_branch: string
+          p_items: Json
+          p_notes: string
+          p_po: string
+          p_vendor: string
+          p_vendor_invoice_date: string
+          p_vendor_invoice_no: string
+        }
+        Returns: string
+      }
+      receive_stock_transfer: {
+        Args: { p_lines: Json; p_transfer: string }
         Returns: undefined
       }
       record_payment: {
@@ -3819,6 +4876,10 @@ export type Database = {
         }
         Returns: string
       }
+      request_stock_transfer: {
+        Args: { p_from: string; p_items: Json; p_notes: string; p_to: string }
+        Returns: string
+      }
       reschedule_package_sessions: {
         Args: { p_changes: Json; p_instance: string; p_reason: string }
         Returns: undefined
@@ -3827,8 +4888,23 @@ export type Database = {
         Args: { p_payment: string; p_reason: string }
         Returns: undefined
       }
+      save_purchase_order: {
+        Args: {
+          p_branch: string
+          p_expected: string
+          p_items: Json
+          p_notes: string
+          p_po: string
+          p_vendor: string
+        }
+        Returns: string
+      }
       set_package_status: {
         Args: { p_instance: string; p_reason: string; p_status: string }
+        Returns: undefined
+      }
+      set_purchase_order_status: {
+        Args: { p_po: string; p_status: string }
         Returns: undefined
       }
       start_care_task: { Args: { p_task: string }; Returns: undefined }
