@@ -2834,6 +2834,76 @@ export type Database = {
           },
         ]
       }
+      leave_requests: {
+        Row: {
+          business_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          from_date: string
+          id: string
+          is_emergency: boolean
+          kind: string
+          reason: string
+          staff_id: string
+          status: string
+          to_date: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          from_date: string
+          id?: string
+          is_emergency?: boolean
+          kind: string
+          reason: string
+          staff_id: string
+          status?: string
+          to_date: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          from_date?: string
+          id?: string
+          is_emergency?: boolean
+          kind?: string
+          reason?: string
+          staff_id?: string
+          status?: string
+          to_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_requests_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_reads: {
         Row: {
           notification_id: string
@@ -5051,6 +5121,298 @@ export type Database = {
           },
         ]
       }
+      shift_change_requests: {
+        Row: {
+          business_id: string
+          created_at: string
+          current_shift: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          reason: string
+          requested_shift: string
+          staff_id: string
+          status: string
+          swap_with: string | null
+          work_date: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          current_shift: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          reason: string
+          requested_shift: string
+          staff_id: string
+          status?: string
+          swap_with?: string | null
+          work_date: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          current_shift?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          reason?: string
+          requested_shift?: string
+          staff_id?: string
+          status?: string
+          swap_with?: string | null
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_change_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_change_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_change_requests_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_change_requests_swap_with_fkey"
+            columns: ["swap_with"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sop_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          branch_id: string
+          business_id: string
+          designation: string
+          employee_name: string
+          id: string
+          reporting_manager_id: string | null
+          signature: Json
+          sop_document_id: string
+          staff_id: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          branch_id: string
+          business_id: string
+          designation: string
+          employee_name: string
+          id?: string
+          reporting_manager_id?: string | null
+          signature: Json
+          sop_document_id: string
+          staff_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          branch_id?: string
+          business_id?: string
+          designation?: string
+          employee_name?: string
+          id?: string
+          reporting_manager_id?: string | null
+          signature?: Json
+          sop_document_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sop_acknowledgements_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "sop_acknowledgements_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sop_acknowledgements_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sop_acknowledgements_reporting_manager_id_fkey"
+            columns: ["reporting_manager_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sop_acknowledgements_sop_document_id_fkey"
+            columns: ["sop_document_id"]
+            isOneToOne: false
+            referencedRelation: "sop_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sop_acknowledgements_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sop_documents: {
+        Row: {
+          approved_by: string | null
+          business_id: string
+          created_at: string
+          effective_date: string
+          file_path: string | null
+          id: string
+          prepared_by: string | null
+          review_due: string | null
+          reviewed_by: string | null
+          role_keys: string[]
+          status: string
+          title: string
+          version: string
+        }
+        Insert: {
+          approved_by?: string | null
+          business_id: string
+          created_at?: string
+          effective_date: string
+          file_path?: string | null
+          id?: string
+          prepared_by?: string | null
+          review_due?: string | null
+          reviewed_by?: string | null
+          role_keys: string[]
+          status?: string
+          title: string
+          version: string
+        }
+        Update: {
+          approved_by?: string | null
+          business_id?: string
+          created_at?: string
+          effective_date?: string
+          file_path?: string | null
+          id?: string
+          prepared_by?: string | null
+          review_due?: string | null
+          reviewed_by?: string | null
+          role_keys?: string[]
+          status?: string
+          title?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sop_documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_attendance: {
+        Row: {
+          branch_id: string
+          break_minutes: number
+          business_id: string
+          check_in_at: string
+          check_out_at: string | null
+          created_at: string
+          expected_at: string | null
+          handover_note: string | null
+          id: string
+          late_minutes: number
+          lunch_batch: number | null
+          on_break_since: string | null
+          staff_id: string
+          work_date: string
+        }
+        Insert: {
+          branch_id: string
+          break_minutes?: number
+          business_id: string
+          check_in_at: string
+          check_out_at?: string | null
+          created_at?: string
+          expected_at?: string | null
+          handover_note?: string | null
+          id?: string
+          late_minutes?: number
+          lunch_batch?: number | null
+          on_break_since?: string | null
+          staff_id: string
+          work_date: string
+        }
+        Update: {
+          branch_id?: string
+          break_minutes?: number
+          business_id?: string
+          check_in_at?: string
+          check_out_at?: string | null
+          created_at?: string
+          expected_at?: string | null
+          handover_note?: string | null
+          id?: string
+          late_minutes?: number
+          lunch_batch?: number | null
+          on_break_since?: string | null
+          staff_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_branches: {
         Row: {
           branch_id: string
@@ -5081,6 +5443,113 @@ export type Database = {
           },
           {
             foreignKeyName: "staff_branches_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_checklists: {
+        Row: {
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          items: Json
+          kind: string
+          staff_id: string
+          started_by: string
+        }
+        Insert: {
+          business_id: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          items: Json
+          kind: string
+          staff_id: string
+          started_by: string
+        }
+        Update: {
+          business_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          kind?: string
+          staff_id?: string
+          started_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_checklists_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_checklists_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_checklists_started_by_fkey"
+            columns: ["started_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_conduct_notes: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          recorded_by: string
+          staff_id: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          note: string
+          recorded_by: string
+          staff_id: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          recorded_by?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_conduct_notes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_conduct_notes_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_conduct_notes_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
@@ -5281,13 +5750,17 @@ export type Database = {
           business_id: string
           created_at: string
           email: string | null
+          employee_code: string | null
           full_name: string
           home_branch_id: string
           id: string
           is_active: boolean
+          joined_on: string | null
+          left_on: string | null
           phone: string | null
           photo_url: string | null
           registration_no: string | null
+          reports_to: string | null
           role_key: string
           specialization: string | null
           updated_at: string
@@ -5297,13 +5770,17 @@ export type Database = {
           business_id: string
           created_at?: string
           email?: string | null
+          employee_code?: string | null
           full_name: string
           home_branch_id: string
           id?: string
           is_active?: boolean
+          joined_on?: string | null
+          left_on?: string | null
           phone?: string | null
           photo_url?: string | null
           registration_no?: string | null
+          reports_to?: string | null
           role_key: string
           specialization?: string | null
           updated_at?: string
@@ -5313,13 +5790,17 @@ export type Database = {
           business_id?: string
           created_at?: string
           email?: string | null
+          employee_code?: string | null
           full_name?: string
           home_branch_id?: string
           id?: string
           is_active?: boolean
+          joined_on?: string | null
+          left_on?: string | null
           phone?: string | null
           photo_url?: string | null
           registration_no?: string | null
+          reports_to?: string | null
           role_key?: string
           specialization?: string | null
           updated_at?: string
@@ -5345,6 +5826,13 @@ export type Database = {
             columns: ["home_branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_profiles_reports_to_fkey"
+            columns: ["reports_to"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -5925,6 +6413,76 @@ export type Database = {
             columns: ["to_branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_records: {
+        Row: {
+          business_id: string
+          competency: string
+          created_at: string
+          equipment_kind: string | null
+          id: string
+          kind: string
+          notes: string | null
+          recorded_by: string
+          staff_id: string
+          title: string
+          trained_on: string
+          trainer: string
+          valid_until: string | null
+        }
+        Insert: {
+          business_id: string
+          competency?: string
+          created_at?: string
+          equipment_kind?: string | null
+          id?: string
+          kind: string
+          notes?: string | null
+          recorded_by: string
+          staff_id: string
+          title: string
+          trained_on: string
+          trainer: string
+          valid_until?: string | null
+        }
+        Update: {
+          business_id?: string
+          competency?: string
+          created_at?: string
+          equipment_kind?: string | null
+          id?: string
+          kind?: string
+          notes?: string | null
+          recorded_by?: string
+          staff_id?: string
+          title?: string
+          trained_on?: string
+          trainer?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_records_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_records_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_records_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -6603,6 +7161,10 @@ export type Database = {
       }
     }
     Functions: {
+      acknowledge_sop: {
+        Args: { p_branch: string; p_document: string; p_signature: Json }
+        Returns: undefined
+      }
       activate_package: {
         Args: { p_invoice_item: string; p_sessions: Json; p_start: string }
         Returns: string
@@ -6669,6 +7231,8 @@ export type Database = {
         Args: { p_transfer: string }
         Returns: undefined
       }
+      check_in: { Args: { p_branch: string }; Returns: string }
+      check_out: { Args: { p_handover: string }; Returns: undefined }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
       complete_audit: {
         Args: { p_audit: string; p_results: Json }
@@ -6690,6 +7254,14 @@ export type Database = {
       create_invoice: {
         Args: { p_header: Json; p_items: Json }
         Returns: string
+      }
+      decide_leave: {
+        Args: { p_note: string; p_request: string; p_status: string }
+        Returns: undefined
+      }
+      decide_shift_change: {
+        Args: { p_request: string; p_status: string }
+        Returns: undefined
       }
       dispatch_stock_transfer: {
         Args: {
@@ -6718,6 +7290,7 @@ export type Database = {
         Args: { p_invoice: string; p_rx: string }
         Returns: undefined
       }
+      my_pending_sop: { Args: never; Returns: string }
       portal_my_record: { Args: never; Returns: Json }
       portal_open_payment_link: { Args: { p_invoice: string }; Returns: string }
       portal_register_payment_link: {
@@ -6828,6 +7401,20 @@ export type Database = {
         }
         Returns: string
       }
+      request_leave: {
+        Args: { p_from: string; p_kind: string; p_reason: string; p_to: string }
+        Returns: string
+      }
+      request_shift_change: {
+        Args: {
+          p_current: string
+          p_date: string
+          p_reason: string
+          p_requested: string
+          p_swap: string
+        }
+        Returns: string
+      }
       request_stock: {
         Args: { p_branch: string; p_items: Json; p_notes: string }
         Returns: string
@@ -6884,6 +7471,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      start_staff_checklist: {
+        Args: { p_kind: string; p_staff: string }
+        Returns: string
+      }
       tick_checklist_item: {
         Args: {
           p_branch: string
@@ -6894,6 +7485,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      tick_staff_checklist: {
+        Args: { p_checklist: string; p_done: boolean; p_index: number }
+        Returns: undefined
+      }
+      toggle_break: { Args: { p_batch: number }; Returns: string }
       update_incident: {
         Args: {
           p_incident: string

@@ -8,6 +8,7 @@ import {
   ChartColumn,
   ClipboardCheck,
   ClipboardList,
+  IdCard,
   Inbox,
   LayoutDashboard,
   MessageCircle,
@@ -37,7 +38,8 @@ export type NavKey =
   | "messages"
   | "reports"
   | "settings"
-  | "audit";
+  | "audit"
+  | "hr";
 
 const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soon?: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -51,6 +53,7 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "pharmacy", label: "Pharmacy & Stock", href: "/pharmacy", icon: Pill, soon: "M5" },
   { key: "catalog", label: "Services & Packages", href: "/catalog", icon: Sparkles },
   { key: "staff", label: "Staff", href: "/staff", icon: UserCog },
+  { key: "hr", label: "HR & attendance", href: "/hr", icon: IdCard },
   { key: "messages", label: "Messages", href: "/messages", icon: MessageCircle, soon: "M2" },
   { key: "reports", label: "Reports", href: "/reports", icon: ChartColumn },
   { key: "settings", label: "Settings", href: "/settings", icon: Settings },

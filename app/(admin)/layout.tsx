@@ -1,6 +1,8 @@
 import { Sidebar, type NavKey } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { SopGate } from "@/components/hr/sop-gate";
 import { can, requireStaff } from "@/lib/auth/staff";
+import { createClient } from "@/lib/supabase/server";
 
 // Every page here depends on the signed-in user; never cache or prerender.
 export const dynamic = "force-dynamic";
@@ -21,6 +23,31 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (can(ctx, "reports", "view")) visible.push("reports");
   if (can(ctx, "settings", "view")) visible.push("settings");
   if (ctx.isSuperAdmin) visible.push("audit");
+  if (can(ctx, "hr", "view")) visible.push("hr");
+
+  // SOP 17–18: nobody works in MAYUR before acknowledging the current SOP for their role.
+  const supabase = await createClient();
+  const { data: pendingSop } = await supabase.rpc("my_pending_sop");
+  let gate: React.ReactNode = null;
+  if (pendingSop) {
+    const [{ data: doc }, { data: me }] = await Promise.all([
+      supabase.from("sop_documents").select("id, title, version, effective_date, approved_by, file_path").eq("id", pendingSop).maybeSingle(),
+      supabase.from("staff_profiles").select("reports_to").eq("id", ctx.staff.id).maybeSingle(),
+    ]);
+    const manager = me?.reports_to ? (await supabase.from("staff_profiles").select("full_name").eq("id", me.reports_to).maybeSingle()).data?.full_name ?? null : null;
+    if (doc) {
+      const signed = doc.file_path ? (await supabase.storage.from("sop-documents").createSignedUrl(doc.file_path, 3600)).data?.signedUrl ?? null : null;
+      gate = (
+        <SopGate
+          doc={{ id: doc.id, title: doc.title, version: doc.version, effectiveDate: doc.effective_date, approvedBy: doc.approved_by }}
+          downloadUrl={signed}
+          employee={{ name: ctx.staff.fullName, designation: ctx.staff.roleLabel, manager }}
+          branches={ctx.branches.map((b) => ({ id: b.id, name: b.name }))}
+          defaultBranchId={ctx.activeBranch?.id ?? ctx.staff.homeBranchId}
+        />
+      );
+    }
+  }
 
   return (
     <div className="flex min-h-screen bg-canvas print:bg-white">
@@ -36,7 +63,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             user={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel }}
           />
         </div>
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{gate ?? children}</main>
       </div>
     </div>
   );
