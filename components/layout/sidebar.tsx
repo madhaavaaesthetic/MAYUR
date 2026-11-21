@@ -48,7 +48,7 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "quality", label: "Quality", href: "/quality", icon: ShieldCheck },
   { key: "appointments", label: "Appointments", href: "/appointments", icon: CalendarDays },
   { key: "patients", label: "Patients", href: "/patients", icon: Users },
-  { key: "enquiries", label: "Enquiries", href: "/enquiries", icon: Inbox, soon: "M6" },
+  { key: "enquiries", label: "Enquiries", href: "/enquiries", icon: Inbox },
   { key: "billing", label: "Billing", href: "/billing", icon: Receipt },
   { key: "pharmacy", label: "Pharmacy & Stock", href: "/pharmacy", icon: Pill },
   { key: "catalog", label: "Services & Packages", href: "/catalog", icon: Sparkles },

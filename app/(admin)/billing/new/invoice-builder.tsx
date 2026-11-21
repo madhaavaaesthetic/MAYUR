@@ -84,6 +84,8 @@ export function InvoiceBuilder(props: {
   initialLines: DraftLine[];
   appointmentId: string | null;
   prescriptionId?: string | null;
+  quotationId?: string | null;
+  initialRevenueSource?: string;
   initialSalespersonId: string | null;
   roundToRupee: boolean;
   canOverrideDiscount: boolean;
@@ -91,7 +93,7 @@ export function InvoiceBuilder(props: {
   const [branchId, setBranchId] = useState(props.initialBranchId);
   const [patient, setPatient] = useState<PatientPick | null>(props.initialPatient);
   const [rows, setRows] = useState<Row[]>(() => props.initialLines.map(toRow));
-  const [revenueSource, setRevenueSource] = useState(props.appointmentId ? "Existing patient" : "");
+  const [revenueSource, setRevenueSource] = useState(props.initialRevenueSource ?? (props.appointmentId ? "Existing patient" : ""));
   const [salespersonId, setSalespersonId] = useState(props.initialSalespersonId ?? "");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +138,7 @@ export function InvoiceBuilder(props: {
         lines: drafts,
         payNow,
         prescriptionId: props.prescriptionId ?? null,
+        quotationId: props.quotationId ?? null,
       });
       if (res?.error) setError(res.error);
     });

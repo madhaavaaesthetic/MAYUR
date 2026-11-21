@@ -11,6 +11,7 @@ import { AlertNote } from "@/components/clinical/alert-note";
 import { MedicalHistoryCard } from "@/components/clinical/medical-history";
 import type { MedicalHistory } from "@/config/sop";
 import { ConsultForm } from "./consult-form";
+import { EnquiryForm } from "../../../enquiries/widgets";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -20,13 +21,14 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
   const supabase = await createClient();
   const { data: a } = await supabase
     .from("appointments")
-    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, gender, date_of_birth, alert_note, medical_history, medical_history_declared_at, medical_history_reviewed_at), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, phone, gender, date_of_birth, alert_note, medical_history, medical_history_declared_at, medical_history_reviewed_at), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
     .eq("id", id)
     .maybeSingle();
   if (!a || !a.patient_id) notFound();
   const patient = a.patients as {
     full_name: string;
     code: string;
+    phone: string | null;
     gender: string | null;
     date_of_birth: string | null;
     alert_note: string | null;
@@ -50,6 +52,13 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
     supabase.from("care_tasks").select("id, title, status, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", id).order("created_at"),
   ]);
   const staffOptions = (staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }));
+  const canForward = can(ctx, "enquiries", "create");
+  const [{ data: forwarded }, { data: svcList }] = canForward
+    ? await Promise.all([
+        supabase.from("enquiries").select("id, interest, status, counsellor:staff_profiles!enquiries_counsellor_id_fkey(full_name)").eq("patient_id", a.patient_id).in("status", ["new", "contacted", "consulted", "quoted", "negotiation"]),
+        supabase.from("services").select("id, name").eq("is_active", true).order("name"),
+      ])
+    : [{ data: null }, { data: null }];
   const serviceNames = ((a.appointment_services ?? []) as { services: { name: string } | null }[]).map((x) => x.services?.name).filter(Boolean).join(", ");
   const rx = ((consult?.prescriptions ?? []) as { id: string; items: RxItem[]; notes: string | null; patient_visible: boolean }[])[0];
   const age = ageFrom(patient.date_of_birth);
@@ -170,6 +179,34 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
             />
             <AssignTask branchId={a.branch_id} patientId={a.patient_id} staff={staffOptions} appointmentId={a.id} consultationId={consult?.id ?? null} defaultKind="follow_up" buttonLabel="Other task" />
           </div>
+        </section>
+      )}
+
+      {canForward && (
+        <section className="mt-6 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold text-text">Forward to counsellor</h2>
+          <p className="mb-3 text-sm text-text-muted">Puts the recommended treatment into the counsellor&apos;s enquiry pipeline for a quotation and follow-up.</p>
+          {(forwarded ?? []).length > 0 && (
+            <ul className="mb-3 divide-y divide-border rounded-[var(--radius-control)] border border-border text-sm">
+              {(forwarded ?? []).map((f) => (
+                <li key={f.id}>
+                  <Link href={`/enquiries/${f.id}`} className="flex justify-between gap-3 px-3 py-2 hover:bg-shell">
+                    <span className="truncate">{f.interest}</span>
+                    <span className="shrink-0 text-text-muted">
+                      {(f.counsellor as { full_name: string } | null)?.full_name ?? "unassigned"} · {f.status}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <EnquiryForm
+            branchId={a.branch_id}
+            me={ctx.staff.id}
+            counsellors={staffOptions.filter((s) => s.role === "counsellor" || s.role === "branch_manager")}
+            services={(svcList ?? []).map((s) => ({ id: s.id, name: s.name }))}
+            preset={{ patientId: a.patient_id, consultationId: consult?.id ?? null, name: patient.full_name, phone: patient.phone ?? "", source: "doctor", interest: serviceNames ? `Recommended: ${serviceNames}` : "" }}
+          />
         </section>
       )}
     </div>

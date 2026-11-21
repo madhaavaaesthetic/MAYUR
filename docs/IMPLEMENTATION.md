@@ -523,8 +523,8 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 - [x] M-SOP exit checks (2026-11-21, database persona tests): registration without the medical-history declaration can't check in; consultation can't save without the SOP steps; a session / procedure can't complete without the SOP 4.4 record or with missing consent; a faulty machine can't be booked or used; the day can't close without the signed closing checklist and financial closure; staff see only the SOP acknowledgement until they sign. Not yet clicked through in the browser with real staff logins
 
 ### M6 — Growth
-- [ ] Migrations 012–013 + enquiry pipeline + forwarding
-- [ ] Quotations (versions, PDF, convert)
+- [x] Enquiry pipeline + forwarding — done 2026-11-21 (migrations 050–051, persona-tested): `/enquiries` pipeline by stage, follow-ups due, all (search / stage filter), counts and month conversion; record an enquiry (source, requirement, services, counsellor, follow-up date required while open, lost needs a reason); follow-up log (call / visit / message / note; stage and quotation changes logged automatically); counsellor notified on assignment; an enquiry links to the patient by mobile automatically (either order) and "Register as patient" prefills the form. Doctor → counsellor: "Forward to counsellor" on the consultation page creates a doctor-sourced enquiry for the patient. Daily branch report counts real enquiries, enquiries won / lost and open enquiry follow-ups.
+- [x] Quotations — done 2026-11-21: per-branch numbering `BAM/Q/26-27/0001`, versions (revising supersedes the earlier one; only drafts edit in place), lines from the branch price list (packages with sessions, services) or custom, per-line discount %, valid-till, printable page (Print → PDF), shared / accepted / declined, enquiry moves to quoted / negotiation / won; "Convert to invoice" prefills `/billing/new?quote=` (GST from the catalogue, discount caps still enforced) and marks the quotation invoiced. Email sending waits for Resend.
 - [ ] Follow-ups/tasks dashboards
 - [ ] Feedback + review prompts + alerts
 - [ ] Commissions + payouts + targets

@@ -2200,6 +2200,167 @@ export type Database = {
           },
         ]
       }
+      enquiries: {
+        Row: {
+          branch_id: string
+          business_id: string
+          closed_at: string | null
+          consultation_id: string | null
+          counsellor_id: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          interest: string
+          lost_reason: string | null
+          name: string
+          next_follow_up: string | null
+          notes: string | null
+          patient_id: string | null
+          phone: string | null
+          service_ids: string[]
+          source: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          closed_at?: string | null
+          consultation_id?: string | null
+          counsellor_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          interest: string
+          lost_reason?: string | null
+          name: string
+          next_follow_up?: string | null
+          notes?: string | null
+          patient_id?: string | null
+          phone?: string | null
+          service_ids?: string[]
+          source: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          closed_at?: string | null
+          consultation_id?: string | null
+          counsellor_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          interest?: string
+          lost_reason?: string | null
+          name?: string
+          next_follow_up?: string | null
+          notes?: string | null
+          patient_id?: string | null
+          phone?: string | null
+          service_ids?: string[]
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiries_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "enquiries_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_consultation_id_fkey"
+            columns: ["consultation_id"]
+            isOneToOne: false
+            referencedRelation: "consultations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_counsellor_id_fkey"
+            columns: ["counsellor_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enquiry_activities: {
+        Row: {
+          at: string
+          by_staff_id: string | null
+          enquiry_id: string
+          id: string
+          kind: string
+          text: string
+        }
+        Insert: {
+          at?: string
+          by_staff_id?: string | null
+          enquiry_id: string
+          id?: string
+          kind: string
+          text: string
+        }
+        Update: {
+          at?: string
+          by_staff_id?: string | null
+          enquiry_id?: string
+          id?: string
+          kind?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiry_activities_by_staff_id_fkey"
+            columns: ["by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiry_activities_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       equipment: {
         Row: {
           branch_id: string
@@ -4991,6 +5152,155 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_series: {
+        Row: {
+          branch_id: string
+          fy: string
+          next_no: number
+        }
+        Insert: {
+          branch_id: string
+          fy: string
+          next_no?: number
+        }
+        Update: {
+          branch_id?: string
+          fy?: string
+          next_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_series_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "quotation_series_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotations: {
+        Row: {
+          branch_id: string
+          business_id: string
+          converted_invoice_id: string | null
+          created_at: string
+          created_by: string | null
+          discount_paise: number
+          enquiry_id: string | null
+          gross_paise: number
+          id: string
+          items: Json
+          notes: string | null
+          number: string
+          patient_id: string | null
+          status: string
+          title: string
+          total_paise: number
+          updated_at: string
+          valid_till: string
+          version: number
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          converted_invoice_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount_paise?: number
+          enquiry_id?: string | null
+          gross_paise?: number
+          id?: string
+          items: Json
+          notes?: string | null
+          number: string
+          patient_id?: string | null
+          status?: string
+          title: string
+          total_paise?: number
+          updated_at?: string
+          valid_till: string
+          version?: number
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          converted_invoice_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount_paise?: number
+          enquiry_id?: string | null
+          gross_paise?: number
+          id?: string
+          items?: Json
+          notes?: string | null
+          number?: string
+          patient_id?: string | null
+          status?: string
+          title?: string
+          total_paise?: number
+          updated_at?: string
+          valid_till?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "quotations_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_converted_invoice_id_fkey"
+            columns: ["converted_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
@@ -7966,12 +8276,20 @@ export type Database = {
         }
         Returns: string
       }
+      save_quotation: {
+        Args: { p: Json; p_new_version: boolean; p_quotation: string }
+        Returns: string
+      }
       set_package_status: {
         Args: { p_instance: string; p_reason: string; p_status: string }
         Returns: undefined
       }
       set_purchase_order_status: {
         Args: { p_po: string; p_status: string }
+        Returns: undefined
+      }
+      set_quotation_status: {
+        Args: { p_invoice: string; p_quotation: string; p_status: string }
         Returns: undefined
       }
       sign_off_checklist: {

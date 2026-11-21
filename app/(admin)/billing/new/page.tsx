@@ -7,7 +7,10 @@ import { InvoiceBuilder, type CatalogItem, type PatientPick } from "./invoice-bu
 
 export const metadata: Metadata = { title: "New invoice" };
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string; rx?: string }> }) {
+const ENQUIRY_TO_REVENUE: Record<string, string> = { walk_in: "Walk-in", referral: "Referral", website: "Website", instagram: "Instagram", facebook: "Facebook", google: "Google", doctor: "Doctor referral", call: "Other", whatsapp: "Other", other: "Other" };
+type QuoteItem = { kind?: string; ref_id?: string | null; description: string; sessions?: number | null; qty?: number; rate_paise?: number; discount_pct?: number };
+
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string; rx?: string; quote?: string }> }) {
   const ctx = await requirePermission("billing", "create");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -58,8 +61,42 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   let lines: DraftLine[] = [];
   let salespersonId: string | null = null;
   let prescriptionId: string | null = null;
+  let quotationId: string | null = null;
+  let quoteSource: string | undefined;
 
-  if (sp.appointment) {
+  if (sp.quote) {
+    // Convert an accepted / sent quotation: its lines at the quoted rate and discount (GST from the catalog).
+    const { data: q } = await supabase
+      .from("quotations")
+      .select("id, branch_id, status, items, patients(id, code, full_name, phone), enquiries(source)")
+      .eq("id", sp.quote)
+      .maybeSingle();
+    const p = q?.patients as { id: string; code: string; full_name: string; phone: string | null } | null;
+    if (q && p && branchIds.includes(q.branch_id) && ["draft", "sent", "accepted"].includes(q.status)) {
+      quotationId = q.id;
+      quoteSource = ENQUIRY_TO_REVENUE[(q.enquiries as { source: string } | null)?.source ?? ""] ?? "Existing patient";
+      branchId = q.branch_id;
+      patient = { id: p.id, code: p.code, name: p.full_name, phone: p.phone };
+      lines = ((q.items ?? []) as QuoteItem[]).map((i): DraftLine => {
+        const c = i.ref_id ? catalog.find((x) => x.id === i.ref_id) : undefined;
+        const gst = c?.gstPct ?? 18;
+        const pct = Number(i.discount_pct ?? 0);
+        return {
+          kind: (c?.kind ?? "other") as DraftLine["kind"],
+          refId: c?.id ?? null,
+          description: `${i.description}${i.sessions ? ` (${i.sessions} sessions)` : ""}`.slice(0, 200),
+          sacCode: c?.sacCode ?? null,
+          qty: Number(i.qty ?? 1),
+          ratePaise: Number(i.rate_paise ?? 0),
+          discount: pct > 0 ? { kind: "percent", pct } : null,
+          gstPct: gst,
+          mode: "incl",
+          taxable: gst > 0,
+          performedBy: null,
+        };
+      });
+    }
+  } else if (sp.appointment) {
     const { data: ap } = await supabase
       .from("appointments")
       .select("id, branch_id, staff_id, patients(id, code, full_name, phone), appointment_services(service_id)")
@@ -142,6 +179,8 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         initialLines={lines}
         appointmentId={appointmentId}
         prescriptionId={prescriptionId}
+        quotationId={quotationId}
+        initialRevenueSource={quoteSource}
         initialSalespersonId={salespersonId}
         roundToRupee={setting?.value !== false}
         canOverrideDiscount={can(ctx, "billing", "discount_override")}

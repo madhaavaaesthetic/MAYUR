@@ -52,6 +52,7 @@ const invoiceInput = z.object({
   lines: z.array(line).min(1, "Add at least one line").max(200),
   payNow: z.boolean(),
   prescriptionId: uuid.nullable().optional(),
+  quotationId: uuid.nullable().optional(),
 });
 export type InvoiceInput = z.infer<typeof invoiceInput>;
 
@@ -114,6 +115,11 @@ export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string
   if (input.prescriptionId) {
     await supabase.rpc("mark_prescription_dispensed", { p_rx: input.prescriptionId, p_invoice: id });
     revalidatePath("/pharmacy");
+  }
+  // From a quotation: mark it converted (and the enquiry won).
+  if (input.quotationId) {
+    await supabase.rpc("set_quotation_status", { p_quotation: input.quotationId, p_status: "converted", p_invoice: id });
+    revalidatePath("/enquiries");
   }
 
   // Packages on the invoice start today; if that fails the invoice page offers "Start package".
