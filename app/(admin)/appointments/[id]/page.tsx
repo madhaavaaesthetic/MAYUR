@@ -18,6 +18,7 @@ import { AssignTask } from "@/components/tasks/assign-task";
 import { AlertNote } from "@/components/clinical/alert-note";
 import { AppointmentActions } from "./appointment-actions";
 import { JourneyStepper, type JourneyStep } from "@/components/appointments/journey-stepper";
+import { FeedbackForm } from "../../quality/widgets";
 
 export const metadata: Metadata = { title: "Appointment" };
 
@@ -75,6 +76,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
 
   // SOP 3.1 patient journey for this visit.
   const serviceIds = ((a.appointment_services ?? []) as { service_id: string }[]).map((x) => x.service_id);
+  const { data: fb } = patient ? await supabase.from("patient_feedback").select("rating").eq("appointment_id", a.id).maybeSingle() : { data: null };
   const [{ data: consults }, { data: plans }, { data: cDocs }, { data: cAcc }] = patient
     ? await Promise.all([
         supabase.from("consultations").select("id, appointment_id, follow_up_date").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(5),
@@ -311,6 +313,12 @@ export default async function AppointmentPage({ params, searchParams }: { params
                 {a.type === "procedure" && !txRecords?.length && (
                   <p className="mt-2 text-xs text-text-muted">A procedure visit can only be completed after its treatment record is saved.</p>
                 )}
+              </div>
+            )}
+            {patient && status === "completed" && can(ctx, "patients", "edit") && (
+              <div className="mt-5 border-t border-border pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Feedback (SOP 6.1)</p>
+                {fb ? <p className="text-sm">Recorded: {fb.rating}/5</p> : <FeedbackForm branchId={branch.id} patientId={patient.id} appointmentId={a.id} />}
               </div>
             )}
             {seeBilling && (
