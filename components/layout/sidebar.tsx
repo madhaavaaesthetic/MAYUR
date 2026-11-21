@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   CalendarDays,
   ChartColumn,
+  ClipboardCheck,
   ClipboardList,
   Inbox,
   LayoutDashboard,
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
 export type NavKey =
   | "dashboard"
   | "tasks"
+  | "operations"
   | "appointments"
   | "patients"
   | "enquiries"
@@ -38,6 +40,7 @@ export type NavKey =
 const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soon?: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: ClipboardList },
+  { key: "operations", label: "Operations", href: "/operations", icon: ClipboardCheck },
   { key: "appointments", label: "Appointments", href: "/appointments", icon: CalendarDays },
   { key: "patients", label: "Patients", href: "/patients", icon: Users },
   { key: "enquiries", label: "Enquiries", href: "/enquiries", icon: Inbox, soon: "M6" },

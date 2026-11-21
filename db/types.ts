@@ -276,6 +276,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "appointments_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_due"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "appointments_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
@@ -340,6 +347,73 @@ export type Database = {
         }
         Relationships: []
       }
+      biomedical_waste_logs: {
+        Row: {
+          bags: number | null
+          branch_id: string
+          business_id: string
+          category: string
+          created_at: string
+          handed_to: string | null
+          id: string
+          log_date: string
+          manifest_no: string | null
+          notes: string | null
+          quantity_kg: number
+          recorded_by: string
+        }
+        Insert: {
+          bags?: number | null
+          branch_id: string
+          business_id: string
+          category: string
+          created_at?: string
+          handed_to?: string | null
+          id?: string
+          log_date: string
+          manifest_no?: string | null
+          notes?: string | null
+          quantity_kg: number
+          recorded_by: string
+        }
+        Update: {
+          bags?: number | null
+          branch_id?: string
+          business_id?: string
+          category?: string
+          created_at?: string
+          handed_to?: string | null
+          id?: string
+          log_date?: string
+          manifest_no?: string | null
+          notes?: string | null
+          quantity_kg?: number
+          recorded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "biomedical_waste_logs_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "biomedical_waste_logs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "biomedical_waste_logs_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       body_parts: {
         Row: {
           business_id: string
@@ -381,6 +455,41 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "body_parts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branch_emergency_contacts: {
+        Row: {
+          branch_id: string
+          id: string
+          kind: string
+          label: string
+          phone: string
+          sort: number
+        }
+        Insert: {
+          branch_id: string
+          id?: string
+          kind: string
+          label: string
+          phone: string
+          sort?: number
+        }
+        Update: {
+          branch_id?: string
+          id?: string
+          kind?: string
+          label?: string
+          phone?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_emergency_contacts_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
             referencedColumns: ["id"]
           },
         ]
@@ -639,6 +748,151 @@ export type Database = {
             columns: ["started_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checklist_run_items: {
+        Row: {
+          done: boolean
+          done_at: string | null
+          done_by: string | null
+          note: string | null
+          run_id: string
+          template_id: string
+        }
+        Insert: {
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          note?: string | null
+          run_id: string
+          template_id: string
+        }
+        Update: {
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          note?: string | null
+          run_id?: string
+          template_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_run_items_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_run_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_run_items_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checklist_runs: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          id: string
+          kind: string
+          run_date: string
+          signed_off_at: string | null
+          signed_off_by: string | null
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          run_date: string
+          signed_off_at?: string | null
+          signed_off_by?: string | null
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          run_date?: string
+          signed_off_at?: string | null
+          signed_off_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_runs_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_runs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_runs_signed_off_by_fkey"
+            columns: ["signed_off_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checklist_templates: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          kind: string
+          label: string
+          responsible: string
+          sort: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind: string
+          label: string
+          responsible: string
+          sort?: number
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          label?: string
+          responsible?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_templates_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
@@ -1267,31 +1521,61 @@ export type Database = {
       equipment: {
         Row: {
           branch_id: string
+          calibration_interval_days: number | null
           created_at: string
           id: string
+          installed_on: string | null
           is_active: boolean
           kind: string | null
+          last_calibration_on: string | null
+          last_service_on: string | null
+          manufacturer: string | null
+          model: string | null
           name: string
+          notes: string | null
+          serial_no: string | null
+          service_interval_days: number | null
+          service_vendor: string | null
           status: string
           updated_at: string
         }
         Insert: {
           branch_id: string
+          calibration_interval_days?: number | null
           created_at?: string
           id?: string
+          installed_on?: string | null
           is_active?: boolean
           kind?: string | null
+          last_calibration_on?: string | null
+          last_service_on?: string | null
+          manufacturer?: string | null
+          model?: string | null
           name: string
+          notes?: string | null
+          serial_no?: string | null
+          service_interval_days?: number | null
+          service_vendor?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
           branch_id?: string
+          calibration_interval_days?: number | null
           created_at?: string
           id?: string
+          installed_on?: string | null
           is_active?: boolean
           kind?: string | null
+          last_calibration_on?: string | null
+          last_service_on?: string | null
+          manufacturer?: string | null
+          model?: string | null
           name?: string
+          notes?: string | null
+          serial_no?: string | null
+          service_interval_days?: number | null
+          service_vendor?: string | null
           status?: string
           updated_at?: string
         }
@@ -1301,6 +1585,159 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_daily_checks: {
+        Row: {
+          branch_id: string
+          business_id: string
+          check_date: string
+          checked_at: string
+          checked_by: string
+          equipment_id: string
+          id: string
+          items: Json
+          note: string | null
+          ok: boolean
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          check_date: string
+          checked_at?: string
+          checked_by: string
+          equipment_id: string
+          id?: string
+          items: Json
+          note?: string | null
+          ok: boolean
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          check_date?: string
+          checked_at?: string
+          checked_by?: string
+          equipment_id?: string
+          id?: string
+          items?: Json
+          note?: string | null
+          ok?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_daily_checks_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_daily_checks_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_daily_checks_checked_by_fkey"
+            columns: ["checked_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_daily_checks_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_daily_checks_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_due"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_events: {
+        Row: {
+          branch_id: string
+          business_id: string
+          cost_paise: number | null
+          created_at: string
+          detail: string
+          equipment_id: string
+          id: string
+          kind: string
+          performed_on: string
+          recorded_by: string
+          vendor: string | null
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          cost_paise?: number | null
+          created_at?: string
+          detail: string
+          equipment_id: string
+          id?: string
+          kind: string
+          performed_on: string
+          recorded_by: string
+          vendor?: string | null
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          cost_paise?: number | null
+          created_at?: string
+          detail?: string
+          equipment_id?: string
+          id?: string
+          kind?: string
+          performed_on?: string
+          recorded_by?: string
+          vendor?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_events_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_events_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_events_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_due"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_events_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1393,6 +1830,7 @@ export type Database = {
           vendor_id: string | null
           vendor_invoice_date: string | null
           vendor_invoice_no: string | null
+          verification: Json | null
         }
         Insert: {
           branch_id: string
@@ -1407,6 +1845,7 @@ export type Database = {
           vendor_id?: string | null
           vendor_invoice_date?: string | null
           vendor_invoice_no?: string | null
+          verification?: Json | null
         }
         Update: {
           branch_id?: string
@@ -1421,6 +1860,7 @@ export type Database = {
           vendor_id?: string | null
           vendor_invoice_date?: string | null
           vendor_invoice_no?: string | null
+          verification?: Json | null
         }
         Relationships: [
           {
@@ -3290,6 +3730,8 @@ export type Database = {
       }
       purchase_orders: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           branch_id: string
           business_id: string
           created_at: string
@@ -3306,6 +3748,8 @@ export type Database = {
           vendor_id: string
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           branch_id: string
           business_id: string
           created_at?: string
@@ -3322,6 +3766,8 @@ export type Database = {
           vendor_id: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           branch_id?: string
           business_id?: string
           created_at?: string
@@ -3338,6 +3784,13 @@ export type Database = {
           vendor_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "purchase_orders_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "purchase_orders_branch_id_fkey"
             columns: ["branch_id"]
@@ -3792,6 +4245,104 @@ export type Database = {
           },
         ]
       }
+      staff_issue_reports: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          description: string
+          equipment_id: string | null
+          id: string
+          kind: string
+          product_id: string | null
+          reported_by: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          description: string
+          equipment_id?: string | null
+          id?: string
+          kind: string
+          product_id?: string | null
+          reported_by: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          description?: string
+          equipment_id?: string | null
+          id?: string
+          kind?: string
+          product_id?: string | null
+          reported_by?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_issue_reports_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_issue_reports_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_issue_reports_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_issue_reports_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_due"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_issue_reports_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_issue_reports_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_issue_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_notifications: {
         Row: {
           body: string | null
@@ -3945,6 +4496,73 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["key"]
+          },
+        ]
+      }
+      sterilisation_cycles: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          cycle_no: string
+          expires_on: string
+          id: string
+          indicator_ok: boolean
+          load_description: string
+          method: string
+          notes: string | null
+          recorded_by: string
+          sterilised_at: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          cycle_no: string
+          expires_on: string
+          id?: string
+          indicator_ok: boolean
+          load_description: string
+          method: string
+          notes?: string | null
+          recorded_by: string
+          sterilised_at?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          cycle_no?: string
+          expires_on?: string
+          id?: string
+          indicator_ok?: boolean
+          load_description?: string
+          method?: string
+          notes?: string | null
+          recorded_by?: string
+          sterilised_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sterilisation_cycles_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sterilisation_cycles_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sterilisation_cycles_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4138,6 +4756,87 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_requests: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          handled_note: string | null
+          id: string
+          items: Json
+          notes: string | null
+          po_id: string | null
+          requested_by: string
+          status: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          handled_note?: string | null
+          id?: string
+          items: Json
+          notes?: string | null
+          po_id?: string | null
+          requested_by: string
+          status?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          handled_note?: string | null
+          id?: string
+          items?: Json
+          notes?: string | null
+          po_id?: string | null
+          requested_by?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_requests_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_requests_po_id_fkey"
+            columns: ["po_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4607,6 +5306,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "treatment_records_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_due"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "treatment_records_package_session_id_fkey"
             columns: ["package_session_id"]
             isOneToOne: false
@@ -4868,6 +5574,44 @@ export type Database = {
       }
     }
     Views: {
+      equipment_due: {
+        Row: {
+          branch_id: string | null
+          calibration_due_on: string | null
+          id: string | null
+          kind: string | null
+          name: string | null
+          service_due_on: string | null
+          status: string | null
+        }
+        Insert: {
+          branch_id?: string | null
+          calibration_due_on?: never
+          id?: string | null
+          kind?: string | null
+          name?: string | null
+          service_due_on?: never
+          status?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          calibration_due_on?: never
+          id?: string | null
+          kind?: string | null
+          name?: string | null
+          service_due_on?: never
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_levels: {
         Row: {
           branch_id: string | null
@@ -4936,6 +5680,7 @@ export type Database = {
         }
         Returns: string
       }
+      approve_purchase_order: { Args: { p_po: string }; Returns: undefined }
       archive_consent_document: {
         Args: { p_document: string }
         Returns: undefined
@@ -4994,6 +5739,15 @@ export type Database = {
         }
         Returns: string
       }
+      handle_stock_request: {
+        Args: {
+          p_note: string
+          p_po: string
+          p_request: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       link_session_appointment: {
         Args: { p_appointment: string; p_session: string }
         Returns: undefined
@@ -5039,6 +5793,23 @@ export type Database = {
         Args: { p_lines: Json; p_transfer: string }
         Returns: undefined
       }
+      receive_stock_verified: {
+        Args: {
+          p_branch: string
+          p_items: Json
+          p_notes: string
+          p_po: string
+          p_vendor: string
+          p_vendor_invoice_date: string
+          p_vendor_invoice_no: string
+          p_verification: Json
+        }
+        Returns: string
+      }
+      record_equipment_check: {
+        Args: { p_equipment: string; p_items: Json; p_note: string }
+        Returns: string
+      }
       record_payment: {
         Args: {
           p_branch: string
@@ -5072,12 +5843,41 @@ export type Database = {
         }
         Returns: string
       }
+      report_equipment_event: {
+        Args: {
+          p_cost: number
+          p_detail: string
+          p_equipment: string
+          p_kind: string
+          p_on: string
+          p_vendor: string
+        }
+        Returns: string
+      }
+      report_issue: {
+        Args: {
+          p_branch: string
+          p_description: string
+          p_equipment: string
+          p_kind: string
+          p_product: string
+        }
+        Returns: string
+      }
+      request_stock: {
+        Args: { p_branch: string; p_items: Json; p_notes: string }
+        Returns: string
+      }
       request_stock_transfer: {
         Args: { p_from: string; p_items: Json; p_notes: string; p_to: string }
         Returns: string
       }
       reschedule_package_sessions: {
         Args: { p_changes: Json; p_instance: string; p_reason: string }
+        Returns: undefined
+      }
+      resolve_issue: {
+        Args: { p_issue: string; p_resolution: string; p_status: string }
         Returns: undefined
       }
       reverse_payment: {
@@ -5103,12 +5903,26 @@ export type Database = {
         Args: { p_po: string; p_status: string }
         Returns: undefined
       }
+      sign_off_checklist: {
+        Args: { p_branch: string; p_kind: string }
+        Returns: undefined
+      }
       start_care_task: { Args: { p_task: string }; Returns: undefined }
       start_session_signoff: {
         Args: {
           p_phone_masked: string
           p_session: string
           p_verification_id: string
+        }
+        Returns: undefined
+      }
+      tick_checklist_item: {
+        Args: {
+          p_branch: string
+          p_done: boolean
+          p_kind: string
+          p_note: string
+          p_template: string
         }
         Returns: undefined
       }

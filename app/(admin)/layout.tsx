@@ -9,6 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const ctx = await requireStaff();
 
   const visible: NavKey[] = ["dashboard", "tasks"];
+  if (can(ctx, "operations", "view")) visible.push("operations");
   if (can(ctx, "appointments", "view")) visible.push("appointments");
   if (can(ctx, "patients", "view")) visible.push("patients");
   if (can(ctx, "enquiries", "view")) visible.push("enquiries");
