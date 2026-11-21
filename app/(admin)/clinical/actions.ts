@@ -5,6 +5,7 @@ import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { cleanConsultationData, rxItem, type FieldSpec } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
+import { CONSULT_SOP_STEPS, sopError } from "@/config/sop";
 
 const uuid = z.string().uuid();
 
@@ -19,6 +20,8 @@ const input = z.object({
   rx: z.array(rxItem).max(40),
   rxNotes: z.string().trim().max(1000),
   rxPatientVisible: z.boolean(),
+  // Doctor SOP 4.1 confirmations + the next step when no follow-up date is set.
+  sop: z.record(z.string(), z.union([z.boolean(), z.string().max(300)])),
 });
 export type ConsultationInput = z.infer<typeof input>;
 
@@ -32,6 +35,10 @@ export async function saveConsultation(raw: ConsultationInput): Promise<{ error?
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the consultation." };
   const v = parsed.data;
+  const missing = CONSULT_SOP_STEPS.find((s) => v.sop[s.key] !== true);
+  if (missing) return { error: `Consultation SOP: confirm "${missing.label}".` };
+  if (!v.chiefComplaint) return { error: "Record the patient's concern (chief complaint)." };
+  if (!v.followUpDate && !String(v.sop.next_step ?? "").trim()) return { error: "Schedule the treatment or a follow-up date (Doctor SOP step 9)." };
   const supabase = await createClient();
 
   const { data: appt } = await supabase.from("appointments").select("id, branch_id, business_id, patient_id, staff_id").eq("id", v.appointmentId).maybeSingle();
@@ -56,13 +63,14 @@ export async function saveConsultation(raw: ConsultationInput): Promise<{ error?
     diagnosis: v.diagnosis,
     advice: v.advice || null,
     follow_up_date: v.followUpDate,
+    sop: Object.fromEntries([...CONSULT_SOP_STEPS.map((s) => [s.key, true]), ["next_step", String(v.sop.next_step ?? "").trim()]]),
   };
 
   const { data: existing } = await supabase.from("consultations").select("id").eq("appointment_id", appt.id).maybeSingle();
   const saved = existing
     ? await supabase.from("consultations").update(row).eq("id", existing.id).select("id").single()
     : await supabase.from("consultations").insert({ ...row, created_by: ctx.staff.id }).select("id").single();
-  if (saved.error || !saved.data) return { error: "Couldn't save the consultation." };
+  if (saved.error || !saved.data) return { error: sopError(saved.error, "Couldn't save the consultation.") };
   const consultationId = saved.data.id;
 
   let prescriptionId: string | null = null;

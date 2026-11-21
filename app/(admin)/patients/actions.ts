@@ -29,7 +29,13 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("patients")
-    .insert({ ...toRow(parsed.data), business_id: ctx.staff.businessId, registered_branch_id: parsed.data.registered_branch_id })
+    .insert({
+      ...toRow(parsed.data),
+      business_id: ctx.staff.businessId,
+      registered_branch_id: parsed.data.registered_branch_id,
+      medical_history_declared_at: new Date().toISOString(),
+      medical_history_declared_by: ctx.staff.id,
+    })
     .select("id")
     .single();
 
@@ -62,7 +68,10 @@ export async function updatePatient(patientId: string, _prev: PatientFormState, 
     };
   }
 
-  const { error } = await supabase.from("patients").update(toRow(parsed.data)).eq("id", patientId);
+  const { error } = await supabase
+    .from("patients")
+    .update({ ...toRow(parsed.data), medical_history_declared_at: new Date().toISOString(), medical_history_declared_by: ctx.staff.id })
+    .eq("id", patientId);
   if (error) {
     if (error.code === "23505") {
       return { error: "Another patient already uses this mobile number.", existing: await findByPhone(parsed.data.phone), values };

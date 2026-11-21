@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ageFrom } from "@/lib/utils";
 import { AssignTask } from "@/components/tasks/assign-task";
 import { AlertNote } from "@/components/clinical/alert-note";
+import { MedicalHistoryCard } from "@/components/clinical/medical-history";
+import type { MedicalHistory } from "@/config/sop";
 import { ConsultForm } from "./consult-form";
 
 export const metadata: Metadata = { title: "Consultation" };
@@ -18,16 +20,25 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
   const supabase = await createClient();
   const { data: a } = await supabase
     .from("appointments")
-    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, gender, date_of_birth, alert_note), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, gender, date_of_birth, alert_note, medical_history, medical_history_declared_at, medical_history_reviewed_at), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
     .eq("id", id)
     .maybeSingle();
   if (!a || !a.patient_id) notFound();
-  const patient = a.patients as { full_name: string; code: string; gender: string | null; date_of_birth: string | null; alert_note: string | null };
+  const patient = a.patients as {
+    full_name: string;
+    code: string;
+    gender: string | null;
+    date_of_birth: string | null;
+    alert_note: string | null;
+    medical_history: MedicalHistory | null;
+    medical_history_declared_at: string | null;
+    medical_history_reviewed_at: string | null;
+  };
 
   const [{ data: templates }, { data: rxTemplates }, { data: consult }, { data: history }, { data: staffRows }, { data: visitTasks }] = await Promise.all([
     supabase.from("consultation_templates").select("id, name, specialty, schema").eq("is_active", true).order("sort"),
     supabase.from("rx_templates").select("id, name, items, doctor_id").eq("is_active", true).order("name"),
-    supabase.from("consultations").select("id, template_id, chief_complaint, data, diagnosis, advice, follow_up_date, prescriptions(id, items, notes, patient_visible)").eq("appointment_id", a.id).maybeSingle(),
+    supabase.from("consultations").select("id, template_id, chief_complaint, data, diagnosis, advice, follow_up_date, sop, prescriptions(id, items, notes, patient_visible)").eq("appointment_id", a.id).maybeSingle(),
     supabase
       .from("consultations")
       .select("id, created_at, diagnosis, appointment_id")
@@ -74,6 +85,16 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
         )}
       </p>
       {patient.alert_note && <AlertNote patientId={a.patient_id} note={patient.alert_note} canEdit={false} />}
+      <div className="mb-5">
+        <MedicalHistoryCard
+          patientId={a.patient_id!}
+          history={patient.medical_history}
+          declaredAt={patient.medical_history_declared_at}
+          reviewedAt={patient.medical_history_reviewed_at}
+          canEdit={false}
+          compact
+        />
+      </div>
       <ConsultForm
         appointmentId={a.id}
         canWrite={can(ctx, "clinical", "create")}
@@ -90,6 +111,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
           rx: rx?.items?.length ? rx.items : [{ ...EMPTY_RX }],
           rxNotes: rx?.notes ?? "",
           rxPatientVisible: rx?.patient_visible ?? true,
+          sop: (consult?.sop ?? {}) as Record<string, boolean | string>,
           prescriptionId: rx?.id ?? null,
         }}
       />

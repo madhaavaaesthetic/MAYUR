@@ -91,16 +91,18 @@ Borrowed patterns: patient master with unique MRN-style patient codes; billing/a
 | Role | Description | Scope |
 |---|---|---|
 | **Super Admin (Owner)** | Madhaav directors. Everything: branches, pricing, discount caps, subscriptions, all reports, settings. | All branches |
-| **Branch Manager** | Runs one branch: scheduling, billing, stock, branch staff, branch reports. | Home branch |
+| **Center Head (Branch Manager)** | Runs one branch: scheduling, billing, stock, branch staff, branch reports, SOP compliance (checklists, closure, complaints, incidents, audits, approvals). | Home branch |
 | **Doctor / Dermatologist** | Consultations, Rx, treatment plans, clinical notes, photos, own calendar. | Assigned branches |
 | **Therapist / Beautician** | Executes procedure sessions, records body areas + consumption, session photos. | Home branch |
-| **Front Desk / Receptionist** | Booking, check-in/out, payments collection, enquiries, reminders. | Home branch |
+| **Receptionist (Front Office)** | Enquiries, booking, registration incl. medical history, check-in/out, billing and payment collection, follow-ups, feedback, complaint registration. | Home branch |
+| **Technician** | Equipment readiness and daily checklists, authorised procedures, treatment records, sterilisation and biomedical-waste registers. | Home branch |
 | **Counsellor / Sales** | Enquiry pipeline, quotations, follow-ups, package closures. | Home branch |
 | **Pharmacist / Store Keeper** | Pharmacy sales, Rx fulfilment, stock, POs, GRN, transfers. | Home branch |
-| **Accountant (restricted)** | Read-only invoices, GST reports, collections, exports. No clinical data. | All branches (configurable) |
+| **Accountant** | Billing, collections, receipts, daily reconciliation, inventory and purchase records, GST reports and exports. No clinical data. | Assigned branches |
+| **Admin / HR** | Attendance, leave, shift changes, training register, SOP acknowledgements, joining/exit, manpower reports. No clinical or financial data. | All branches |
 | **Patient** | Portal: book, reschedule, pay, view Rx/invoices/photos (where shared), shop products. | Self |
 
-Permissions are a configurable matrix (module × action: view/create/edit/delete/approve/export) seeded with the defaults above. Every role assignment carries: role + home branch + optional additional branches.
+Role duties follow the client SOP manuals (§6.17). Permissions are a configurable matrix (module × action: view/create/edit/delete/approve/export) seeded with the defaults above. Every role assignment carries: role + home branch + optional additional branches.
 
 ---
 
@@ -259,6 +261,96 @@ Priority: **P0** = launch-blocking, **P1** = fast-follow, **P2** = later phase.
 - Waiting-area education content (P2): slideshow URLs per branch.
 - Audit log viewer (admin): filterable by user/entity/date.
 - Backups: Supabase PITR; media lifecycle rules on R2.
+
+### 6.17 SOP Compliance — client SOP manuals v1.0 (Nov 2026) (P0)
+Source: `sop/` — SOP manuals for Receptionist, Doctor, Technician, Accountant, Admin/HR and Center Head (common operations manual), all branches, version 1.0, effective November 2026. Principle: **the software walks each person through their SOP steps and will not let a step the SOP calls mandatory be skipped**. Where the SOP says "record", MAYUR is the register and replaces the paper register. Every gate names the next required step and who is responsible; never a dead end.
+
+**Designation → role mapping**
+
+| SOP designation | MAYUR role (`role_key`) | Core SOP responsibilities |
+|---|---|---|
+| Central Management / Medical Director | Super Admin (`super_admin`) | Policies, approvals, clinical protocols, pricing and discount policy, audits, MIS |
+| Center Head / Clinic Manager | Center Head (`branch_manager`) | Branch operations, opening/closing sign-off, daily financial closure, complaints, incidents, staff attendance, approvals (discount, refund, purchase, leave), branch audits and reports |
+| Doctor | Doctor (`doctor`) | Consultation (9-step SOP), assessment, treatment plan, procedure consent, clinical documentation, emergency response, clinical complaints |
+| Technician | Technician (`technician`) | Treatment-room and equipment readiness (daily equipment checklist), authorised procedures as per protocol, treatment record, sterilisation and biomedical-waste registers, malfunction reporting |
+| Therapist / Clinical Assistant | Therapist (`therapist`) | Treatment-room preparation, authorised procedures, aftercare |
+| Receptionist / Patient Coordinator | Receptionist (`front_desk`) | Enquiries, appointments, registration incl. medical history, billing and payment collection, follow-ups, feedback, complaint registration |
+| Counsellor | Counsellor (`counsellor`) | Treatment-plan explanation, cost explanation, packages, follow-ups |
+| Accountant / Accounts team | Accountant (`accountant`) | Billing, collections, receipts, daily reconciliation, inventory and purchase records, expiry tracking, financial reports |
+| Inventory In-charge | Pharmacist / Inventory in-charge (`pharmacist`) | Stock receipt and verification, FEFO issue, expiry register, weekly inventory review |
+| Admin / HR | Admin / HR (`hr_admin`, new) | Attendance and leave, shift changes, training register, SOP acknowledgements, joining-to-exit, monthly manpower report |
+| Housekeeping | no login | Their checklist items (cleanliness, waste) are confirmed by the Center Head or assigned staff |
+
+**Standard patient journey** (one path in every branch): Enquiry → Booking → Registration → Doctor consultation → Treatment recommendation → Counselling & cost → Informed consent → Billing & payment → Treatment → Post-treatment instructions → Follow-up & feedback. Each appointment shows this as a stepper with the current step, who owns it and what is missing.
+
+**Gates (cannot be skipped)**
+- Registration: unique patient ID (auto), name, mobile (or guardian), gender, date of birth or age, source, and the **medical history declaration**: known conditions, allergies, current medications — each listed or explicitly marked "None" — plus pregnancy / breast-feeding for female patients. A declaration older than 12 months must be re-confirmed at the next consultation.
+- Consultation (Doctor SOP 4.1): identity verified, medical history reviewed, chief concern, assessment / diagnosis, options explained, risks / benefits / limitations discussed, contraindications checked, plan and next step (treatment or follow-up) are required to save a consultation.
+- Informed consent: treatment, procedure-specific and photography consent are captured only by authorised clinical professionals (doctor, therapist, technician); general / data declarations at registration by reception. A procedure cannot be recorded as done while the patient lacks the current published treatment consent or the service's procedure-specific consent.
+- Treatment record (SOP 4.4, mandatory): patient and ID, procedure, date and time, professional name and designation, equipment used (when the service needs a machine), parameters per protocol, products and consumables used (or "none"), observations / patient response, aftercare instructions given, follow-up date (or a reason none is needed) — plus the preparation & infection-control confirmations (room, equipment, consumables ready; hand hygiene; PPE; area disinfected; waste disposed).
+- Equipment: only staff trained and authorised for a machine are recorded as its operator; a machine reported faulty is out of service (cannot be booked or recorded) until the Center Head marks it repaired; the daily equipment checklist is due before the machine's first use of the day.
+- Payments: UPI, card and bank payments need the transaction reference ("verify successful transaction"); a receipt is issued for every payment; refunds and discounts above the cap need authorised approval.
+- Day close: the closing checklist and the daily financial closure (cash counted vs system, UPI/card, invoices, discounts/refunds, package sales and utilisation, pending payments, cash handed over to whom, discrepancy note) must be complete before the Center Head closes the day.
+
+**New capabilities required by the SOPs**
+1. Medical history (allergies, medications, conditions) on the patient record with review stamps; allergies on the patient header and alert bar.
+2. Consultation SOP checklist; treatment-record form enforcing SOP 4.4; aftercare templates per service (printed / in the portal); follow-up prompt after every treatment.
+3. Patient-journey stepper on every appointment.
+4. Daily opening and closing checklists per branch (items and responsible role configurable, SOP defaults seeded), Center Head sign-off, overdue alerts.
+5. Equipment register: machines per branch, daily equipment checklist (7 SOP items), usage log (from treatment records), malfunction reports (out of service), preventive maintenance and calibration schedule with due alerts, maintenance register.
+6. Sterilisation register and biomedical-waste register (colour-coded categories, quantity, handover to the authorised agency).
+7. Incident reports (unexpected reaction, medical emergency, equipment malfunction, infection-control breach, referral) with doctor notification and review.
+8. Complaint register following the SOP workflow (register → inform manager → clinical review → investigation → resolution → patient communication → closure); clinical complaints routed to a doctor.
+9. Patient feedback form after visits (moved earlier from §6.13).
+10. Internal audits with corrective actions (observation → responsible person → corrective action → target date → verification → closure) and the SOP audit schedule (daily operational, daily hygiene, weekly inventory, monthly financial, quarterly branch).
+11. HR: attendance check-in/out (report 10 minutes before opening, 5-minute grace, late marks), leave requests with approval (Friday–Sunday leave only as an approved emergency), shift-change requests, training register (induction, SOP, clinical, equipment, hygiene, customer service) feeding equipment authorisation, SOP acknowledgement per version (required before first use), joining and exit checklists, monthly attendance and manpower report, attendance export for salary calculation.
+12. Inventory SOP: purchase approval before ordering, receipt verification (quantity, batch, expiry, packaging), expired stock segregated (not sellable) and recorded, issue and consumption recording, minimum stock levels, FEFO, weekly inventory review.
+13. Finance SOP: "every service billed" check (completed services without an invoice), daily financial closure checklist, cash reconciliation report.
+14. Reports: Daily Branch Performance Report (footfall, consultations, treatments, enquiries, conversions, collections, follow-ups, complaints/incidents) and Monthly MIS (revenue, service performance, conversion, consumption and stock variance, discounts/refunds/outstanding, attendance and manpower, feedback and complaints, audit actions).
+15. SOP library in the app: each role reads its SOP (version shown) and acknowledges it.
+16. Treatment preparation & infection control on every treatment record (Hair/Skin SOP "Preparation", SOP 5.2): room prepared, equipment ready, consumables ready, hand hygiene, PPE, area cleaned & disinfected after, waste disposed in the right container — all confirmed before the record saves.
+17. Centrally approved clinical protocols ("no employee may independently modify clinical procedures or treatment protocols"): per-service protocol, parameter presets and doctor-approved aftercare, editable only by Super Admin (Medical Director); branches use them read-only. Branch price overrides and any branch-specific operational change also need Super Admin approval.
+18. Preparation instructions per service (SOP 3.3 "inform patients about any preparation requirements"), shown when booking and in the confirmation (email / portal — SMS stays OTP-only).
+19. Emergency readiness (SOP 5.5): per-branch emergency contact numbers and the emergency protocol one tap away; incident types also cover data breach ("report immediately") and higher-level-care referral.
+20. Sterilisation register detail (SOP 5.3): instrument pack / cycle number, sterilised date, expiry; packs checked before use and optionally referenced on the treatment record; single-use items flagged never-reuse.
+21. Inventory categories seeded from SOP 7.1 (medicines & clinical supplies, treatment consumables, skin & hair products, disposable items, PPE & hygiene supplies, stationery & administrative); storage instructions per product shown at receipt (SOP "store as per manufacturer instructions").
+22. Stock requirement (indent) as the first step of the stock workflow: any staff raises a requirement → inventory in-charge → purchase order → Center Head approval → receipt.
+23. Waiting time (SOP 6.1 "inform patients about delays"): check-in-to-start timer on the day board, delay flag, optional email/portal delay note.
+24. Staff rules: reception coverage (alert when no one is marked at reception during working hours; lunch in two batches with break out/in); shift handover note at check-out; "report an issue" (damage, malfunction, shortage, operational concern) to the branch manager; suggestion box; conduct / repeated-violation log kept by the Center Head and summarised to management; repeated-late alert; morning prayer (diya) and post-lunch freshen-up as seeded checklist items.
+25. Reporting structure: every employee has a reporting manager (used for leave and shift approvals and escalations).
+26. SOP acknowledgement captures the SOP form's fields — employee name, designation, branch, date, signature (on screen), reporting manager — and SOP documents carry prepared / reviewed / approved by and an annual review reminder (SOP review: annually, Management).
+27. Daily Branch Performance Report generated at day close and delivered to Central Management (in-app / email); Monthly Branch Audit Checklist from Central Operations.
+
+**Standard forms & registers (SOP §15) → where they live in MAYUR**
+
+| # | SOP form / register | Responsible | MAYUR |
+|---|---|---|---|
+| 1 | Patient Registration Form | Front Office | Patient registration |
+| 2 | Medical History Form | Clinical | Medical history declaration on the patient record |
+| 3 | Consultation Form | Doctor | Consultation (templates + SOP checklist) |
+| 4 | Informed Consent Form | Clinical | Consent manager (treatment / procedure kinds) |
+| 5 | Treatment Record Form | Clinical | Treatment record (SOP 4.4) |
+| 6 | Photography Consent Form | Clinical | Consent manager (photo kind) + photo gate |
+| 7 | Appointment Register | Front Office | Appointments calendar / list |
+| 8 | Patient Feedback Form | Front Office | Feedback |
+| 9 | Complaint Register | Clinic Manager | Complaints |
+| 10 | Incident Report Form | Clinic Manager | Incidents |
+| 11 | Opening Checklist | Clinic Manager | Daily checklists |
+| 12 | Closing Checklist | Clinic Manager | Daily checklists (gates day close) |
+| 13 | Inventory Register | Inventory In-charge | Stock ledger |
+| 14 | Expiry Tracking Register | Inventory In-charge | Batches by expiry, expiry alerts |
+| 15 | Equipment Maintenance Register | Operations | Equipment register |
+| 16 | Sterilisation Register | Clinical | Sterilisation register |
+| 17 | Biomedical Waste Register | Assigned Staff | Biomedical-waste register |
+| 18 | Staff Attendance Register | HR / Manager | Attendance |
+| 19 | Staff Training Register | HR | Training register |
+| 20 | Cash Reconciliation Report | Accounts | Daily financial closure |
+| 21 | Daily Branch Performance Report | Clinic Manager | Daily report |
+| 22 | Monthly Branch Audit Checklist | Central Operations | Audits |
+
+**Seeded checklist items (from the SOP tables)** — Opening: check clinic cleanliness (Housekeeping), verify staff attendance (Manager), check reception readiness (Front Office), check treatment rooms (Clinical Team), verify equipment readiness (Assigned Operator), check consumable availability (Inventory In-charge), review appointments (Front Office), check emergency supplies (Clinical Team), light the diya / morning prayer (All). Closing: complete patient documentation (Clinical Team), complete billing (Front Office), reconcile collections (Manager / Accounts), update inventory where required (Inventory In-charge), clean treatment rooms (Clinical / Housekeeping), secure patient records (Manager), switch off equipment as instructed (Assigned Operator), check electrical and safety requirements (Manager), secure medicines and products (Authorised Staff), lock the premises (Authorised Person). Midday: post-lunch clean-up and freshen-up.
+
+**Not software (policy only, shown in the SOP library):** grooming and uniform, displaying the employee ID, food policy, footwear policy, mobile phone use, no medical assurances by non-clinical staff.
 
 ---
 

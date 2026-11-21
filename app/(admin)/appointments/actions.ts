@@ -21,7 +21,8 @@ async function branchOf(branchId: string) {
 /** DB trigger messages are safe to show; anything else becomes a generic message. */
 function friendly(error: { message: string; code?: string } | null, fallback: string) {
   if (!error) return fallback;
-  if (error.code === "23514" || error.code === "42501") return error.message.replace(/^.*?: /, "");
+  if (/violates (check|row-level|exclusion)/.test(error.message)) return fallback;
+  if (error.code === "23514" || error.code === "42501") return error.message.replace(/^ERROR:\s*/i, "");
   return fallback;
 }
 

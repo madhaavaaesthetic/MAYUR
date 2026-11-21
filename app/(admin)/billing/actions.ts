@@ -152,6 +152,9 @@ export async function recordPayment(raw: {
   if (!can(ctx, "billing", "create")) return { error: "You don't have permission to take payments." };
   const splits = z.array(splitInput).min(1, "Add a payment method").max(10).safeParse(raw.splits);
   if (!splits.success) return { error: splits.error.issues[0]?.message };
+  // Accountant SOP 7.2: verify every digital payment by its transaction reference.
+  const unverified = splits.data.find((s) => ["upi", "card", "bank"].includes(s.method) && (s.txnRef ?? "").length < 4);
+  if (unverified) return { error: `Enter the ${unverified.method.toUpperCase()} transaction reference (UTR / approval code) to confirm the payment went through.` };
   const supabase = await createClient();
   const { data: paymentId, error } = await supabase.rpc("record_payment", {
     p_branch: uuid.parse(raw.branchId),

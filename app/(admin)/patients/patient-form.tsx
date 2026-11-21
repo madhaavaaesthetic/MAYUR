@@ -72,7 +72,7 @@ export function PatientForm({
             <Input id="email" name="email" type="email" defaultValue={v.email} aria-invalid={!!err.email} />
           </Field>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Gender" htmlFor="gender" error={err.gender}>
+            <Field label="Gender" htmlFor="gender" required error={err.gender}>
               <Select id="gender" name="gender" defaultValue={v.gender ?? ""}>
                 <option value="">—</option>
                 {GENDERS.map((g) => (
@@ -82,7 +82,7 @@ export function PatientForm({
                 ))}
               </Select>
             </Field>
-            <Field label="Date of birth" htmlFor="date_of_birth" error={err.date_of_birth}>
+            <Field label="Date of birth" htmlFor="date_of_birth" required error={err.date_of_birth}>
               <Input id="date_of_birth" name="date_of_birth" type="date" defaultValue={v.date_of_birth} />
             </Field>
           </div>
@@ -119,7 +119,7 @@ export function PatientForm({
               ))}
             </Select>
           </Field>
-          <Field label="How did they hear about us?" htmlFor="source" error={err.source}>
+          <Field label="How did they hear about us?" htmlFor="source" required error={err.source}>
             <Select id="source" name="source" defaultValue={v.source ?? ""}>
               <option value="">—</option>
               {PATIENT_SOURCES.map((s) => (
@@ -131,6 +131,40 @@ export function PatientForm({
           </Field>
           <Field label="Referred by" htmlFor="referred_by" error={err.referred_by}>
             <Input id="referred_by" name="referred_by" defaultValue={v.referred_by} />
+          </Field>
+        </div>
+      </Card>
+
+      <Card className="p-5 md:p-6">
+        <h2 className="eyebrow mb-1">Medical history</h2>
+        <p className="mb-4 text-xs text-text-muted">Required before the first visit (Receptionist SOP 3.4). Write what the patient tells you, or tick &quot;None&quot;. The doctor reviews it at consultation.</p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {(
+            [
+              ["mh_conditions", "Known medical conditions", "Diabetes, thyroid, PCOS, BP, keloids, epilepsy…"],
+              ["mh_allergies", "Allergies", "Medicines, latex, anaesthetics, foods, cosmetics…"],
+              ["mh_medications", "Current medications", "Including isotretinoin, blood thinners, steroids, supplements…"],
+            ] as const
+          ).map(([key, label, hint]) => (
+            <Field key={key} label={label} htmlFor={key} required hint={hint} error={err[key]}>
+              <Textarea id={key} name={key} rows={3} defaultValue={v[key]} aria-invalid={!!err[key]} />
+              <label className="mt-1 flex items-center gap-2 text-xs">
+                <input type="checkbox" name={`${key}_none`} defaultChecked={v[`${key}_none`] === "on"} /> None
+              </label>
+            </Field>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr]">
+          <Field label="Pregnancy / breast-feeding" htmlFor="mh_pregnancy" hint="Required for female patients." error={err.mh_pregnancy}>
+            <Select id="mh_pregnancy" name="mh_pregnancy" defaultValue={v.mh_pregnancy ?? ""}>
+              <option value="">—</option>
+              <option value="no">Neither</option>
+              <option value="pregnant">Pregnant</option>
+              <option value="breastfeeding">Breast-feeding</option>
+            </Select>
+          </Field>
+          <Field label="Other history" htmlFor="mh_notes" hint="Previous treatments, surgeries, skin reactions." error={err.mh_notes}>
+            <Input id="mh_notes" name="mh_notes" defaultValue={v.mh_notes} />
           </Field>
         </div>
       </Card>

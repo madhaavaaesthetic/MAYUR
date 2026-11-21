@@ -73,7 +73,13 @@ export function CatalogForm({
                 <tr key={r.id} className="border-t border-border align-top">
                   <td className="px-4 py-2.5">
                     <input type="hidden" name="id" value={r.id} />
-                    <span className="font-semibold text-text">{r.name}</span>
+                    {showDuration ? (
+                      <a href={`/catalog/services/${r.id}`} className="font-semibold text-text hover:text-peacock hover:underline" title="Protocol, preparation and aftercare (SOP)">
+                        {r.name}
+                      </a>
+                    ) : (
+                      <span className="font-semibold text-text">{r.name}</span>
+                    )}
                     <span className="ml-2 font-mono text-[11px] text-text-faint">{r.code}</span>
                     {r.note && <p className="mt-0.5 max-w-md text-xs text-text-muted">{r.note}</p>}
                   </td>

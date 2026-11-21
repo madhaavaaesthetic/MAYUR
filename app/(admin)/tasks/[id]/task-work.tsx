@@ -12,6 +12,7 @@ type BodyPart = { id: string; name: string; parentId: string | null };
 
 export function TaskWork({
   taskId,
+  kind,
   status,
   canWork,
   canManage,
@@ -21,6 +22,7 @@ export function TaskWork({
   staff,
 }: {
   taskId: string;
+  kind: string;
   status: TaskStatus;
   canWork: boolean;
   canManage: boolean;
@@ -45,9 +47,18 @@ export function TaskWork({
   );
   const toggle = <T,>(set: Set<T>, v: T) => (set.has(v) ? (set.delete(v), new Set(set)) : new Set(set.add(v)));
 
+  const procedureLink = kind === "procedure" && canWork && (status === "open" || status === "in_progress");
   return (
     <>
-      {canWork && (
+      {procedureLink && (
+        <Card className="flex flex-wrap items-center gap-3 p-4">
+          <p className="flex-1 text-sm text-text">Procedures are closed with the SOP treatment record: preparation &amp; infection control, equipment, parameters, products used, observations, aftercare and follow-up.</p>
+          <a href={`/treatments/new?task=${taskId}`} className={buttonClass("primary", "sm")}>
+            Record treatment
+          </a>
+        </Card>
+      )}
+      {canWork && !procedureLink && (
         <Card>
           <CardHeader eyebrow={status === "open" ? "Not started" : "In progress"} title="What you did" actions={
             status === "open" && (

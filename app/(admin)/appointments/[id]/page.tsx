@@ -12,7 +12,7 @@ import { formatINR } from "@/lib/money";
 import { branchProviders } from "@/lib/scheduling";
 import { createClient } from "@/lib/supabase/server";
 import { minutesLabel, zonedParts, zonedToday } from "@/lib/time";
-import { formatDateTime, formatPhone } from "@/lib/utils";
+import { formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { approveAppointment } from "../actions";
 import { AssignTask } from "@/components/tasks/assign-task";
 import { AlertNote } from "@/components/clinical/alert-note";
@@ -64,11 +64,12 @@ export default async function AppointmentPage({ params, searchParams }: { params
     .eq("appointment_id", a.id)
     .maybeSingle();
   const pkgInst = pkgSession?.package_instances as { name: string; total_sessions: number } | null;
-  const [{ data: visitTasks }, { data: staffRows }] = await Promise.all([
+  const [{ data: visitTasks }, { data: staffRows }, { data: txRecords }] = await Promise.all([
     supabase.from("care_tasks").select("id, title, status, priority, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", a.id).order("created_at"),
     can(ctx, "tasks", "create")
       ? supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name")
       : Promise.resolve({ data: [] as { id: string; full_name: string; role_key: string }[] }),
+    supabase.from("treatment_records").select("id, procedure_name, performer_name, performer_role, performed_at, follow_up_date").eq("appointment_id", a.id).order("performed_at"),
   ]);
 
   return (
@@ -240,6 +241,29 @@ export default async function AppointmentPage({ params, searchParams }: { params
                 <Link href={`/appointments/${a.id}/consult`} className={buttonClass(can(ctx, "clinical", "create") ? "primary" : "secondary", "sm")}>
                   {can(ctx, "clinical", "create") ? "Consultation & Rx" : "View consultation"}
                 </Link>
+              </div>
+            )}
+            {patient && (can(ctx, "clinical", "view") || can(ctx, "clinical", "treat")) && (
+              <div className="mt-5 border-t border-border pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Treatment record (SOP 4.4)</p>
+                {(txRecords ?? []).map((r) => (
+                  <p key={r.id} className="mb-1 text-sm">
+                    <span className="font-semibold">{r.procedure_name}</span>
+                    <span className="text-text-muted">
+                      {" "}
+                      · {r.performer_name} ({r.performer_role}) · {formatDateTime(r.performed_at)}
+                      {r.follow_up_date ? ` · follow-up ${formatDate(r.follow_up_date)}` : ""}
+                    </span>
+                  </p>
+                ))}
+                {can(ctx, "clinical", "treat") && status !== "cancelled" && (
+                  <Link href={`/treatments/new?appointment=${a.id}`} className={buttonClass(txRecords?.length ? "secondary" : "primary", "sm", "mt-1")}>
+                    {txRecords?.length ? "Record another treatment" : "Record treatment"}
+                  </Link>
+                )}
+                {a.type === "procedure" && !txRecords?.length && (
+                  <p className="mt-2 text-xs text-text-muted">A procedure visit can only be completed after its treatment record is saved.</p>
+                )}
               </div>
             )}
             {seeBilling && (

@@ -922,6 +922,7 @@ export type Database = {
           follow_up_date: string | null
           id: string
           patient_id: string
+          sop: Json
           template_id: string | null
           updated_at: string
         }
@@ -939,6 +940,7 @@ export type Database = {
           follow_up_date?: string | null
           id?: string
           patient_id: string
+          sop?: Json
           template_id?: string | null
           updated_at?: string
         }
@@ -956,6 +958,7 @@ export type Database = {
           follow_up_date?: string | null
           id?: string
           patient_id?: string
+          sop?: Json
           template_id?: string | null
           updated_at?: string
         }
@@ -1269,6 +1272,7 @@ export type Database = {
           is_active: boolean
           kind: string | null
           name: string
+          status: string
           updated_at: string
         }
         Insert: {
@@ -1278,6 +1282,7 @@ export type Database = {
           is_active?: boolean
           kind?: string | null
           name: string
+          status?: string
           updated_at?: string
         }
         Update: {
@@ -1287,6 +1292,7 @@ export type Database = {
           is_active?: boolean
           kind?: string | null
           name?: string
+          status?: string
           updated_at?: string
         }
         Relationships: [
@@ -2352,6 +2358,11 @@ export type Database = {
           gender: string | null
           id: string
           is_active: boolean
+          medical_history: Json | null
+          medical_history_declared_at: string | null
+          medical_history_declared_by: string | null
+          medical_history_reviewed_at: string | null
+          medical_history_reviewed_by: string | null
           notes: string | null
           phone: string | null
           portal_user_id: string | null
@@ -2376,6 +2387,11 @@ export type Database = {
           gender?: string | null
           id?: string
           is_active?: boolean
+          medical_history?: Json | null
+          medical_history_declared_at?: string | null
+          medical_history_declared_by?: string | null
+          medical_history_reviewed_at?: string | null
+          medical_history_reviewed_by?: string | null
           notes?: string | null
           phone?: string | null
           portal_user_id?: string | null
@@ -2400,6 +2416,11 @@ export type Database = {
           gender?: string | null
           id?: string
           is_active?: boolean
+          medical_history?: Json | null
+          medical_history_declared_at?: string | null
+          medical_history_declared_by?: string | null
+          medical_history_reviewed_at?: string | null
+          medical_history_reviewed_by?: string | null
           notes?: string | null
           phone?: string | null
           portal_user_id?: string | null
@@ -2428,6 +2449,20 @@ export type Database = {
           {
             foreignKeyName: "patients_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patients_medical_history_declared_by_fkey"
+            columns: ["medical_history_declared_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patients_medical_history_reviewed_by_fkey"
+            columns: ["medical_history_reviewed_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -3605,46 +3640,58 @@ export type Database = {
       }
       services: {
         Row: {
+          aftercare: string | null
           business_id: string
           category_id: string
           code: string
           created_at: string
           description: string | null
           duration_minutes: number
+          equipment_kind: string | null
           gst_rate: number
           id: string
           is_active: boolean
           name: string
+          preparation: string | null
+          protocol: string | null
           requires_staff_role: string | null
           sac_code: string | null
           updated_at: string
         }
         Insert: {
+          aftercare?: string | null
           business_id: string
           category_id: string
           code: string
           created_at?: string
           description?: string | null
           duration_minutes: number
+          equipment_kind?: string | null
           gst_rate?: number
           id?: string
           is_active?: boolean
           name: string
+          preparation?: string | null
+          protocol?: string | null
           requires_staff_role?: string | null
           sac_code?: string | null
           updated_at?: string
         }
         Update: {
+          aftercare?: string | null
           business_id?: string
           category_id?: string
           code?: string
           created_at?: string
           description?: string | null
           duration_minutes?: number
+          equipment_kind?: string | null
           gst_rate?: number
           id?: string
           is_active?: boolean
           name?: string
+          preparation?: string | null
+          protocol?: string | null
           requires_staff_role?: string | null
           sac_code?: string | null
           updated_at?: string
@@ -4441,6 +4488,154 @@ export type Database = {
           },
         ]
       }
+      treatment_records: {
+        Row: {
+          aftercare: string
+          appointment_id: string | null
+          body_part_ids: string[]
+          branch_id: string
+          business_id: string
+          care_task_id: string | null
+          created_at: string
+          equipment_id: string | null
+          follow_up_date: string | null
+          id: string
+          instrument_pack: string | null
+          no_follow_up_reason: string | null
+          no_products: boolean
+          observations: string
+          package_session_id: string | null
+          parameters: Json
+          patient_id: string
+          performed_at: string
+          performed_by: string
+          performer_name: string
+          performer_role: string
+          procedure_name: string
+          products: Json
+          safety: Json
+          service_id: string | null
+        }
+        Insert: {
+          aftercare: string
+          appointment_id?: string | null
+          body_part_ids?: string[]
+          branch_id: string
+          business_id: string
+          care_task_id?: string | null
+          created_at?: string
+          equipment_id?: string | null
+          follow_up_date?: string | null
+          id?: string
+          instrument_pack?: string | null
+          no_follow_up_reason?: string | null
+          no_products?: boolean
+          observations: string
+          package_session_id?: string | null
+          parameters?: Json
+          patient_id: string
+          performed_at?: string
+          performed_by: string
+          performer_name: string
+          performer_role: string
+          procedure_name: string
+          products?: Json
+          safety: Json
+          service_id?: string | null
+        }
+        Update: {
+          aftercare?: string
+          appointment_id?: string | null
+          body_part_ids?: string[]
+          branch_id?: string
+          business_id?: string
+          care_task_id?: string | null
+          created_at?: string
+          equipment_id?: string | null
+          follow_up_date?: string | null
+          id?: string
+          instrument_pack?: string | null
+          no_follow_up_reason?: string | null
+          no_products?: boolean
+          observations?: string
+          package_session_id?: string | null
+          parameters?: Json
+          patient_id?: string
+          performed_at?: string
+          performed_by?: string
+          performer_name?: string
+          performer_role?: string
+          procedure_name?: string
+          products?: Json
+          safety?: Json
+          service_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_records_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_care_task_id_fkey"
+            columns: ["care_task_id"]
+            isOneToOne: false
+            referencedRelation: "care_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_package_session_id_fkey"
+            columns: ["package_session_id"]
+            isOneToOne: false
+            referencedRelation: "package_instance_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_performed_by_fkey"
+            columns: ["performed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           address: string | null
@@ -4864,6 +5059,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_treatment: { Args: { p: Json }; Returns: string }
       register_payment_link: {
         Args: {
           p_amount_paise: number

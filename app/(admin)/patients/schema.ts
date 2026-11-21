@@ -13,7 +13,7 @@ export const GENDERS = [
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional());
 
-export const patientSchema = z.object({
+const baseSchema = z.object({
   full_name: z.string().trim().min(2, "Enter the patient's full name.").max(120),
   phone: z
     .string()
@@ -24,15 +24,23 @@ export const patientSchema = z.object({
       return phone ?? "";
     }),
   email: optional(z.string().trim().toLowerCase().email("Enter a valid email address.")),
-  gender: optional(z.enum(["female", "male", "other", "undisclosed"])),
-  date_of_birth: optional(
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date picker.")
-      .refine((d) => d <= new Date().toISOString().slice(0, 10), "Date of birth can't be in the future."),
-  ),
+  // Receptionist SOP 3.4: personal details are mandatory at registration.
+  gender: z.enum(["female", "male", "other", "undisclosed"], { message: "Choose the gender." }),
+  date_of_birth: z
+    .string({ message: "Enter the date of birth." })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the date of birth.")
+    .refine((d) => d <= new Date().toISOString().slice(0, 10), "Date of birth can't be in the future."),
   profession: optional(z.string().trim().max(80)),
-  source: optional(z.string().trim().max(40)),
+  source: z.string({ message: "Choose how they heard about us." }).trim().min(1, "Choose how they heard about us.").max(40),
+  // Medical history declaration (Receptionist SOP 3.4): each list is filled in or ticked "None".
+  mh_conditions: optional(z.string().trim().max(1000)),
+  mh_conditions_none: optional(z.literal("on")),
+  mh_allergies: optional(z.string().trim().max(1000)),
+  mh_allergies_none: optional(z.literal("on")),
+  mh_medications: optional(z.string().trim().max(1000)),
+  mh_medications_none: optional(z.literal("on")),
+  mh_pregnancy: optional(z.enum(["no", "pregnant", "breastfeeding"])),
+  mh_notes: optional(z.string().trim().max(1000)),
   referred_by: optional(z.string().trim().max(120)),
   assigned_doctor_id: optional(z.string().uuid()),
   address_line: optional(z.string().trim().max(200)),
@@ -42,8 +50,34 @@ export const patientSchema = z.object({
   notes: optional(z.string().trim().max(2000)),
 });
 
-export const createPatientSchema = patientSchema.extend({
-  registered_branch_id: z.string().uuid("Choose the branch."),
+const MH_LISTS = [
+  ["mh_conditions", "known medical conditions"],
+  ["mh_allergies", "allergies"],
+  ["mh_medications", "current medications"],
+] as const;
+
+function medicalHistoryRules<T extends z.infer<typeof baseSchema>>(v: T, ctx: z.RefinementCtx) {
+  for (const [key, label] of MH_LISTS) {
+    const none = v[`${key}_none` as const] === "on";
+    if (!v[key] && !none) ctx.addIssue({ code: "custom", path: [key], message: `List the ${label} or tick "None".` });
+    if (v[key] && none) ctx.addIssue({ code: "custom", path: [key], message: `You ticked "None" but also listed ${label}. Keep one.` });
+  }
+  if (v.gender === "female" && !v.mh_pregnancy) ctx.addIssue({ code: "custom", path: ["mh_pregnancy"], message: "Ask about pregnancy / breast-feeding." });
+}
+
+export const patientSchema = baseSchema.superRefine(medicalHistoryRules);
+export const createPatientSchema = baseSchema
+  .extend({ registered_branch_id: z.string().uuid("Choose the branch.") })
+  .superRefine(medicalHistoryRules);
+
+/**
+ * Legacy CSV import: old records rarely carry gender, birth date or history. They come in without a
+ * medical-history declaration, and the check-in gate makes reception complete it before the first visit.
+ */
+export const importPatientSchema = baseSchema.extend({
+  gender: optional(z.enum(["female", "male", "other", "undisclosed"])),
+  date_of_birth: optional(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
+  source: optional(z.string().trim().max(40)),
 });
 
 export type PatientFormState = {
@@ -53,8 +87,15 @@ export type PatientFormState = {
   existing?: { id: string; code: string; name: string };
 };
 
-export function toRow(data: z.infer<typeof patientSchema>) {
+export function toRow(data: z.infer<typeof importPatientSchema>, declared = true) {
   return {
+    medical_history: !declared ? null : {
+      conditions: data.mh_conditions ?? null,
+      allergies: data.mh_allergies ?? null,
+      medications: data.mh_medications ?? null,
+      pregnancy: data.mh_pregnancy ?? null,
+      notes: data.mh_notes ?? null,
+    },
     full_name: data.full_name,
     phone: data.phone,
     email: data.email ?? null,

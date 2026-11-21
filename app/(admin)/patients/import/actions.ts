@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
-import { patientSchema, toRow } from "../schema";
+import { importPatientSchema, toRow } from "../schema";
 import { cleanRow, type ImportRow } from "./mapping";
 
 export type ImportResult = {
@@ -32,7 +32,7 @@ export async function importPatients(branchId: string, rows: ImportRow[]): Promi
   const valid: ReturnType<typeof toRow>[] = [];
   for (const raw of rows) {
     const { row, problems } = cleanRow(raw);
-    const parsed = problems.length ? null : patientSchema.safeParse(row);
+    const parsed = problems.length ? null : importPatientSchema.safeParse(row);
     if (!parsed?.success) {
       invalid++;
       continue;
@@ -42,7 +42,7 @@ export async function importPatients(branchId: string, rows: ImportRow[]): Promi
       continue;
     }
     seen.add(parsed.data.phone);
-    valid.push(toRow(parsed.data));
+    valid.push(toRow(parsed.data, false));
   }
 
   const supabase = await createClient();

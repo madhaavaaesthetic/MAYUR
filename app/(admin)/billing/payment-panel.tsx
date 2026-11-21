@@ -96,7 +96,7 @@ export function PaymentPanel({
           {s.method !== "cash" && s.method !== "wallet" && (
             <Input
               aria-label="Transaction reference"
-              placeholder="Txn / UTR / card ref (optional)"
+              placeholder={s.method === "upi" || s.method === "card" || s.method === "bank" ? "Txn / UTR / approval code (required)" : "Reference (optional)"}
               value={s.txnRef}
               onChange={(e) => setSplits((xs) => xs.map((x) => (x.key === s.key ? { ...x, txnRef: e.target.value } : x)))}
               className="col-span-2 h-9"

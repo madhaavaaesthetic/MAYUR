@@ -160,6 +160,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
         {(canWork || canManage) && (
           <TaskWork
+            kind={t.kind}
             taskId={t.id}
             status={t.status as TaskStatus}
             canWork={canWork}

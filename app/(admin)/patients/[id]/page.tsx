@@ -13,6 +13,8 @@ import { PaymentPanel } from "../../billing/payment-panel";
 import { WalletAdjust } from "../../billing/wallet-adjust";
 import { PackageStatusActions, SessionActions } from "../../packages/session-actions";
 import { AlertNote } from "@/components/clinical/alert-note";
+import { MedicalHistoryCard } from "@/components/clinical/medical-history";
+import type { MedicalHistory } from "@/config/sop";
 import { ConsentCapture } from "@/components/clinical/consent-capture";
 import { SignatureView } from "@/components/clinical/signature-pad";
 import { CONSENT_KINDS, CONSENT_LANGS, CONSENT_METHODS, SIGNER_RELATIONS, type ConsentKind } from "@/config/consents";
@@ -281,6 +283,15 @@ export default async function PatientPage({
       </Card>
 
       <AlertNote patientId={p.id} note={p.alert_note} canEdit={can(ctx, "patients", "edit")} />
+      <div className="mb-6">
+        <MedicalHistoryCard
+          patientId={p.id}
+          history={(p.medical_history ?? null) as MedicalHistory | null}
+          declaredAt={p.medical_history_declared_at}
+          reviewedAt={p.medical_history_reviewed_at}
+          canEdit={can(ctx, "patients", "edit")}
+        />
+      </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-l-4 border-l-peacock p-4">
@@ -443,7 +454,8 @@ export default async function PatientPage({
                         </p>
                       </div>
                       {signedCurrent ? <Badge tone="success">Signed</Badge> : signedOlder ? <Badge tone="warning">Older version signed</Badge> : <Badge tone="danger">Not signed</Badge>}
-                      {!signedCurrent && (can(ctx, "patients", "edit") || can(ctx, "photos", "create")) && (
+                      {!signedCurrent && d.kind !== "general" && !can(ctx, "clinical", "consent") && <span className="text-xs text-text-muted">A doctor, therapist or technician takes this consent</span>}
+                      {!signedCurrent && (d.kind === "general" ? can(ctx, "patients", "edit") || can(ctx, "clinical", "consent") : can(ctx, "clinical", "consent")) && (
                         <ConsentCapture
                           doc={{ id: d.id, title: d.title, body: d.body, version: d.version, lang: d.lang }}
                           patientId={p.id}

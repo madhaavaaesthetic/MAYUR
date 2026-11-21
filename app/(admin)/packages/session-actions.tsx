@@ -219,9 +219,9 @@ export function SessionActions({
           <button type="button" onClick={() => setMode("move")} className={buttonClass("ghost", "sm")} title="Change the planned date (later sessions follow)">
             <MoveRight className="size-3.5" aria-hidden /> Move
           </button>
-          <button type="button" onClick={() => setMode("complete")} className={buttonClass("ghost", "sm")} title="Record body areas and mark done">
+          <Link href={`/treatments/new?session=${sessionId}`} className={buttonClass("ghost", "sm")} title="Record the treatment (SOP) and mark the session done">
             <Check className="size-3.5" aria-hidden /> Complete
-          </button>
+          </Link>
         </>
       )}
       {msg && <span className="w-full text-right text-xs text-text-muted">{msg}</span>}

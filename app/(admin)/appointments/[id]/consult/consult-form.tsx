@@ -9,6 +9,7 @@ import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/for
 import { EMPTY_RX, FREQUENCIES, ROUTES, type FieldSpec, type RxItem } from "@/lib/clinical";
 import { cn } from "@/lib/utils";
 import { saveConsultation, saveRxTemplate } from "../../../clinical/actions";
+import { CONSULT_SOP_STEPS } from "@/config/sop";
 
 type Template = { id: string; name: string; specialty: string; schema: FieldSpec[] };
 type RxTemplate = { id: string; name: string; items: RxItem[]; mine: boolean };
@@ -37,6 +38,7 @@ export function ConsultForm({
     rxNotes: string;
     rxPatientVisible: boolean;
     prescriptionId: string | null;
+    sop: Record<string, boolean | string>;
   };
 }) {
   const router = useRouter();
@@ -51,6 +53,7 @@ export function ConsultForm({
   const [rxNotes, setRxNotes] = useState(initial.rxNotes);
   const [visible, setVisible] = useState(initial.rxPatientVisible);
   const [templates2, setTemplates2] = useState(rxTemplates);
+  const [sop, setSop] = useState<Record<string, boolean | string>>(initial.sop);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -79,6 +82,7 @@ export function ConsultForm({
         rx: rx.filter((r) => r.drug.trim()),
         rxNotes,
         rxPatientVisible: visible,
+        sop,
       });
       if (res.error) return setError(res.error);
       if (print && res.prescriptionId) router.push(`/prescriptions/${res.prescriptionId}`);
@@ -103,7 +107,7 @@ export function ConsultForm({
               ))}
             </Select>
           </Field>
-          <Field label="Chief complaint" htmlFor="cc">
+          <Field label="Chief complaint" htmlFor="cc" required>
             <Input id="cc" value={complaint} onChange={(e) => setComplaint(e.target.value)} disabled={ro} maxLength={500} />
           </Field>
         </div>
@@ -162,7 +166,7 @@ export function ConsultForm({
         )}
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <Field label="Diagnosis" htmlFor="dx" hint="Press Enter to add.">
+          <Field label="Diagnosis / assessment" htmlFor="dx" hint="Press Enter to add." required>
             <div className="flex flex-col gap-2">
               {diagnosis.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -187,7 +191,22 @@ export function ConsultForm({
           <Field label="Advice" htmlFor="adv" className="md:col-span-2">
             <Textarea id="adv" value={advice} onChange={(e) => setAdvice(e.target.value)} disabled={ro} maxLength={2000} />
           </Field>
+          <Field label="Next step" htmlFor="next" hint="Needed when there is no follow-up date, e.g. treatment plan, procedure booked, review only." className="md:col-span-2">
+            <Input id="next" value={String(sop.next_step ?? "")} onChange={(e) => setSop((s) => ({ ...s, next_step: e.target.value }))} disabled={ro} maxLength={300} />
+          </Field>
         </div>
+        <fieldset className="mt-5 rounded-[var(--radius-control)] border border-border bg-shell p-4">
+          <legend className="px-1 text-[13px] font-semibold text-text">Consultation SOP (Doctor SOP 4.1) — confirm each step</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {CONSULT_SOP_STEPS.map((s) => (
+              <label key={s.key} className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={sop[s.key] === true} onChange={(e) => setSop((x) => ({ ...x, [s.key]: e.target.checked }))} disabled={ro} />
+                <span>{s.label}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-text-muted">Informed consent (step 7) is captured on the patient&apos;s Consents tab by a clinical professional.</p>
+        </fieldset>
       </Card>
 
       <Card>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/card";
+import type { MedicalHistory } from "@/config/sop";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { updatePatient } from "../../actions";
@@ -32,6 +33,16 @@ export default async function EditPatientPage({ params }: { params: Promise<{ id
     postal_code: address.postal_code ?? "",
     tags: p.tags.join(", "),
     notes: p.notes ?? "",
+    // A declared list that is null means "None" was ticked.
+    ...(() => {
+      const mh = (p.medical_history ?? null) as MedicalHistory | null;
+      const declared = !!p.medical_history_declared_at;
+      const list = (key: "conditions" | "allergies" | "medications") => ({
+        [`mh_${key}`]: mh?.[key] ?? "",
+        [`mh_${key}_none`]: declared && !mh?.[key] ? "on" : "",
+      });
+      return { ...list("conditions"), ...list("allergies"), ...list("medications"), mh_pregnancy: mh?.pregnancy ?? "", mh_notes: mh?.notes ?? "" };
+    })(),
   };
 
   return (

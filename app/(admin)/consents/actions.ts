@@ -106,7 +106,7 @@ const captureInput = z.object({
 });
 
 function canCapture(ctx: Awaited<ReturnType<typeof requireStaff>>) {
-  return can(ctx, "patients", "edit") || can(ctx, "photos", "create");
+  return can(ctx, "patients", "edit") || can(ctx, "clinical", "consent");
 }
 
 /** Sends the patient an SMS code that confirms they accept this consent form. */
@@ -172,7 +172,7 @@ export async function captureConsent(raw: z.infer<typeof captureInput>): Promise
     appointment_id: v.appointmentId,
     captured_by: ctx.staff.id,
   });
-  if (error) return { error: "Couldn't record the consent. The form may have been replaced by a newer version; reload and try again." };
+  if (error) return { error: "Couldn't record the consent. Treatment, procedure and photo consents are taken by a doctor, therapist or technician; or the form was replaced by a newer version (reload and try again)." };
   revalidatePath(`/patients/${v.patientId}`);
   return {};
 }
