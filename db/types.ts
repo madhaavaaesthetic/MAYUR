@@ -4777,6 +4777,7 @@ export type Database = {
           purpose: string
           selling_price_paise: number
           sku: string | null
+          storage_note: string | null
           strength: string | null
           unit: string
           updated_at: string
@@ -4801,6 +4802,7 @@ export type Database = {
           purpose?: string
           selling_price_paise?: number
           sku?: string | null
+          storage_note?: string | null
           strength?: string | null
           unit?: string
           updated_at?: string
@@ -4825,6 +4827,7 @@ export type Database = {
           purpose?: string
           selling_price_paise?: number
           sku?: string | null
+          storage_note?: string | null
           strength?: string | null
           unit?: string
           updated_at?: string
@@ -7360,6 +7363,52 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_alerts: {
+        Row: {
+          branch_id: string | null
+          business_id: string | null
+          expired_qty: number | null
+          expires_30d: string | null
+          expiring_qty: number | null
+          low: boolean | null
+          name: string | null
+          next_expiry: string | null
+          on_hand: number | null
+          product_id: string | null
+          reorder_level: number | null
+          unit: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_batches_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "product_batches_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_batches_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_batches_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
             referencedColumns: ["id"]
           },
         ]

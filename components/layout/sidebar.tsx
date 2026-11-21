@@ -50,7 +50,7 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "patients", label: "Patients", href: "/patients", icon: Users },
   { key: "enquiries", label: "Enquiries", href: "/enquiries", icon: Inbox, soon: "M6" },
   { key: "billing", label: "Billing", href: "/billing", icon: Receipt },
-  { key: "pharmacy", label: "Pharmacy & Stock", href: "/pharmacy", icon: Pill, soon: "M5" },
+  { key: "pharmacy", label: "Pharmacy & Stock", href: "/pharmacy", icon: Pill },
   { key: "catalog", label: "Services & Packages", href: "/catalog", icon: Sparkles },
   { key: "staff", label: "Staff", href: "/staff", icon: UserCog },
   { key: "hr", label: "HR & attendance", href: "/hr", icon: IdCard },

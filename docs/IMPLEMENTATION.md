@@ -504,13 +504,13 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 - [ ] M4 exit checks
 
 ### M5 — Inventory
-- [ ] Migration 011 + products/vendors + opening stock
-- [ ] PO → GRN → batches
-- [ ] Stock overview + alerts + digests
-- [ ] Transfers with in-transit
-- [ ] Pharmacy POS + Rx fulfilment + FEFO
-- [ ] Internal orders + recipes + session consumption wiring
-- [ ] Write-offs + stock take
+- [x] Migration 011 (as 040–041, 048) + products/vendors + opening stock — `/pharmacy` Products (SOP 7.1 categories seeded, storage instruction, minimum stock per branch, rack), Vendors, Count & write-off → Opening stock (2026-11-21)
+- [x] PO → GRN → batches — draft PO → approval by someone else → sent → receive with batch / expiry / free qty / MRP and the 4 SOP receipt checks; direct receipt without PO; partial receipts close the PO when complete; purchase price history per product (2026-11-21)
+- [x] Stock overview + alerts + digests — Stock tab (on hand excl. expired, minimum, next expiry, expiring ≤90 d, expired, value at cost), Alerts tab (below minimum / expiring ≤30 d / expired on shelf), daily 09:00 IST alert to inventory in-charge + Center Head (pg_cron `mayur-stock-alerts`), product page with batches and movements (2026-11-21)
+- [x] Transfers with in-transit — request from another branch or send directly; dispatch FEFO; in transit until received; short receipts need a note (2026-11-21)
+- [x] Pharmacy POS + Rx fulfilment + FEFO — products in the invoice builder ("Sell products"); Dispense Rx tab → `/billing/new?rx=` matches medicines to products by name / salt, saves the invoice, marks the prescription dispensed and closes any dispense task; stock taken FEFO, expired batches excluded; voiding restocks (2026-11-21)
+- [~] Internal orders + recipes + session consumption wiring — consumables used are recorded on every treatment record and taken from stock FEFO (SOP 4.4); staff stock requests handled in the Requests tab. Pending: saved consumption recipes per service, internal issue to a person/room with stock movement
+- [x] Write-offs + stock take — Count & write-off tab (stock take records system vs counted for the variance report; write-off reasons expired / damaged / lost / sample; corrections need pharmacy.approve) (2026-11-21)
 - [ ] M5 exit checks
 
 ### M-SOP — SOP compliance

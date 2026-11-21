@@ -51,6 +51,7 @@ const invoiceInput = z.object({
   notes: z.string().trim().max(500).nullable(),
   lines: z.array(line).min(1, "Add at least one line").max(200),
   payNow: z.boolean(),
+  prescriptionId: uuid.nullable().optional(),
 });
 export type InvoiceInput = z.infer<typeof invoiceInput>;
 
@@ -108,6 +109,12 @@ export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("create_invoice", { p_header: payload.p_header, p_items: payload.p_items });
   if (error || !id) return { error: friendly(error, "Couldn't save the invoice.") };
+
+  // Pharmacy: dispensing a prescription links the invoice to it (and closes any dispense task).
+  if (input.prescriptionId) {
+    await supabase.rpc("mark_prescription_dispensed", { p_rx: input.prescriptionId, p_invoice: id });
+    revalidatePath("/pharmacy");
+  }
 
   // Packages on the invoice start today; if that fails the invoice page offers "Start package".
   let packageNote = "";

@@ -7,7 +7,7 @@ import { InvoiceBuilder, type CatalogItem, type PatientPick } from "./invoice-bu
 
 export const metadata: Metadata = { title: "New invoice" };
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string }> }) {
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string; rx?: string }> }) {
   const ctx = await requirePermission("billing", "create");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -21,6 +21,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     supabase.from("staff_profiles").select("id, full_name, role_key, home_branch_id").eq("is_active", true).order("full_name"),
     supabase.from("settings").select("value").is("branch_id", null).eq("key", "billing.round_to_rupee").maybeSingle(),
   ]);
+  const { data: products } = await supabase.from("products").select("id, name, strength, unit, hsn, gst_pct, selling_price_paise, generic_name, purpose").eq("is_active", true).neq("purpose", "internal").order("name");
 
   const catalog: CatalogItem[] = [
     ...(services ?? []).map((s) => ({
@@ -39,6 +40,15 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
       gstPct: Number(p.gst_rate),
       prices: Object.fromEntries((pkgPrices ?? []).filter((x) => x.package_id === p.id).map((x) => [x.branch_id, x.price_paise])),
     })),
+    // Pharmacy products: one selling price for every branch; stock is taken FEFO when the invoice is saved.
+    ...(products ?? []).map((p) => ({
+      kind: "product" as const,
+      id: p.id,
+      name: [p.name, p.strength].filter(Boolean).join(" ") + ` (${p.unit})`,
+      sacCode: p.hsn,
+      gstPct: Number(p.gst_pct),
+      prices: Object.fromEntries(branchIds.map((b) => [b, p.selling_price_paise])),
+    })),
   ];
 
   // Prefill from an appointment ("Bill this visit") or a patient profile.
@@ -47,6 +57,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   let appointmentId: string | null = null;
   let lines: DraftLine[] = [];
   let salespersonId: string | null = null;
+  let prescriptionId: string | null = null;
 
   if (sp.appointment) {
     const { data: ap } = await supabase
@@ -64,6 +75,22 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         const c = catalog.find((x) => x.id === service_id);
         if (!c) return [];
         return [{ kind: c.kind, refId: c.id, description: c.name, sacCode: c.sacCode, qty: 1, ratePaise: c.prices[ap.branch_id] ?? 0, discount: null, gstPct: c.gstPct, mode: "incl" as const, taxable: c.gstPct > 0, performedBy: ap.staff_id }];
+      });
+    }
+  } else if (sp.rx) {
+    // Dispense a prescription: each medicine matched to a pharmacy product by name / salt.
+    const { data: rx } = await supabase.from("prescriptions").select("id, branch_id, items, dispensed_invoice_id, patients(id, code, full_name, phone)").eq("id", sp.rx).maybeSingle();
+    const p = rx?.patients as { id: string; code: string; full_name: string; phone: string | null } | null;
+    if (rx && p && !rx.dispensed_invoice_id && branchIds.includes(rx.branch_id)) {
+      prescriptionId = rx.id;
+      branchId = rx.branch_id;
+      patient = { id: p.id, code: p.code, name: p.full_name, phone: p.phone };
+      const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      lines = ((rx.items ?? []) as { drug: string; strength?: string }[]).flatMap((it): DraftLine[] => {
+        const d = norm(it.drug);
+        const prod = (products ?? []).find((x) => norm(x.name) === d || (x.generic_name && norm(x.generic_name) === d)) ?? (products ?? []).find((x) => d && (norm(x.name).includes(d) || d.includes(norm(x.name))));
+        if (!prod) return [{ kind: "product" as const, refId: null, description: `${it.drug}${it.strength ? ` ${it.strength}` : ""} (not in stock list)`, sacCode: null, qty: 1, ratePaise: 0, discount: null, gstPct: 12, mode: "incl" as const, taxable: true, performedBy: null }];
+        return [{ kind: "product" as const, refId: prod.id, description: [prod.name, prod.strength].filter(Boolean).join(" "), sacCode: prod.hsn, qty: 1, ratePaise: prod.selling_price_paise, discount: null, gstPct: Number(prod.gst_pct), mode: "incl" as const, taxable: Number(prod.gst_pct) > 0, performedBy: null }];
       });
     }
   } else if (sp.patient) {
@@ -114,6 +141,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         initialPatient={patient}
         initialLines={lines}
         appointmentId={appointmentId}
+        prescriptionId={prescriptionId}
         initialSalespersonId={salespersonId}
         roundToRupee={setting?.value !== false}
         canOverrideDiscount={can(ctx, "billing", "discount_override")}

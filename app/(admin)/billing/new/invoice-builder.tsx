@@ -83,6 +83,7 @@ export function InvoiceBuilder(props: {
   initialPatient: PatientPick | null;
   initialLines: DraftLine[];
   appointmentId: string | null;
+  prescriptionId?: string | null;
   initialSalespersonId: string | null;
   roundToRupee: boolean;
   canOverrideDiscount: boolean;
@@ -134,6 +135,7 @@ export function InvoiceBuilder(props: {
         notes: notes.trim() || null,
         lines: drafts,
         payNow,
+        prescriptionId: props.prescriptionId ?? null,
       });
       if (res?.error) setError(res.error);
     });
