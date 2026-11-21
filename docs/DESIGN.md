@@ -6,6 +6,8 @@
 
 ---
 
+> **v3 colours (2026-11-21, client request):** the app now takes its colours from the MAYUR logo, not the Madhaav website or Cliniceo. Primary royal blue `#0A4DB3` (hover `#083B8C`), sidebar deep peacock navy `#0A2A5E` with a green active marker `#3CC28A`, accent peacock teal `#12A39A`, info teal `#0E8A9C`, green `#24A95A`, lime `#8CC63F`, gold `#C9B22A`; neutrals are cool blue-greys (canvas `#F4F8FC`, sunken `#EBF2F9`, border `#D7E3EE`, text navy `#12264A`, muted `#546F8A`). Status colours are unchanged. Token names stay the same (`ember`, `cocoa`, `blush`… now hold the new values); `app/globals.css` is the source of truth where this file lists older hex values.
+
 ## 1. Design position — how the two palettes combine
 
 Peacock teal/blue and ember orange are near-complements: used carelessly they clash, divided by role they make a distinctive, premium combination (peacock-and-terracotta). The split:

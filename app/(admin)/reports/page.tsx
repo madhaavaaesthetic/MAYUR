@@ -16,7 +16,7 @@ const PRESETS = [
   { key: "365d", label: "Last 365 days", days: 365 },
 ] as const;
 const KIND_LABEL: Record<string, string> = { service: "Services", package: "Packages", consultation: "Consultations", product: "Products", other: "Other" };
-const KIND_COLOR: Record<string, string> = { service: "#1d63ac", package: "#7c3aed", consultation: "#0d9488", product: "#f26a21", other: "#9ca3af" };
+const KIND_COLOR: Record<string, string> = { service: "#0a4db3", package: "#7c3aed", consultation: "#12a39a", product: "#24a95a", other: "#9ca3af" };
 
 /** TrueAtoms-style financial summary: revenue, paid, pending, split by stream, branch and source. */
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
