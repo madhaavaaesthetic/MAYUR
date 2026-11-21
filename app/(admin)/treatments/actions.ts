@@ -31,6 +31,7 @@ const input = z
     followUpDate: date.nullable(),
     noFollowUpReason: z.string().trim().max(200),
     otp: z.string().max(10).nullable(),
+    saveRecipe: z.boolean().optional(),
   })
   .refine((v) => v.noProducts || v.products.length > 0, { message: "Add the products and consumables used, or tick \"No products used\".", path: ["products"] })
   .refine((v) => v.followUpDate || v.noFollowUpReason, { message: "Set the follow-up date, or say why no follow-up is needed.", path: ["followUpDate"] });
@@ -87,6 +88,10 @@ export async function recordTreatment(raw: TreatmentInput): Promise<{ error?: st
     },
   });
   if (error || !data) return { error: sopError(error, "Couldn't save the treatment record.") };
+  // "Save as standard": the products used become the default consumables for this service.
+  if (v.saveRecipe && v.serviceId && !v.noProducts && v.products.length) {
+    await supabase.rpc("save_consumption_recipe", { p_service: v.serviceId, p_items: v.products.map((p) => ({ product_id: p.productId, qty: p.qty })) });
+  }
   revalidatePath(`/patients/${v.patientId}`);
   if (v.appointmentId) revalidatePath(`/appointments/${v.appointmentId}`);
   if (v.taskId) revalidatePath(`/tasks/${v.taskId}`);

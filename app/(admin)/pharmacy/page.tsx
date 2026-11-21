@@ -7,7 +7,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
-import { AdjustForm, EMPTY_PRODUCT, EMPTY_VENDOR, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
+import { AdjustForm, EMPTY_PRODUCT, EMPTY_VENDOR, IssueStockForm, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
 
 export const metadata: Metadata = { title: "Pharmacy & stock" };
 
@@ -66,7 +66,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
       {current.key === "purchases" && <PurchasesTab branchId={branch.id} products={products} canCreate={create} receive={sp.receive === "1"} />}
       {current.key === "transfers" && <TransfersTab branchId={branch.id} branches={ctx.branches.map((b) => ({ id: b.id, name: b.name }))} products={products} canCreate={create} />}
       {current.key === "adjust" && <AdjustTab branchId={branch.id} products={products} canEdit={edit} canAdjust={can(ctx, "pharmacy", "approve")} />}
-      {current.key === "requests" && <RequestsTab branchId={branch.id} canHandle={edit} />}
+      {current.key === "requests" && <RequestsTab branchId={branch.id} canHandle={edit} products={products} />}
       {current.key === "products" && (
         <Card>
           <CardHeader
@@ -403,15 +403,24 @@ async function AdjustTab({ branchId, products, canEdit, canAdjust }: { branchId:
   );
 }
 
-async function RequestsTab({ branchId, canHandle }: { branchId: string; canHandle: boolean }) {
+async function RequestsTab({ branchId, canHandle, products }: { branchId: string; canHandle: boolean; products: ProductOpt[] }) {
   const supabase = await createClient();
+  const [{ data: staffRows }, { data: roomRows }, { data: issues }] = await Promise.all([
+    supabase.from("staff_profiles").select("id, full_name").eq("is_active", true).order("full_name"),
+    supabase.from("rooms").select("id, name").eq("branch_id", branchId).eq("is_active", true).order("name"),
+    supabase.from("stock_issues").select("id, number, items, note, created_at, to:staff_profiles!stock_issues_issued_to_fkey(full_name), rooms(name)").eq("branch_id", branchId).order("created_at", { ascending: false }).limit(15),
+  ]);
+  const staff = (staffRows ?? []).map((x) => ({ id: x.id, name: x.full_name }));
+  const rooms = (roomRows ?? []).map((x) => ({ id: x.id, name: x.name }));
+  const pname = new Map(products.map((p) => [p.id, p.name]));
   const { data } = await supabase
     .from("stock_requests")
-    .select("id, items, notes, status, handled_note, created_at, requester:staff_profiles!stock_requests_requested_by_fkey(full_name)")
+    .select("id, items, notes, status, handled_note, created_at, requested_by, requester:staff_profiles!stock_requests_requested_by_fkey(full_name)")
     .eq("branch_id", branchId)
     .order("created_at", { ascending: false })
     .limit(50);
   return (
+    <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
     <Card>
       <CardHeader title="Stock requests from staff" eyebrow="Raised from Operations → Issues & requests (SOP 7.2: stock requirement)" />
       <ul className="divide-y divide-border">
@@ -425,12 +434,37 @@ async function RequestsTab({ branchId, canHandle }: { branchId: string; canHandl
             <p className="mt-1">{(r.items as { name: string; qty: string; note?: string }[]).map((x) => `${x.name}${x.qty ? ` ×${x.qty}` : ""}${x.note ? ` (${x.note})` : ""}`).join(", ")}</p>
             {r.notes && <p className="text-xs text-text-muted">{r.notes}</p>}
             {r.handled_note && <p className="text-xs text-text-muted">Reply: {r.handled_note}</p>}
-            {r.status === "open" && canHandle && <StockRequestActions id={r.id} />}
+            {r.status === "open" && canHandle && <StockRequestActions id={r.id} branchId={branchId} products={products} staff={staff} rooms={rooms} requesterId={r.requested_by} />}
           </li>
         ))}
         {!data?.length && <li className="px-5 py-3 text-sm text-text-muted">No requests.</li>}
       </ul>
     </Card>
+    <div className="flex flex-col gap-5">
+      {canHandle && (
+        <Card>
+          <CardHeader title="Issue stock to a person or room" eyebrow="Recorded in the stock register (SOP: record stock issued)" />
+          <div className="p-5">
+            <IssueStockForm branchId={branchId} products={products} staff={staff} rooms={rooms} />
+          </div>
+        </Card>
+      )}
+      <Card>
+        <CardHeader title="Recent issues" />
+        <ul className="divide-y divide-border">
+          {(issues ?? []).map((i) => (
+            <li key={i.id} className="px-5 py-2 text-sm">
+              <span className="font-mono text-xs">{i.number}</span> · {(i.to as { full_name: string } | null)?.full_name ?? (i.rooms as { name: string } | null)?.name}
+              <span className="block text-xs text-text-muted">
+                {formatDateTime(i.created_at)} · {(i.items as { product_id: string; qty: number }[]).map((x) => `${pname.get(x.product_id) ?? "Product"} ×${x.qty}`).join(", ")}
+              </span>
+            </li>
+          ))}
+          {!issues?.length && <li className="px-5 py-3 text-sm text-text-muted">Nothing issued yet.</li>}
+        </ul>
+      </Card>
+    </div>
+    </div>
   );
 }
 

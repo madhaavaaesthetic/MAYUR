@@ -1797,6 +1797,52 @@ export type Database = {
           },
         ]
       }
+      consumption_recipes: {
+        Row: {
+          business_id: string
+          items: Json
+          service_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          business_id: string
+          items: Json
+          service_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_id?: string
+          items?: Json
+          service_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_recipes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_recipes_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: true
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consumption_recipes_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_notes: {
         Row: {
           amount_paise: number
@@ -6278,6 +6324,98 @@ export type Database = {
           },
         ]
       }
+      stock_issues: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          id: string
+          issued_by: string
+          issued_to: string | null
+          items: Json
+          note: string | null
+          number: string
+          request_id: string | null
+          room_id: string | null
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          id?: string
+          issued_by: string
+          issued_to?: string | null
+          items: Json
+          note?: string | null
+          number: string
+          request_id?: string | null
+          room_id?: string | null
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          issued_by?: string
+          issued_to?: string | null
+          items?: Json
+          note?: string | null
+          number?: string
+          request_id?: string | null
+          room_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_issues_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "stock_issues_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_issues_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_issues_issued_by_fkey"
+            columns: ["issued_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_issues_issued_to_fkey"
+            columns: ["issued_to"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_issues_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "stock_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_issues_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_ledger: {
         Row: {
           batch_id: string
@@ -7645,6 +7783,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      issue_stock: {
+        Args: {
+          p_branch: string
+          p_issued_to: string
+          p_items: Json
+          p_note: string
+          p_request: string
+          p_room: string
+        }
+        Returns: string
+      }
       link_session_appointment: {
         Args: { p_appointment: string; p_session: string }
         Returns: undefined
@@ -7800,6 +7949,10 @@ export type Database = {
       }
       reverse_payment: {
         Args: { p_payment: string; p_reason: string }
+        Returns: undefined
+      }
+      save_consumption_recipe: {
+        Args: { p_items: Json; p_service: string }
         Returns: undefined
       }
       save_purchase_order: {

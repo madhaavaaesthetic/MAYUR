@@ -86,8 +86,17 @@ export default async function AppointmentsPage({
       ref: r.ref,
       web: r.source === "website",
       alert: p?.alert_note ?? null,
+      waiting: null,
     };
   });
+  // Waiting time for patients who have arrived but not gone in yet (SOP 6.1: inform patients about delays).
+  const waitingIds = all.filter((a) => a.status === "checked_in").map((a) => a.id);
+  if (waitingIds.length) {
+    const { data: arrivals } = await supabase.from("appointment_status_history").select("appointment_id, at").in("appointment_id", waitingIds).eq("to_status", "checked_in");
+    const since = new Map<string, number>();
+    for (const h of arrivals ?? []) since.set(h.appointment_id, Math.max(since.get(h.appointment_id) ?? 0, new Date(h.at).getTime()));
+    for (const a of all) if (since.has(a.id)) a.waiting = Math.max(0, Math.round((Date.now() - since.get(a.id)!) / 60000));
+  }
   const counts = new Map<string, number>();
   for (const a of all) counts.set(a.status, (counts.get(a.status) ?? 0) + 1);
   const matches = (a: Appt) => !search || [a.who, a.code, a.ref, a.services, a.staffName].some((x) => x?.toLowerCase().includes(search));

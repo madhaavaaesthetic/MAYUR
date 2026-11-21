@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { recordTreatment } from "@/app/(admin)/treatments/actions";
 import { sendSessionSignoffOtp } from "@/app/(admin)/packages/actions";
 
-export type TxService = { id: string; name: string; equipmentKind: string | null; aftercare: string | null; protocol: string | null };
+export type TxService = { id: string; name: string; equipmentKind: string | null; aftercare: string | null; protocol: string | null; recipe: { productId: string; qty: number }[] };
 export type TxEquipment = { id: string; name: string; kind: string | null; status: string };
 export type TxProduct = { id: string; name: string; unit: string; onHand: number };
 export type TxBodyPart = { id: string; name: string; parentId: string | null };
@@ -44,7 +44,9 @@ export function TreatmentRecordForm({
   const [procedureName, setProcedureName] = useState(services[0]?.name ?? "");
   const [equipmentId, setEquipmentId] = useState("");
   const [params, setParams] = useState(initialParams.length ? initialParams : [{ label: "", value: "" }]);
-  const [lines, setLines] = useState<{ productId: string; qty: string }[]>([]);
+  const fromRecipe = (s: TxService | undefined) => (s?.recipe ?? []).map((r) => ({ productId: r.productId, qty: String(r.qty) }));
+  const [lines, setLines] = useState<{ productId: string; qty: string }[]>(fromRecipe(services[0]));
+  const [saveRecipe, setSaveRecipe] = useState(false);
   const [noProducts, setNoProducts] = useState(false);
   const [parts, setParts] = useState<Set<string>>(new Set());
   const [safety, setSafety] = useState<Record<string, boolean>>({});
@@ -68,6 +70,7 @@ export function TreatmentRecordForm({
     if (s) {
       setProcedureName(s.name);
       if (!aftercare.trim() || services.some((x) => x.aftercare === aftercare)) setAftercare(s.aftercare ?? "");
+      if (s.recipe.length) setLines(fromRecipe(s));
     }
   };
 
@@ -90,6 +93,7 @@ export function TreatmentRecordForm({
         followUpDate: followUp || null,
         noFollowUpReason: followUp ? "" : noFollowUp,
         otp: otp.trim() || null,
+        saveRecipe,
       });
       if (res.error) {
         setError(res.error);
@@ -235,6 +239,11 @@ export function TreatmentRecordForm({
           <label className="mt-1 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={noProducts} onChange={(e) => setNoProducts(e.target.checked)} /> No products or consumables used
           </label>
+          {serviceId && !noProducts && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={saveRecipe} onChange={(e) => setSaveRecipe(e.target.checked)} /> Save these as the standard consumables for {svc?.name ?? "this service"}
+            </label>
+          )}
         </div>
       </Card>
 

@@ -258,3 +258,21 @@ export async function handleStockRequest(requestId: string, status: "ordered" | 
   const { error } = await supabase.rpc("handle_stock_request", { p_request: uuid.parse(requestId), p_status: status, p_note: note.slice(0, 300), p_po: null as unknown as string });
   return error ? { error: sopError(error, "Couldn't update the request.") } : done();
 }
+
+/** Issues consumables to a person or room (FEFO) — "record stock issued" (SOP 7.3). */
+export async function issueStock(input: { branchId: string; lines: { productId: string; qty: number }[]; issuedTo: string; roomId: string; note: string; requestId: string | null }): Promise<Result> {
+  await requireStaff();
+  const lines = input.lines.filter((l) => l.productId && l.qty > 0);
+  if (!lines.length) return { error: "Add at least one product." };
+  if (!input.issuedTo && !input.roomId) return { error: "Choose who or which room receives it." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("issue_stock", {
+    p_branch: uuid.parse(input.branchId),
+    p_items: lines.map((l) => ({ product_id: uuid.parse(l.productId), qty: l.qty })),
+    p_issued_to: (input.issuedTo || null) as string,
+    p_room: (input.roomId || null) as string,
+    p_note: input.note.slice(0, 300),
+    p_request: (input.requestId || null) as string,
+  });
+  return error || !data ? { error: sopError(error, "Couldn't issue the stock.") } : done(data);
+}

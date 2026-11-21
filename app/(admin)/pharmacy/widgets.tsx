@@ -12,6 +12,7 @@ import {
   cancelTransfer,
   dispatchTransfer,
   handleStockRequest,
+  issueStock,
   receiveStock,
   receiveTransfer,
   requestTransfer,
@@ -709,15 +710,85 @@ export function AdjustForm({ branchId, products, batches, canAdjust }: { branchI
   );
 }
 
-export function StockRequestActions({ id }: { id: string }) {
+export function IssueStockForm({ branchId, products, staff, rooms, requestId = null, defaultTo = "", onDone }: { branchId: string; products: ProductOpt[]; staff: Opt[]; rooms: Opt[]; requestId?: string | null; defaultTo?: string; onDone?: () => void }) {
+  const [rows, setRows] = useState([{ productId: "", qty: "" }]);
+  const [to, setTo] = useState(defaultTo);
+  const [room, setRoom] = useState("");
   const [note, setNote] = useState("");
+  const { error, ok, pending, run } = useRun();
+  return (
+    <div className="flex flex-col gap-2">
+      {error && <FormMessage>{error}</FormMessage>}
+      {ok && <FormMessage tone="success">{ok}</FormMessage>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Select aria-label="Issued to" className="h-9" value={to} onChange={(e) => setTo(e.target.value)}>
+          <option value="">Person…</option>
+          {staff.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </Select>
+        <Select aria-label="Room" className="h-9" value={room} onChange={(e) => setRoom(e.target.value)}>
+          <option value="">Room (optional)…</option>
+          {rooms.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-[2fr_1fr_auto] gap-2">
+          <ProductSelect products={products} value={r.productId} onChange={(id) => setRows((x) => x.map((y, j) => (j === i ? { ...y, productId: id } : y)))} />
+          <Input className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
+          <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : x))} className="px-2 text-text-muted hover:text-destructive" aria-label="Remove line">
+            <Trash2 className="size-4" aria-hidden />
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+        <Plus className="size-4" aria-hidden /> Add product
+      </button>
+      <Input placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+      <Button
+        type="button"
+        size="sm"
+        className="self-end"
+        disabled={pending}
+        onClick={() =>
+          run(
+            () => issueStock({ branchId, lines: rows.map((r) => ({ productId: r.productId, qty: Number(r.qty) })), issuedTo: to, roomId: room, note, requestId }),
+            "Issued — stock reduced, earliest expiry first.",
+            () => (setRows([{ productId: "", qty: "" }]), setNote(""), onDone?.()),
+          )
+        }
+      >
+        Issue from stock
+      </Button>
+    </div>
+  );
+}
+
+export function StockRequestActions({ id, branchId, products, staff, rooms, requesterId }: { id: string; branchId: string; products: ProductOpt[]; staff: Opt[]; rooms: Opt[]; requesterId: string }) {
+  const [note, setNote] = useState("");
+  const [issuing, setIssuing] = useState(false);
   const { error, pending, run } = useRun();
+  if (issuing)
+    return (
+      <div className="mt-2 rounded-[var(--radius-control)] border border-border bg-shell p-3">
+        <IssueStockForm branchId={branchId} products={products} staff={staff} rooms={rooms} requestId={id} defaultTo={requesterId} onDone={() => setIssuing(false)} />
+        <button type="button" onClick={() => setIssuing(false)} className="mt-1 text-xs font-semibold text-text-muted hover:underline">
+          Cancel
+        </button>
+      </div>
+    );
   return (
     <span className="mt-1 flex flex-wrap items-center gap-2">
-      <Input className="h-8 w-56" placeholder="Note / reason" value={note} onChange={(e) => setNote(e.target.value)} />
-      <button type="button" disabled={pending} className={buttonClass("secondary", "sm")} onClick={() => run(() => handleStockRequest(id, "issued", note))}>
-        Issued from stock
+      <button type="button" className={buttonClass("secondary", "sm")} onClick={() => setIssuing(true)}>
+        Issue from stock
       </button>
+      <Input className="h-8 w-56" placeholder="Note / reason" value={note} onChange={(e) => setNote(e.target.value)} />
       <button type="button" disabled={pending} className={buttonClass("secondary", "sm")} onClick={() => run(() => handleStockRequest(id, "ordered", note))}>
         Ordered
       </button>

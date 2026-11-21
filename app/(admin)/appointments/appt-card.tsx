@@ -23,6 +23,8 @@ export type Appt = {
   ref: string;
   web: boolean;
   alert: string | null;
+  /** Minutes since check-in while still waiting to be seen. */
+  waiting: number | null;
 };
 
 /** Statuses that can still be moved on the calendar (once the patient has arrived, the slot is history). */
@@ -74,6 +76,11 @@ export function ApptCard({
         {a.who}
       </span>
       <span className="block truncate">{a.services || APPOINTMENT_TYPES[a.type].label}</span>
+      {a.waiting != null && (
+        <span className={cn("block truncate text-[11px] font-semibold", a.waiting >= 20 ? "text-destructive" : "text-status-checked-in")} title="Waiting since check-in. Tell the patient about any delay (SOP 6.1).">
+          Waiting {a.waiting} min{a.waiting >= 20 ? " — update the patient" : ""}
+        </span>
+      )}
       {!compact && (
         <span className="block truncate text-[11px] text-text-muted">
           {minutesLabel(a.start)} · <span style={{ color: st.color }}>{st.label}</span>

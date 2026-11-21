@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Record treatment" };
 
 type ServiceRow = { id: string; name: string; equipment_kind: string | null; aftercare: string | null; protocol: string | null };
-const toSvc = (s: ServiceRow | null): TxService[] => (s ? [{ id: s.id, name: s.name, equipmentKind: s.equipment_kind, aftercare: s.aftercare, protocol: s.protocol }] : []);
+const toSvc = (s: ServiceRow | null): TxService[] => (s ? [{ id: s.id, name: s.name, equipmentKind: s.equipment_kind, aftercare: s.aftercare, protocol: s.protocol, recipe: [] }] : []);
 const SVC = "services(id, name, equipment_kind, aftercare, protocol)";
 
 /** SOP 4.4 treatment record for an appointment, a package session or a procedure care task. */
@@ -74,6 +74,14 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
   if (!services.length && appointmentId) {
     const { data: a } = await supabase.from("appointments").select(`appointment_services(${SVC})`).eq("id", appointmentId).maybeSingle();
     services = ((a?.appointment_services ?? []) as { services: ServiceRow | null }[]).flatMap((x) => toSvc(x.services));
+  }
+
+  if (services.length) {
+    const { data: recipes } = await supabase.from("consumption_recipes").select("service_id, items").in("service_id", services.map((s) => s.id));
+    for (const s of services) {
+      const r = (recipes ?? []).find((x) => x.service_id === s.id);
+      s.recipe = ((r?.items ?? []) as { product_id: string; qty: number }[]).map((i) => ({ productId: i.product_id, qty: Number(i.qty) }));
+    }
   }
 
   const [{ data: patient }, { data: equipment }, { data: products }, { data: levels }, { data: parts }, { data: signoff }, { data: docs }, { data: accepted }] = await Promise.all([
