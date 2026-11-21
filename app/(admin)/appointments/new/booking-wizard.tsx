@@ -10,7 +10,7 @@ import { bookAppointment, quickRegisterPatient, searchPatients } from "../action
 import { formatSlotTime, SlotPicker, type SlotValue } from "../slot-picker";
 
 type PatientPick = { id: string; code: string; name: string; phone: string | null };
-type Service = { id: string; code: string; name: string; category: string; duration: number; requiresRole: string | null };
+type Service = { id: string; code: string; name: string; category: string; duration: number; requiresRole: string | null; preparation: string | null };
 type Provider = { id: string; name: string; roleKey: string; specialization: string | null };
 type Room = { id: string; name: string; spaceType: string };
 
@@ -219,6 +219,18 @@ export function BookingWizard({
 
         {step === 3 && (
           <Card className="p-5">
+            {chosen.some((s) => s.preparation) && (
+              <div className="mb-4 rounded-[var(--radius-control)] border border-gold bg-surface px-4 py-3 text-sm">
+                <p className="font-semibold text-text">Tell the patient how to prepare (SOP 3.3)</p>
+                {chosen
+                  .filter((s) => s.preparation)
+                  .map((s) => (
+                    <p key={s.id} className="mt-1 whitespace-pre-wrap text-text-muted">
+                      <span className="font-semibold text-text">{s.name}:</span> {s.preparation}
+                    </p>
+                  ))}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <fieldset>
                 <legend className="mb-1.5 text-[13px] font-semibold text-text">Status</legend>

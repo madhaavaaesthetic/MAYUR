@@ -35,7 +35,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
 
   const supabase = await createClient();
   const [{ data: services }, { data: rooms }, { data: branchRow }, providers, settings, { data: patient }] = await Promise.all([
-    supabase.from("services").select("id, code, name, duration_minutes, requires_staff_role, service_categories(name, sort)").eq("is_active", true).order("name"),
+    supabase.from("services").select("id, code, name, duration_minutes, requires_staff_role, preparation, service_categories(name, sort)").eq("is_active", true).order("name"),
     supabase.from("rooms").select("id, name, space_type").eq("branch_id", branch.id).eq("is_active", true).order("name"),
     supabase.from("branches").select("timezone").eq("id", branch.id).single(),
     branchProviders(branch.id),
@@ -61,7 +61,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
   const serviceList = (services ?? [])
     .map((s) => {
       const cat = s.service_categories as { name: string; sort: number } | null;
-      return { id: s.id, code: s.code, name: s.name, category: cat?.name ?? "Other", sort: cat?.sort ?? 99, duration: s.duration_minutes, requiresRole: s.requires_staff_role };
+      return { id: s.id, code: s.code, name: s.name, category: cat?.name ?? "Other", sort: cat?.sort ?? 99, duration: s.duration_minutes, requiresRole: s.requires_staff_role, preparation: s.preparation };
     })
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 

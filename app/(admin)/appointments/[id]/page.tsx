@@ -17,6 +17,7 @@ import { approveAppointment } from "../actions";
 import { AssignTask } from "@/components/tasks/assign-task";
 import { AlertNote } from "@/components/clinical/alert-note";
 import { AppointmentActions } from "./appointment-actions";
+import { JourneyStepper, type JourneyStep } from "@/components/appointments/journey-stepper";
 
 export const metadata: Metadata = { title: "Appointment" };
 
@@ -29,14 +30,14 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const { data: a } = await supabase
     .from("appointments")
     .select(
-      "*, patients(id, full_name, code, phone, alert_note), staff:staff_profiles!appointments_staff_id_fkey(full_name), booker:staff_profiles!appointments_booked_by_fkey(full_name), rooms(name), branches(id, name, code, timezone), appointment_services(duration_minutes, services(name))",
+      "*, patients(id, full_name, code, phone, alert_note, medical_history_declared_at), staff:staff_profiles!appointments_staff_id_fkey(full_name), booker:staff_profiles!appointments_booked_by_fkey(full_name), rooms(name), branches(id, name, code, timezone), appointment_services(duration_minutes, service_id, services(name))",
     )
     .eq("id", id)
     .maybeSingle();
   if (!a) notFound();
 
   const branch = a.branches as { id: string; name: string; code: string; timezone: string };
-  const patient = a.patients as { id: string; full_name: string; code: string; phone: string | null; alert_note: string | null } | null;
+  const patient = a.patients as { id: string; full_name: string; code: string; phone: string | null; alert_note: string | null; medical_history_declared_at: string | null } | null;
   const tz = branch.timezone;
   const s = zonedParts(a.starts_at, tz);
   const e = zonedParts(a.ends_at, tz);
@@ -69,8 +70,47 @@ export default async function AppointmentPage({ params, searchParams }: { params
     can(ctx, "tasks", "create")
       ? supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name")
       : Promise.resolve({ data: [] as { id: string; full_name: string; role_key: string }[] }),
-    supabase.from("treatment_records").select("id, procedure_name, performer_name, performer_role, performed_at, follow_up_date").eq("appointment_id", a.id).order("performed_at"),
+    supabase.from("treatment_records").select("id, procedure_name, performer_name, performer_role, performed_at, follow_up_date, no_follow_up_reason").eq("appointment_id", a.id).order("performed_at"),
   ]);
+
+  // SOP 3.1 patient journey for this visit.
+  const serviceIds = ((a.appointment_services ?? []) as { service_id: string }[]).map((x) => x.service_id);
+  const [{ data: consults }, { data: plans }, { data: cDocs }, { data: cAcc }] = patient
+    ? await Promise.all([
+        supabase.from("consultations").select("id, appointment_id, follow_up_date").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(5),
+        supabase.from("treatment_plans").select("id, status").eq("patient_id", patient.id).neq("status", "declined").limit(5),
+        supabase.from("consent_documents").select("id, kind, service_id").eq("status", "published").in("kind", ["treatment", "procedure"]),
+        supabase.from("consent_acceptances").select("consent_document_id").eq("patient_id", patient.id),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const signedDocs = new Set((cAcc ?? []).map((x) => x.consent_document_id));
+  const consentMissing = (cDocs ?? []).filter((d) => !signedDocs.has(d.id) && (d.kind === "treatment" || (d.service_id && serviceIds.includes(d.service_id)))).length;
+  const isProcedure = a.type === "procedure";
+  const thisConsult = (consults ?? []).find((c) => c.appointment_id === a.id);
+  const tx = txRecords ?? [];
+  const journey: JourneyStep[] = patient
+    ? [
+        { key: "booking", label: "Booking", owner: "Reception", done: true },
+        { key: "registration", label: "Registration", owner: "Reception", done: !!patient.medical_history_declared_at, note: patient.medical_history_declared_at ? undefined : "Medical history missing", href: `/patients/${patient.id}/edit` },
+        { key: "consultation", label: "Consultation", owner: "Doctor", done: isProcedure ? (consults ?? []).length > 0 : !!thisConsult, href: `/appointments/${a.id}/consult` },
+        { key: "plan", label: "Recommendation", owner: "Doctor", done: (plans ?? []).length > 0 || !!thisConsult || isProcedure },
+        ...(isProcedure
+          ? [
+              { key: "counselling", label: "Counselling & cost", owner: "Counsellor", done: (plans ?? []).some((p) => p.status === "accepted" || p.status === "completed") || (visitInvoices ?? []).length > 0 || !!pkgSession },
+              { key: "consent", label: "Informed consent", owner: "Clinical", done: consentMissing === 0, note: consentMissing ? `${consentMissing} form(s) to sign` : undefined, href: `/patients/${patient.id}?tab=consents` },
+              { key: "billing", label: "Billing & payment", owner: "Reception / Accounts", done: (visitInvoices ?? []).length > 0 || !!pkgSession, href: `/billing/new?appointment=${a.id}` },
+              { key: "treatment", label: "Treatment", owner: "Clinical", done: tx.length > 0, href: `/treatments/new?appointment=${a.id}` },
+              { key: "aftercare", label: "Aftercare", owner: "Clinical", done: tx.length > 0 },
+            ]
+          : []),
+        {
+          key: "followup",
+          label: "Follow-up",
+          owner: "Reception / Clinical",
+          done: tx.some((r) => r.follow_up_date || r.no_follow_up_reason) || !!thisConsult?.follow_up_date || (!isProcedure && !!thisConsult),
+        },
+      ]
+    : [];
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -107,6 +147,13 @@ export default async function AppointmentPage({ params, searchParams }: { params
             </form>
           )}
         </div>
+      )}
+
+      {journey.length > 0 && status !== "cancelled" && (
+        <Card className="mb-6 p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Patient journey (SOP 3.1)</p>
+          <JourneyStepper steps={journey} />
+        </Card>
       )}
 
       <Card className="mb-6 p-5 md:p-6">
