@@ -1,5 +1,5 @@
 /**
- * Single source for appointment/payment status labels and colors (DESIGN.md §4).
+ * Single source for appointment/payment status labels and colors (docs/DESIGN.md §4).
  * Calendar cards, legend chips and badges all read from here.
  */
 

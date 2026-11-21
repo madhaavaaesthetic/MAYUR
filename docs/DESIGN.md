@@ -2,7 +2,7 @@
 
 **Version:** 2.0 — blended palette (MAYUR peacock logo × Madhaav website)
 **Authority:** This file is the single source of truth for MAYUR's visual design. Where PRD §7 or IMPLEMENTATION §6 disagree with this file, this file wins.
-**Derived from:** the MAYUR peacock logo (`d:\Freelance\mayur\logo.png` — peacock blue, teal→green gradient, gold crown), the Madhaav Aesthetic website we built (`d:\Freelance\madhav\madhaav-web\src\app\globals.css` + component audit — warm cream/ember/cocoa system, DM Sans + Playfair, pill buttons, arch motif, glass), and **Cliniceo** screenshots (+ TrueAtoms patterns per PRD §7.2) for application UX.
+**Derived from:** the MAYUR peacock logo (`public/logo.png` — peacock blue, teal→green gradient, gold crown), the Madhaav Aesthetic website we built (`d:\Freelance\madhav\madhaav-web\src\app\globals.css` + component audit — warm cream/ember/cocoa system, DM Sans + Playfair, pill buttons, arch motif, glass), and **Cliniceo** screenshots (+ TrueAtoms patterns per PRD §7.2) for application UX.
 
 ---
 
@@ -213,7 +213,7 @@ Payment chips: Pending `#DC2626` tint · Partial `#D97706` tint · Paid `#16A34A
 
 ## 11. Asset inventory
 
-- `d:\Freelance\mayur\logo.png` — full-color MAYUR mark: sidebar chip (on white), favicon/PWA icon (on shell rounded square), portal header. The blended palette means the logo now sits *inside* the system — no recolor needed.
+- `public/logo.png` — full-color MAYUR mark: sidebar chip (on white), favicon/PWA icon (on shell rounded square), portal header. The blended palette means the logo now sits *inside* the system — no recolor needed.
 - `d:\Freelance\madhav\hor logo dark.png` / `hor logo white.png` — Madhaav horizontal logos (PDF letterhead footer, portal "by Madhaav Aesthetic").
 - Photo-export watermark: white MAYUR mark @18% opacity, bottom-right.
 - Feather line-art motif (derive from logo) for auth/empty states.

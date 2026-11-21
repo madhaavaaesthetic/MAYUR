@@ -1,5 +1,5 @@
 /**
- * GST engine — the ONLY place invoice tax math happens (IMPLEMENTATION.md §5.2). Pure and unit-tested
+ * GST engine — the ONLY place invoice tax math happens (docs/IMPLEMENTATION.md §5.2). Pure and unit-tested
  * (tests/gst.test.mts). All amounts are integer paise; rates are percentages (18, 12, 5, 0.25 …).
  *
  * Rules (to be confirmed against the CA test pack):

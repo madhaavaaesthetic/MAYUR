@@ -83,7 +83,7 @@ src/
 supabase/
   migrations/  seed.sql  config.toml
   functions/                  # edge functions if needed
-docs/  (PRD.md + IMPLEMENTATION.md move here or stay at root — keep at root)
+docs/  (PRD.md, IMPLEMENTATION.md, DESIGN.md, sop/ — moved here 2026-11-21)
 ```
 
 ### 2.4 Environment variables (define in `.env.local`, Wrangler secrets, GitHub secrets)

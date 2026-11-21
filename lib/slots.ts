@@ -1,7 +1,7 @@
 /**
  * Slot engine: pure functions, all times are minutes after branch-local midnight.
  *
- * Rules (IMPLEMENTATION.md §16):
+ * Rules (docs/IMPLEMENTATION.md §16):
  *  - A slot must start inside an open session (never during a break) and end by closing time.
  *  - Short appointments must fit inside one session; procedures longer than LONG_PROCEDURE_MINUTES
  *    may run through a break (surgical teams don't stop for the front-desk lunch break).
