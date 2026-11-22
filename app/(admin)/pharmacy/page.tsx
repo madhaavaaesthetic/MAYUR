@@ -73,7 +73,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
       {current.key === "products" && (
         <Card>
           <CardHeader
-            title={`${productRows?.length ?? 0} products`}
+            title={`${productRows?.length ?? 0} ${productRows?.length === 1 ? "product" : "products"}`}
             actions={edit && <ProductForm initial={EMPTY_PRODUCT} categories={await categories()} label="Add product" />}
           />
           <ul className="divide-y divide-border">
@@ -116,7 +116,7 @@ async function StockTab({ branchId, q }: { branchId: string; q: string }) {
   return (
     <Card>
       <CardHeader
-        title={`${rows.length} products in stock`}
+        title={`${rows.length} ${rows.length === 1 ? "product" : "products"} in stock`}
         eyebrow={`Stock value at cost ${formatINR(Math.round(total))}`}
         actions={
           <form action="/pharmacy" className="flex gap-2">
@@ -478,7 +478,7 @@ async function VendorsTab({ canEdit }: { canEdit: boolean }) {
   const { data } = await supabase.from("vendors").select("id, name, gstin, contact_person, phone, email, address, notes, is_active").order("name");
   return (
     <Card>
-      <CardHeader title={`${data?.length ?? 0} vendors`} actions={canEdit && <VendorForm initial={EMPTY_VENDOR} />} />
+      <CardHeader title={`${data?.length ?? 0} ${data?.length === 1 ? "vendor" : "vendors"}`} actions={canEdit && <VendorForm initial={EMPTY_VENDOR} />} />
       <ul className="divide-y divide-border">
         {(data ?? []).map((v) => (
           <li key={v.id} className="flex flex-wrap items-start gap-3 px-5 py-3 text-sm">

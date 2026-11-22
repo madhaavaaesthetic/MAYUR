@@ -25,10 +25,13 @@ export function PaymentLinkButton({
   amountPaise: number;
   connected: boolean;
 }) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [link, setLink] = useState<{ url: string; amountPaise: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
+  // A link is for a fixed amount: once the balance changes, it no longer matches. Offer a fresh one.
+  const stale = link && link.amountPaise !== amountPaise ? link : null;
+  const url = link && !stale ? link.url : null;
 
   if (!connected) {
     return <p className="text-xs text-text-muted">Online payment links appear here once Razorpay is connected.</p>;
@@ -37,6 +40,11 @@ export function PaymentLinkButton({
   return (
     <div className="flex flex-col gap-2">
       {error && <FormMessage>{error}</FormMessage>}
+      {stale && (
+        <p className="text-xs text-status-no-show">
+          The earlier link was for {formatINR(stale.amountPaise)}; the balance has changed. Send the patient a new link (anything paid on the old one goes to their wallet).
+        </p>
+      )}
       {url ? (
         <>
           <p className="break-all rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 font-mono text-xs">{url}</p>
@@ -59,7 +67,7 @@ export function PaymentLinkButton({
               setError(null);
               const res = await createPaymentLinkAction({ branchId, patientId, invoiceId, amountPaise });
               if (res.error) setError(res.error);
-              else setUrl(res.url ?? null);
+              else setLink(res.url ? { url: res.url, amountPaise } : null);
             })
           }
         >

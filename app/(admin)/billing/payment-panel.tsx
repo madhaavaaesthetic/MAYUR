@@ -31,6 +31,12 @@ export function PaymentPanel({
   autoFocus?: boolean;
 }) {
   const [splits, setSplits] = useState<Split[]>([{ key: ++n, method: "cash", amount: balancePaise ? paiseToRupeesInput(balancePaise) : "", txnRef: "" }]);
+  // After a part payment the page refreshes with the new balance: offer that as the next amount.
+  const [seenBalance, setSeenBalance] = useState(balancePaise);
+  if (seenBalance !== balancePaise) {
+    setSeenBalance(balancePaise);
+    setSplits([{ key: ++n, method: "cash", amount: balancePaise && balancePaise > 0 ? paiseToRupeesInput(balancePaise) : "", txnRef: "" }]);
+  }
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);

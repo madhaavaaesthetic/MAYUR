@@ -1,5 +1,6 @@
 "use client";
 
+import { ReasonAction } from "@/components/ui/reason-action";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { CalendarPlus, Check, MoveRight, PencilLine } from "lucide-react";
@@ -230,32 +231,14 @@ export function SessionActions({
 }
 
 export function PackageStatusActions({ instanceId, status, canEdit, canDiscontinue }: { instanceId: string; status: string; canEdit: boolean; canDiscontinue: boolean }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const act = (to: "paused" | "active" | "discontinued", label: string) => () => {
-    const reason = window.prompt(`${label}: reason?`);
-    if (!reason?.trim()) return;
-    start(async () => setError((await setPackageStatus(instanceId, to, reason)).error ?? null));
-  };
+  const act = (to: "paused" | "active" | "discontinued") => async (reason: string) => setPackageStatus(instanceId, to, reason);
   if (status === "completed" || status === "discontinued") return null;
+  const link = (tone: string) => `text-xs font-semibold hover:underline ${tone}`;
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs">
-      {canEdit && status === "active" && (
-        <button type="button" disabled={pending} onClick={act("paused", "Pause package")} className="font-semibold text-text-muted hover:underline">
-          Pause
-        </button>
-      )}
-      {canEdit && status === "paused" && (
-        <button type="button" disabled={pending} onClick={act("active", "Resume package")} className="font-semibold text-peacock hover:underline">
-          Resume
-        </button>
-      )}
-      {canDiscontinue && (
-        <button type="button" disabled={pending} onClick={act("discontinued", "Discontinue package")} className="font-semibold text-destructive hover:underline">
-          Discontinue
-        </button>
-      )}
-      {error && <span role="alert" className="text-destructive">{error}</span>}
+      {canEdit && status === "active" && <ReasonAction label="Pause" question="Why pause this package?" confirmLabel="Pause package" run={act("paused")} className={link("text-text-muted")} align="start" />}
+      {canEdit && status === "paused" && <ReasonAction label="Resume" question="Note for resuming" confirmLabel="Resume package" run={act("active")} className={link("text-peacock")} align="start" />}
+      {canDiscontinue && <ReasonAction label="Discontinue" question="Why discontinue this package?" confirmLabel="Discontinue package" run={act("discontinued")} className={link("text-destructive")} align="start" />}
     </span>
   );
 }

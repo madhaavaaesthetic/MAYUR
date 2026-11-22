@@ -1,5 +1,6 @@
 "use client";
 
+import { ReasonAction } from "@/components/ui/reason-action";
 import { useMemo, useState, useTransition } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -186,17 +187,9 @@ export function TaskWork({
           >
             Reassign
           </button>
-          <button
-            type="button"
-            disabled={pending}
-            className="ml-auto text-sm font-semibold text-destructive hover:underline"
-            onClick={() => {
-              const reason = window.prompt("Why cancel this task?");
-              if (reason?.trim()) start(async () => setError((await cancelTask(taskId, reason)).error ?? null));
-            }}
-          >
-            Cancel task
-          </button>
+          <span className="ml-auto">
+            <ReasonAction label="Cancel task" question="Why cancel this task?" confirmLabel="Cancel task" run={(r) => cancelTask(taskId, r)} className="text-sm font-semibold text-destructive hover:underline" />
+          </span>
           {!canWork && error && <span className="w-full text-destructive">{error}</span>}
         </Card>
       )}
