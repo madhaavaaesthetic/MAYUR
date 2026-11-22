@@ -18,6 +18,7 @@ import {
   payOrder,
   placeOrder,
   rateVisit,
+  requestMyData,
   rescheduleVisit,
   sendRequest,
   setCartQty,
@@ -482,5 +483,30 @@ export function BottomNav({ shop }: { shop: boolean }) {
         })}
       </ul>
     </nav>
+  );
+}
+
+export function DataRequestForm() {
+  const [kind, setKind] = useState<"correction" | "erasure">("correction");
+  const [notes, setNotes] = useState("");
+  const { error, ok, pending, run } = useRun();
+  return (
+    <div className="flex flex-col gap-2">
+      {error && <FormMessage>{error}</FormMessage>}
+      {ok && <FormMessage tone="success">{ok}</FormMessage>}
+      <Select aria-label="Request" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+        <option value="correction">Correct my data</option>
+        <option value="erasure">Delete my data</option>
+      </Select>
+      {kind === "erasure" && (
+        <p className="text-xs text-text-muted">
+          We remove your name and contact details and close your portal account. Bills and medical records are kept as the law requires, but no longer show who you are.
+        </p>
+      )}
+      <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} placeholder={kind === "correction" ? "What is wrong and what it should be" : "Reason (optional details)"} />
+      <Button type="button" size="sm" variant="secondary" className="self-end" disabled={pending || notes.trim().length < 5} onClick={() => run(() => requestMyData(kind, notes), () => setNotes(""))}>
+        Send request
+      </Button>
+    </div>
   );
 }

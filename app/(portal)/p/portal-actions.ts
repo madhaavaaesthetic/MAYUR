@@ -308,3 +308,16 @@ export async function cancelOrder(orderId: string): Promise<Result> {
   revalidatePath("/p/shop", "layout");
   return { ok: "Order cancelled." };
 }
+
+/** DPDP: a correction or deletion request; super admins are alerted and answer through the portal notifications. */
+export async function requestMyData(kind: "correction" | "erasure", notes: string): Promise<Result> {
+  const me = await currentPatient();
+  if (!me) return SIGNED_OUT;
+  if (notes.trim().length < 5) return { error: "Tell us briefly what you want corrected or deleted." };
+  const { count } = await me.supabase.from("data_requests").select("id", { count: "exact", head: true }).eq("patient_id", me.patientId).eq("status", "pending");
+  if ((count ?? 0) >= 2) return { error: "You already have requests waiting. The clinic will contact you." };
+  const { error } = await me.supabase.from("data_requests").insert({ patient_id: me.patientId, kind, status: "pending", notes: notes.trim().slice(0, 1000) });
+  if (error) return { error: "Couldn't send your request." };
+  revalidatePath("/p/me");
+  return { ok: "Request sent. The clinic will respond within 30 days." };
+}

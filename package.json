@@ -46,6 +46,10 @@
     "onlyBuiltDependencies": [
       "workerd",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "vite@>=8.3.0 <8.3.3": ">=8.3.3",
+      "fflate@<0.7.5": ">=0.7.5"
+    }
   }
 }

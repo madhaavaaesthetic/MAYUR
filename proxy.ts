@@ -8,7 +8,25 @@ const PWA_FILES = ["/p/manifest.webmanifest", "/p/sw.js", "/p/offline", "/p/icon
 
 const isPortalPath = (p: string) => p === "/p" || p.startsWith("/p/");
 
+/** Security headers on every page and redirect (M8 security pass). CSP is limited to directives that can't break Next's inline scripts. */
+const SECURITY_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=()",
+  "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self' https://*.razorpay.com",
+};
+function secure(res: NextResponse) {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+  return res;
+}
+
 export async function proxy(request: NextRequest) {
+  return secure(await route(request));
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   if (PWA_FILES.includes(pathname)) return NextResponse.next();
   const { response, claims } = await updateSession(request);

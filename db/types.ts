@@ -8976,6 +8976,10 @@ export type Database = {
         }
         Returns: string
       }
+      erase_patient: {
+        Args: { p_patient: string; p_reason: string; p_request: string }
+        Returns: Json
+      }
       handle_stock_request: {
         Args: {
           p_note: string
@@ -9013,6 +9017,7 @@ export type Database = {
         Returns: undefined
       }
       my_pending_sop: { Args: never; Returns: string }
+      patient_data_export: { Args: { p_patient: string }; Returns: Json }
       portal_cancel_order: { Args: { p_order: string }; Returns: undefined }
       portal_check_promo: { Args: { p_code: string }; Returns: Json }
       portal_my_record: { Args: never; Returns: Json }
@@ -9182,6 +9187,10 @@ export type Database = {
       }
       reschedule_package_sessions: {
         Args: { p_changes: Json; p_instance: string; p_reason: string }
+        Returns: undefined
+      }
+      resolve_data_request: {
+        Args: { p_note: string; p_request: string; p_status: string }
         Returns: undefined
       }
       resolve_issue: {

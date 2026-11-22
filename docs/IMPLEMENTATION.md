@@ -543,9 +543,9 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 - [ ] M7 exit checks — database and query checks done; real-phone install / Lighthouse PWA and Razorpay test-mode payments wait for keys and the browser click-through
 
 ### M8 — Hardening & rollout
-- [ ] Load test + fixes
-- [ ] Security pass + RLS audit script
-- [ ] Data migration + validation sign-off
-- [ ] DPDP export/erasure flows
-- [ ] Training materials
-- [ ] Pilot branch live → all branches live
+- [~] Load test + fixes — 2026-11-22: `scripts/load/load-test.mjs` (read-only, modest volume): 400 requests at concurrency 50 against production, 0 errors, p50 ≈ 200 ms / p95 ≈ 1 s (login pages; the availability API answered 401 because the local `WEBSITE_API_KEY` differs from the Worker's — to be aligned). 100 two-week slot searches at concurrency 20 directly against the database: p50 1.2 s / p95 3.4 s from a laptop. The 200-concurrent-staff test needs real logins and imported data: run it during the pilot preparation.
+- [x] Security pass + RLS audit script — done 2026-11-22: `scripts/security-audit.sql` + `docs/SECURITY.md` (all checks clean; trigger functions revoked from anon in migration 056); security headers in `proxy.ts`; `pnpm audit --prod` clean (vite / fflate pinned via overrides); pen-test checklist.
+- [~] Data migration + validation sign-off — importer ready 2026-11-22: `python scripts/import/client_form.py <form.xlsx>` checks every sheet of the clinic information form and writes an HTML report for the clinic's sign-off; `--commit` creates / updates only valid rows and is safe to re-run (staff without logins, machines, training, emergency numbers, waste agency, service GST / SAC / protocols, consent drafts, per-job discount limits — now enforced on invoices —, products, vendors, opening stock, purchase approvers, old patients, checklist and audit changes, SOP approvals, leave rules). Waiting for the filled form.
+- [x] DPDP export/erasure flows — done 2026-11-22 (migration 057, persona-tested): patient portal Me → My data (JSON download, correction / deletion request); staff "Export data" on the patient profile; Settings → Data requests (super admin) to acknowledge / complete / decline / erase; erasure anonymises identity and keeps bills, payments, clinical records and consents for legal retention; super admins are alerted on every request.
+- [x] Training materials — done 2026-11-22: role guides in `config/help.ts`, shown in the app (Help, ? in the top bar, own role first) and printed as `business/training/MAYUR_Staff_Guide.pdf` (12 pages) by `business/training/source/build.mjs`.
+- [ ] Pilot branch live → all branches live — runbook in `docs/GO_LIVE.md` (Razorpay secrets + webhook, Resend, domain, import, logins, training, click-through test, backups)

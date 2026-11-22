@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
-import { ProfileSwitcher, RequestForm } from "@/components/portal/widgets";
+import { DataRequestForm, ProfileSwitcher, RequestForm } from "@/components/portal/widgets";
 import { requirePatient } from "@/lib/portal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPhone } from "@/lib/utils";
@@ -15,6 +15,7 @@ export default async function MePage() {
   const me = await requirePatient();
   const { data: p } = await createAdminClient().from("patients").select("full_name, code, phone, email, gender, date_of_birth, branches!patients_registered_branch_id_fkey(name, phone)").eq("id", me.patientId).single();
   const branch = p?.branches as { name: string; phone: string | null } | null;
+  const { data: requests } = await me.supabase.from("data_requests").select("id, kind, status, requested_at").eq("patient_id", me.patientId).order("requested_at", { ascending: false }).limit(10);
   return (
     <>
       <Card>
@@ -59,6 +60,29 @@ export default async function MePage() {
         <CardHeader eyebrow="Help" title="Ask the clinic" />
         <div className="px-5 pb-5">
           <RequestForm />
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader eyebrow="Privacy" title="My data" />
+        <div className="flex flex-col gap-4 px-5 pb-5 text-sm">
+          <p className="text-text-muted">Under India&apos;s Digital Personal Data Protection Act you can get a copy of your data, ask for corrections, or ask us to delete it.</p>
+          <a href="/p/my-data" className="self-start font-semibold text-peacock hover:underline">
+            Download my data (JSON)
+          </a>
+          <DataRequestForm />
+          {(requests ?? []).length > 0 && (
+            <ul className="divide-y divide-border text-xs">
+              {(requests ?? []).map((r) => (
+                <li key={r.id} className="flex justify-between gap-3 py-2">
+                  <span>{r.kind === "erasure" ? "Delete my data" : r.kind === "correction" ? "Correction" : "Copy of data"}</span>
+                  <span className="text-text-muted">
+                    {r.status.replace("_", " ")} · {new Date(r.requested_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </Card>
 

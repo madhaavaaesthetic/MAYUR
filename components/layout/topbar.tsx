@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { Building2, LogOut, Search } from "lucide-react";
+import { Building2, CircleHelp, LogOut, Search } from "lucide-react";
 import { Avatar } from "@/components/ui/card";
 import { LiveRefresh } from "./live-refresh";
 import { NotificationBell } from "./notification-bell";
@@ -62,6 +62,9 @@ export function Topbar({
           </select>
         </form>
 
+        <Link href="/help" className="rounded-full p-2 text-text-muted hover:bg-blush/40 hover:text-text" title="Help" aria-label="Help">
+          <CircleHelp className="size-[18px]" aria-hidden />
+        </Link>
         <NotificationBell />
         <Link href="/account" className="hidden items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-blush/40 sm:flex" title="Your account">
           <Avatar name={user.name} />

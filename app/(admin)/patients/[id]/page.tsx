@@ -285,6 +285,11 @@ export default async function PatientPage({
               <Link href={`/patients/${p.id}/edit`} className={buttonClass("secondary", "sm")}>
                 <Pencil className="size-3.5" aria-hidden /> Edit
               </Link>
+              {(ctx.isSuperAdmin || can(ctx, "patients", "export")) && (
+                <a href={`/patients/${p.id}/export`} className={buttonClass("ghost", "sm")} title="DPDP: everything held about this patient, as JSON">
+                  Export data
+                </a>
+              )}
               <form action={setPatientActive.bind(null, p.id, !p.is_active)}>
                 <button type="submit" className={buttonClass("ghost", "sm")}>
                   {p.is_active ? "Deactivate" : "Reactivate"}

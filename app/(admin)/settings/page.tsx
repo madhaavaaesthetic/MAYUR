@@ -40,9 +40,16 @@ export default async function SettingsPage() {
         eyebrow="Settings"
         title="Branches & rules"
         actions={
-          <Link href="/settings/consents" className="text-sm font-semibold text-peacock hover:underline">
-            Consent forms →
-          </Link>
+          <span className="flex gap-4">
+            {ctx.isSuperAdmin && (
+              <Link href="/settings/data-requests" className="text-sm font-semibold text-peacock hover:underline">
+                Data requests (DPDP) →
+              </Link>
+            )}
+            <Link href="/settings/consents" className="text-sm font-semibold text-peacock hover:underline">
+              Consent forms →
+            </Link>
+          </span>
         }
       />
 

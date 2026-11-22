@@ -57,14 +57,20 @@ const invoiceInput = z.object({
 });
 export type InvoiceInput = z.infer<typeof invoiceInput>;
 
-/** Highest discount % allowed per line: the most specific cap (service/package → category → global). */
-async function discountCaps(lines: DraftLine[]) {
+/**
+ * Highest discount % allowed per line: the most specific cap (service/package → category → global), and never more
+ * than the limit for the person's job (Settings key billing.role_discount_pct, from the clinic's form).
+ */
+async function discountCaps(lines: DraftLine[], roleKey: string) {
   const supabase = await createClient();
-  const [{ data: caps }, { data: svc }, { data: pkg }] = await Promise.all([
+  const [{ data: caps }, { data: svc }, { data: pkg }, { data: roleCaps }] = await Promise.all([
     supabase.from("discount_caps").select("scope, ref_id, max_percent"),
     supabase.from("services").select("id, category_id").in("id", lines.filter((l) => l.kind === "service" && l.refId).map((l) => l.refId!)),
     supabase.from("packages").select("id, category_id").in("id", lines.filter((l) => l.kind === "package" && l.refId).map((l) => l.refId!)),
+    supabase.from("settings").select("value").is("branch_id", null).eq("key", "billing.role_discount_pct").maybeSingle(),
   ]);
+  const rc = (roleCaps?.value as Record<string, number> | null)?.[roleKey];
+  const roleCap = typeof rc === "number" && rc >= 0 ? rc : null;
   const cap = (scope: string, id: string | null | undefined) => caps?.find((c) => c.scope === scope && c.ref_id === (id ?? null))?.max_percent;
   const global = cap("global", null);
   const category = new Map([...(svc ?? []), ...(pkg ?? [])].map((r) => [r.id, r.category_id]));
@@ -72,7 +78,8 @@ async function discountCaps(lines: DraftLine[]) {
     const own = l.refId ? cap(l.kind === "package" ? "package" : "service", l.refId) : undefined;
     const cat = l.refId ? cap("category", category.get(l.refId)) : undefined;
     const v = own ?? cat ?? global;
-    return v == null ? null : Number(v);
+    const item = v == null ? null : Number(v);
+    return item == null ? roleCap : roleCap == null ? item : Math.min(item, roleCap);
   });
 }
 
@@ -92,7 +99,7 @@ export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string
 
   // Discount caps (override needs billing.discount_override).
   if (!can(ctx, "billing", "discount_override")) {
-    const caps = await discountCaps(input.lines);
+    const caps = await discountCaps(input.lines, ctx.staff.roleKey);
     for (const [i, l] of input.lines.entries()) {
       const gross = Math.round(l.qty * l.ratePaise);
       const pct = !l.discount || !gross ? 0 : l.discount.kind === "percent" ? l.discount.pct : (l.discount.paise / gross) * 100;
