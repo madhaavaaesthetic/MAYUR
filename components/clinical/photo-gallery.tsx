@@ -12,7 +12,7 @@ export function PhotoGallery({ photos, canExport = false, clinicName = "" }: { p
   const [pos, setPos] = useState(50);
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id].slice(-2)));
   const [a, b] = sel.map((id) => photos.find((p) => p.id === id)!);
-  const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
   return (
     <div className="flex flex-col gap-4">

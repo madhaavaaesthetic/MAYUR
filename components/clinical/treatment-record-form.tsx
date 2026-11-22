@@ -27,6 +27,7 @@ export function TreatmentRecordForm({
   signoffEnabled,
   performer,
   doneHref,
+  defaultProcedure,
 }: {
   context: { branchId: string; patientId: string; appointmentId: string | null; sessionId: string | null; taskId: string | null };
   services: TxService[];
@@ -35,24 +36,27 @@ export function TreatmentRecordForm({
   bodyParts: TxBodyPart[];
   initialParams: { label: string; value: string }[];
   signoffEnabled: boolean;
-  performer: { name: string; role: string };
+  performer: { name: string; role: string; at: string };
   doneHref: string;
+  /** Task title: what was asked for. Prefills the procedure and picks the matching service, if any. */
+  defaultProcedure?: string;
 }) {
   const router = useRouter();
-  const [serviceId, setServiceId] = useState<string>(services[0]?.id ?? "");
+  const first = defaultProcedure ? services.find((s) => defaultProcedure.toLowerCase().includes(s.name.toLowerCase())) : services[0];
+  const [serviceId, setServiceId] = useState<string>(first?.id ?? "");
   const svc = services.find((s) => s.id === serviceId) ?? null;
-  const [procedureName, setProcedureName] = useState(services[0]?.name ?? "");
+  const [procedureName, setProcedureName] = useState(defaultProcedure ?? first?.name ?? "");
   const [equipmentId, setEquipmentId] = useState("");
   const [params, setParams] = useState(initialParams.length ? initialParams : [{ label: "", value: "" }]);
   const fromRecipe = (s: TxService | undefined) => (s?.recipe ?? []).map((r) => ({ productId: r.productId, qty: String(r.qty) }));
-  const [lines, setLines] = useState<{ productId: string; qty: string }[]>(fromRecipe(services[0]));
+  const [lines, setLines] = useState<{ productId: string; qty: string }[]>(fromRecipe(first));
   const [saveRecipe, setSaveRecipe] = useState(false);
   const [noProducts, setNoProducts] = useState(false);
   const [parts, setParts] = useState<Set<string>>(new Set());
   const [safety, setSafety] = useState<Record<string, boolean>>({});
   const [pack, setPack] = useState("");
   const [observations, setObservations] = useState("");
-  const [aftercare, setAftercare] = useState(services[0]?.aftercare ?? "");
+  const [aftercare, setAftercare] = useState(first?.aftercare ?? "");
   const [followUp, setFollowUp] = useState("");
   const [noFollowUp, setNoFollowUp] = useState("");
   const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
@@ -62,7 +66,6 @@ export function TreatmentRecordForm({
 
   const machines = equipment.filter((e) => !svc?.equipmentKind || e.kind === svc.equipmentKind);
   const groups = useMemo(() => bodyParts.filter((b) => !b.parentId).map((p) => ({ parent: p, children: bodyParts.filter((b) => b.parentId === p.id) })), [bodyParts]);
-  const now = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
   const pickService = (id: string) => {
     setServiceId(id);
@@ -125,7 +128,7 @@ export function TreatmentRecordForm({
           <Field label="Procedure performed" htmlFor="tr-name" required>
             <Input id="tr-name" value={procedureName} onChange={(e) => setProcedureName(e.target.value)} maxLength={160} />
           </Field>
-          <Field label="Performed by" htmlFor="tr-by" hint={now}>
+          <Field label="Performed by" htmlFor="tr-by" hint={performer.at}>
             <Input id="tr-by" value={`${performer.name} · ${performer.role}`} readOnly />
           </Field>
         </div>
@@ -186,7 +189,7 @@ export function TreatmentRecordForm({
           {bodyParts.length > 0 && (
             <div>
               <p className="mb-1.5 text-[13px] font-semibold text-text">Body areas treated</p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
                 {groups.map(({ parent, children }) => (
                   <div key={parent.id} className="flex flex-wrap gap-1.5">
                     {[parent, ...children].map((b) => (

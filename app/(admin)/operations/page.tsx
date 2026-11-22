@@ -145,7 +145,14 @@ async function EquipmentTab({ branchId, today, approver, machines }: { branchId:
                   </p>
                 </div>
                 {m.status !== "in_service" ? (
-                  <Badge tone="danger">Out of service</Badge>
+                  <>
+                    <Badge tone="danger">Out of service</Badge>
+                    {approver && (
+                      <Link href={`/operations/equipment/${m.id}`} className="text-sm font-semibold text-primary hover:underline">
+                        Mark repaired →
+                      </Link>
+                    )}
+                  </>
                 ) : c ? (
                   <Badge tone={c.ok ? "success" : "danger"}>Checked today · {(c.staff_profiles as { full_name: string } | null)?.full_name}</Badge>
                 ) : (
@@ -215,7 +222,7 @@ async function IssuesTab({ branchId, approver, machines }: { branchId: string; a
   const [{ data: issues }, { data: requests }] = await Promise.all([
     supabase
       .from("staff_issue_reports")
-      .select("id, kind, description, status, resolution, created_at, equipment(name), reporter:staff_profiles!staff_issue_reports_reported_by_fkey(full_name)")
+      .select("id, kind, description, status, resolution, created_at, equipment(id, name, status), reporter:staff_profiles!staff_issue_reports_reported_by_fkey(full_name)")
       .eq("branch_id", branchId)
       .order("created_at", { ascending: false })
       .limit(50),
@@ -235,6 +242,11 @@ async function IssuesTab({ branchId, approver, machines }: { branchId: string; a
                 <Badge tone={i.status === "resolved" ? "success" : i.status === "acknowledged" ? "info" : "warning"}>{i.status}</Badge>
                 <span className="font-semibold capitalize">{i.kind}</span>
                 {(i.equipment as { name: string } | null)?.name && <span className="text-text-muted">· {(i.equipment as { name: string }).name}</span>}
+                {approver && (i.equipment as { status: string } | null)?.status === "out_of_service" && (
+                  <Link href={`/operations/equipment/${(i.equipment as { id: string }).id}`} className="ml-auto text-xs font-semibold text-primary hover:underline">
+                    Machine out of service · mark repaired →
+                  </Link>
+                )}
               </div>
               <p className="mt-1 whitespace-pre-wrap">{i.description}</p>
               <p className="text-xs text-text-muted">
@@ -281,15 +293,16 @@ async function EmergencyTab({ branchId, approver }: { branchId: string; approver
         <CardHeader title="Emergency numbers" eyebrow="SOP 5.5" />
         <ul className="divide-y divide-border">
           {(contacts ?? []).map((c) => (
-            <li key={c.id} className="flex items-center gap-3 px-5 py-3">
+            <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <Phone className="size-4 text-destructive" aria-hidden />
               <span className="flex-1">
                 <span className="font-semibold">{c.label}</span>
-                <span className="block text-xs capitalize text-text-muted">{c.kind}</span>
+                <span className="block text-xs capitalize text-text-muted">{c.kind === "doctor" ? "Doctor on call" : c.kind}</span>
               </span>
               <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="font-mono text-lg font-semibold text-destructive">
                 {c.phone}
               </a>
+              {approver && <EmergencyContactForm branchId={branchId} initial={c} />}
             </li>
           ))}
           {!contacts?.length && <li className="px-5 py-3 text-sm text-text-muted">No numbers yet. {approver ? "Add the ambulance, nearest hospital and doctor on call." : "Ask the Center Head to add them."}</li>}
@@ -303,7 +316,9 @@ async function EmergencyTab({ branchId, approver }: { branchId: string; approver
       <Card>
         <CardHeader title="Emergency protocol" />
         <p className="whitespace-pre-wrap p-5 text-sm leading-relaxed">{typeof protocol?.value === "string" ? protocol.value : ""}</p>
-        <p className="px-5 pb-5 text-xs text-text-muted">Afterwards, record an incident report. Keep emergency supplies checked every morning (opening checklist).</p>
+        <p className="px-5 pb-5 text-xs text-text-muted">
+          Record the incident in <Link href="/quality?tab=incidents" className="font-semibold text-primary hover:underline">Quality → Incidents</Link>. Check emergency supplies every morning (opening checklist).
+        </p>
       </Card>
     </div>
   );

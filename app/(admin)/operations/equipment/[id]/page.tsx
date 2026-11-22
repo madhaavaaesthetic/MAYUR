@@ -77,7 +77,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
         <Card>
           <CardHeader title="Add to the register" eyebrow="Service, calibration, malfunction, repair" />
           <div className="p-5">
-            <EquipmentEventForm equipmentId={m.id} canApprove={approver} />
+            <EquipmentEventForm equipmentId={m.id} canApprove={approver} outOfService={m.status === "out_of_service"} />
           </div>
           <ul className="divide-y divide-border border-t border-border">
             {(events ?? []).map((e) => (

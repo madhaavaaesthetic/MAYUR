@@ -207,7 +207,7 @@ export function ProfileForm({
 
 export function NewProfile(props: Omit<Parameters<typeof ProfileForm>[0], "id" | "initial">) {
   const [open, setOpen] = useState(false);
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   if (!open)
     return (
       <Button type="button" size="sm" onClick={() => setOpen(true)}>

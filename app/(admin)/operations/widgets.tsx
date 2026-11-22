@@ -43,7 +43,24 @@ export type ChecklistItem = { templateId: string; label: string; responsible: st
 
 export function ChecklistCard({ branchId, kind, title, items, signedOff, canSignOff }: { branchId: string; kind: string; title: string; items: ChecklistItem[]; signedOff: string | null; canSignOff: boolean }) {
   const { error, pending, run } = useAction();
-  const doneCount = items.filter((i) => i.done).length;
+  // Each tick shows at once and saves on its own, so staff can tick quickly; a failed save reverts that item.
+  const [local, setLocal] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const [tickError, setTickError] = useState<string | null>(null);
+  const isDone = (i: ChecklistItem) => local[i.templateId] ?? i.done;
+  const doneCount = items.filter(isDone).length;
+  const anySaving = Object.values(saving).some(Boolean);
+  async function tick(i: ChecklistItem, done: boolean) {
+    setTickError(null);
+    setLocal((m) => ({ ...m, [i.templateId]: done }));
+    setSaving((m) => ({ ...m, [i.templateId]: true }));
+    const res = await tickChecklist(branchId, kind, i.templateId, done, "");
+    setSaving((m) => ({ ...m, [i.templateId]: false }));
+    if (res.error) {
+      setLocal((m) => ({ ...m, [i.templateId]: !done }));
+      setTickError(res.error);
+    }
+  }
   return (
     <div className="rounded-[var(--radius-card)] border border-border bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -54,37 +71,35 @@ export function ChecklistCard({ branchId, kind, title, items, signedOff, canSign
           <span className="text-xs font-semibold text-status-completed">Signed off · {signedOff}</span>
         ) : (
           canSignOff && (
-            <Button type="button" size="sm" disabled={pending || doneCount < items.length} onClick={() => run(() => signOffChecklist(branchId, kind))}>
+            <Button type="button" size="sm" disabled={pending || anySaving || doneCount < items.length} onClick={() => run(() => signOffChecklist(branchId, kind))} title={doneCount < items.length ? "Tick every item first" : undefined}>
               Sign off
             </Button>
           )
         )}
       </div>
-      {error && (
+      {(error || tickError) && (
         <div className="px-4 pt-3">
-          <FormMessage>{error}</FormMessage>
+          <FormMessage>{error ?? tickError}</FormMessage>
         </div>
       )}
       <ul className="divide-y divide-border">
-        {items.map((i) => (
-          <li key={i.templateId} className="flex items-start gap-3 px-4 py-2.5">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={i.done}
-              disabled={pending || !!signedOff}
-              onChange={(e) => run(() => tickChecklist(branchId, kind, i.templateId, e.target.checked, ""))}
-              aria-label={i.label}
-            />
-            <div className="min-w-0 flex-1">
-              <p className={cn("text-sm", i.done ? "text-text-muted line-through" : "text-text")}>{i.label}</p>
-              <p className="text-xs text-text-faint">
-                {i.responsible}
-                {i.done && i.doneBy ? ` · done by ${i.doneBy}` : ""}
-              </p>
-            </div>
-          </li>
-        ))}
+        {items.map((i) => {
+          const done = isDone(i);
+          return (
+            <li key={i.templateId}>
+              <label className="flex cursor-pointer items-start gap-3 px-4 py-2.5 hover:bg-shell">
+                <input type="checkbox" className="mt-1" checked={done} disabled={!!signedOff || saving[i.templateId]} onChange={(e) => tick(i, e.target.checked)} aria-label={i.label} />
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block text-sm", done ? "text-text-muted line-through" : "text-text")}>{i.label}</span>
+                  <span className="block text-xs text-text-faint">
+                    {i.responsible}
+                    {done && i.doneBy && local[i.templateId] === undefined ? ` · done by ${i.doneBy}` : ""}
+                  </span>
+                </span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -141,7 +156,16 @@ export function EquipmentCheckForm({ equipmentId, done }: { equipmentId: string;
           <Input id={`ck-note-${equipmentId}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </Field>
       )}
-      <div className="mt-3 flex justify-end gap-2">
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="mr-auto"
+          onClick={() => setItems((x) => ({ ...Object.fromEntries(CHECK_ITEMS.map(([k]) => [k, "yes"])), malfunctions: x.malfunctions ?? "na" }))}
+        >
+          All OK
+        </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
@@ -198,8 +222,8 @@ export function MachineForm({ branchId, equipmentId = null, initial = EMPTY_MACH
   );
 }
 
-export function EquipmentEventForm({ equipmentId, canApprove }: { equipmentId: string; canApprove: boolean }) {
-  const [v, setV] = useState({ kind: "service", detail: "", vendor: "", costRupees: "", on: "" });
+export function EquipmentEventForm({ equipmentId, canApprove, outOfService = false }: { equipmentId: string; canApprove: boolean; outOfService?: boolean }) {
+  const [v, setV] = useState({ kind: canApprove && outOfService ? "repair" : "service", detail: "", vendor: "", costRupees: "", on: "" });
   const { error, ok, pending, run } = useAction();
   const kinds = [
     ["service", "Preventive maintenance / service"],
@@ -416,12 +440,19 @@ export function StockRequestForm({ branchId }: { branchId: string }) {
   );
 }
 
-export function EmergencyContactForm({ branchId }: { branchId: string }) {
+export function EmergencyContactForm({ branchId, initial }: { branchId: string; initial?: { id: string; kind: string; label: string; phone: string } }) {
   const blank = { id: null as string | null, kind: "ambulance", label: "", phone: "" };
-  const [v, setV] = useState(blank);
+  const [open, setOpen] = useState(!initial);
+  const [v, setV] = useState(initial ?? blank);
   const { error, pending, run } = useAction();
+  if (!open)
+    return (
+      <button type="button" className="text-xs font-semibold text-primary hover:underline" onClick={() => setOpen(true)}>
+        Edit
+      </button>
+    );
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className={cn("flex flex-wrap items-end gap-2", initial && "w-full pt-2")}>
       <Select aria-label="Type" className="h-9 w-36" value={v.kind} onChange={(e) => setV((x) => ({ ...x, kind: e.target.value }))}>
         <option value="ambulance">Ambulance</option>
         <option value="hospital">Hospital</option>
@@ -431,11 +462,20 @@ export function EmergencyContactForm({ branchId }: { branchId: string }) {
         <option value="other">Other</option>
       </Select>
       <Input aria-label="Name" placeholder="Name" className="h-9 w-48" value={v.label} onChange={(e) => setV((x) => ({ ...x, label: e.target.value }))} />
-      <Input aria-label="Number" placeholder="Number" className="h-9 w-40" value={v.phone} onChange={(e) => setV((x) => ({ ...x, phone: e.target.value }))} />
-      <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveEmergencyContact(branchId, v), undefined, () => setV(blank))}>
-        Add contact
+      <Input aria-label="Number" placeholder="Number" inputMode="tel" className="h-9 w-40" value={v.phone} onChange={(e) => setV((x) => ({ ...x, phone: e.target.value }))} />
+      <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveEmergencyContact(branchId, v), undefined, () => (initial ? setOpen(false) : setV(blank)))}>
+        {pending ? "Saving…" : initial ? "Save" : "Add contact"}
       </Button>
-      {error && <span className="w-full text-xs text-destructive">{error}</span>}
+      {initial && (
+        <button type="button" className={buttonClass("ghost", "sm")} onClick={() => (setV(initial), setOpen(false))}>
+          Cancel
+        </button>
+      )}
+      {error && (
+        <span role="alert" className="w-full text-xs text-destructive">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

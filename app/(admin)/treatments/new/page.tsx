@@ -137,7 +137,8 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
           bodyParts={(parts ?? []).map((b) => ({ id: b.id, name: b.name, parentId: b.parent_id }))}
           initialParams={initialParams}
           signoffEnabled={!!sessionId && signoff?.value === true}
-          performer={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel }}
+          performer={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel, at: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) }}
+          defaultProcedure={sp.task ? title : undefined}
           doneHref={back}
         />
       )}

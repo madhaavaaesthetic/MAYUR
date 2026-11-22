@@ -32,7 +32,7 @@ function useRun() {
 const addDays = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return d.toLocaleDateString("en-CA");
+  return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 };
 
 // ───────────── New enquiry ─────────────
