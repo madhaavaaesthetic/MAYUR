@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireStaff();
 
-  const visible: NavKey[] = ["dashboard", "tasks"];
+  const visible: NavKey[] = ["dashboard", "tasks", "commissions"];
+  if (can(ctx, "enquiries", "view") || can(ctx, "patients", "view")) visible.push("followups");
   if (can(ctx, "operations", "view")) visible.push("operations", "quality");
   if (can(ctx, "appointments", "view")) visible.push("appointments");
   if (can(ctx, "patients", "view")) visible.push("patients");

@@ -6,7 +6,7 @@ import { Star } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
-import { advanceComplaint, completeAudit, recordFeedback, registerComplaint, reportIncident, startAudit, updateIncident, updateObservation } from "./actions";
+import { advanceComplaint, completeAudit, markReviewRequested, recordFeedback, registerComplaint, reportIncident, saveReviewSettings, startAudit, updateIncident, updateObservation } from "./actions";
 
 function useRun() {
   const router = useRouter();
@@ -250,10 +250,70 @@ function Stars({ value, onChange, label }: { value: number | null; onChange: (n:
   );
 }
 
-export function FeedbackForm({ branchId, patientId, appointmentId }: { branchId: string; patientId: string; appointmentId: string | null }) {
+/** High score → ask for a Google review (link to share / show on screen), then mark it asked. */
+export function ReviewPrompt({ feedbackId, url, patientName }: { feedbackId: string; url: string; patientName?: string }) {
+  const [copied, setCopied] = useState(false);
+  const { error, ok, pending, run } = useRun();
+  if (ok) return <FormMessage tone="success">{ok}</FormMessage>;
+  return (
+    <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-status-completed/40 bg-status-completed-tint p-3 text-sm">
+      {error && <FormMessage>{error}</FormMessage>}
+      <p>
+        <Star className="mr-1 inline size-4 fill-current text-gold" aria-hidden />
+        Great score{patientName ? ` from ${patientName}` : ""}. Ask them to share it as a Google review.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}>
+          Open review page
+        </a>
+        <button
+          type="button"
+          className={buttonClass("secondary", "sm")}
+          onClick={() => navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false))}
+        >
+          {copied ? "Link copied" : "Copy link"}
+        </button>
+        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => markReviewRequested(feedbackId), "Noted: review requested.")}>
+          I asked for a review
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function ReviewSettingsForm({ branchId, url, minRating }: { branchId: string; url: string; minRating: number }) {
+  const [u, setU] = useState(url);
+  const [m, setM] = useState(minRating);
+  const { error, ok, pending, run } = useRun();
+  return (
+    <div className="flex flex-col gap-3">
+      {error && <FormMessage>{error}</FormMessage>}
+      {ok && <FormMessage tone="success">{ok}</FormMessage>}
+      <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
+        <Field label="Google review link for this branch" htmlFor="rv-u" hint="From Google Business Profile → Ask for reviews → copy link.">
+          <Input id="rv-u" value={u} onChange={(e) => setU(e.target.value)} placeholder="https://g.page/r/…/review" maxLength={400} />
+        </Field>
+        <Field label="Ask when overall is" htmlFor="rv-m">
+          <Select id="rv-m" value={m} onChange={(e) => setM(Number(e.target.value))}>
+            <option value={5}>5 stars</option>
+            <option value={4}>4 stars or more</option>
+            <option value={3}>3 stars or more</option>
+          </Select>
+        </Field>
+      </div>
+      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => saveReviewSettings(branchId, u, m), "Saved.")}>
+        Save
+      </Button>
+    </div>
+  );
+}
+
+export function FeedbackForm({ branchId, patientId, appointmentId, review }: { branchId: string; patientId: string; appointmentId: string | null; review?: { url: string | null; minRating: number } }) {
   const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
   const [v, setV] = useState<{ rating: number | null; staff: number | null; hygiene: number | null; wait: number | null; recommend: boolean | null; comments: string }>({ rating: null, staff: null, hygiene: null, wait: null, recommend: null, comments: "" });
   const { error, ok, pending, run } = useRun();
+  if (asked && review?.url) return <ReviewPrompt feedbackId={asked} url={review.url} />;
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "sm")}>
@@ -281,7 +341,10 @@ export function FeedbackForm({ branchId, patientId, appointmentId }: { branchId:
           run(
             () => recordFeedback({ branchId, patientId, appointmentId, rating: v.rating!, staffRating: v.staff, hygieneRating: v.hygiene, waitRating: v.wait, wouldRecommend: v.recommend, comments: v.comments }),
             "Thank you — feedback saved.",
-            () => setOpen(false),
+            (id) => {
+              setOpen(false);
+              if (id && review?.url && (v.rating ?? 0) >= review.minRating) setAsked(id);
+            },
           )
         }
       >

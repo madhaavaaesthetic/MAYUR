@@ -191,6 +191,13 @@ export function BookingRulesForm({ action, initial, flags }: { action: Action; i
             <span className="block text-xs text-text-muted">Offers an optional SMS code the patient reads out when a session is completed (uses Message Central OTP credits).</span>
           </span>
         </label>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="commissions.enabled" defaultChecked={flags["commissions.enabled"] ?? true} className="mt-1" />
+          <span>
+            <span className="font-semibold text-text">Incentive Control</span>
+            <span className="block text-xs text-text-muted">Master switch for staff incentives: when off, no new incentive entries are created (rules are kept).</span>
+          </span>
+        </label>
       </div>
       <Button type="submit" disabled={pending} className="self-end">
         {pending ? "Saving…" : "Save rules"}

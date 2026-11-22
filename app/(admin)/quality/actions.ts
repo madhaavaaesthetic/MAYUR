@@ -100,7 +100,7 @@ export async function recordFeedback(input: {
   const ctx = await requireStaff();
   if (!(input.rating >= 1 && input.rating <= 5)) return { error: "Choose an overall rating." };
   const supabase = await createClient();
-  const { error } = await supabase.from("patient_feedback").insert({
+  const { data: row, error } = await supabase.from("patient_feedback").insert({
     business_id: ctx.staff.businessId,
     branch_id: uuid.parse(input.branchId),
     patient_id: uuid.parse(input.patientId),
@@ -112,10 +112,32 @@ export async function recordFeedback(input: {
     would_recommend: input.wouldRecommend,
     comments: input.comments.trim().slice(0, 1000) || null,
     collected_by: ctx.staff.id,
-  });
-  if (error) return { error: error.code === "23505" ? "Feedback for this visit is already recorded." : "Couldn't save the feedback." };
+  }).select("id").single();
+  if (error || !row) return { error: error?.code === "23505" ? "Feedback for this visit is already recorded." : "Couldn't save the feedback." };
   if (input.appointmentId) revalidatePath(`/appointments/${input.appointmentId}`);
-  return ok();
+  return ok(row.id);
+}
+
+/** PRD §6.13: staff asked a happy patient for a Google review. */
+export async function markReviewRequested(feedbackId: string): Promise<Result> {
+  await requireStaff();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_review_requested", { p_feedback: uuid.parse(feedbackId) });
+  return error ? { error: sopError(error, "Couldn't save.") } : ok();
+}
+
+export async function saveReviewSettings(branchId: string, url: string, minRating: number): Promise<Result> {
+  const ctx = await requireStaff();
+  const u = url.trim();
+  if (u && !/^https:\/\/[^\s]+$/.test(u)) return { error: "Paste the full review link starting with https://" };
+  if (!(minRating >= 3 && minRating <= 5)) return { error: "Choose 3, 4 or 5 stars." };
+  const supabase = await createClient();
+  const rows = [
+    { business_id: ctx.staff.businessId, branch_id: uuid.parse(branchId), key: "feedback.google_review_url", value: u || null },
+    { business_id: ctx.staff.businessId, branch_id: uuid.parse(branchId), key: "feedback.review_min_rating", value: minRating },
+  ];
+  const { error } = await supabase.from("settings").upsert(rows, { onConflict: "business_id,branch_id,key" });
+  return error ? { error: "Only managers with settings access can change this." } : ok();
 }
 
 export async function startAudit(branchId: string, templateId: string): Promise<Result> {

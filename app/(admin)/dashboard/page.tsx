@@ -8,6 +8,7 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, istStartOfDayIso } from "@/lib/utils";
 import { APPOINTMENT_STATUSES, type AppointmentStatus } from "@/config/statuses";
+import { RolePanels } from "@/components/dashboard/role-panels";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -110,6 +111,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Kpi label="Your role" value={ctx.staff.roleLabel} tint="bg-status-checked-in-tint" />
         </div>
       )}
+
+      <RolePanels ctx={ctx} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {canSeeAppts && (

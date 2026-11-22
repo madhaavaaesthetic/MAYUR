@@ -8,6 +8,8 @@ import {
   ChartColumn,
   ClipboardCheck,
   ClipboardList,
+  BellRing,
+  BadgeIndianRupee,
   IdCard,
   Inbox,
   LayoutDashboard,
@@ -26,6 +28,8 @@ import { cn } from "@/lib/utils";
 export type NavKey =
   | "dashboard"
   | "tasks"
+  | "followups"
+  | "commissions"
   | "operations"
   | "quality"
   | "appointments"
@@ -44,6 +48,7 @@ export type NavKey =
 const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soon?: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: ClipboardList },
+  { key: "followups", label: "Follow-ups", href: "/followups", icon: BellRing },
   { key: "operations", label: "Operations", href: "/operations", icon: ClipboardCheck },
   { key: "quality", label: "Quality", href: "/quality", icon: ShieldCheck },
   { key: "appointments", label: "Appointments", href: "/appointments", icon: CalendarDays },
@@ -55,6 +60,7 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "staff", label: "Staff", href: "/staff", icon: UserCog },
   { key: "hr", label: "HR & attendance", href: "/hr", icon: IdCard },
   { key: "messages", label: "Messages", href: "/messages", icon: MessageCircle, soon: "M2" },
+  { key: "commissions", label: "Incentives", href: "/commissions", icon: BadgeIndianRupee },
   { key: "reports", label: "Reports", href: "/reports", icon: ChartColumn },
   { key: "settings", label: "Settings", href: "/settings", icon: Settings },
   { key: "audit", label: "Audit log", href: "/audit", icon: ScrollText },

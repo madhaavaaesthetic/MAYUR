@@ -64,11 +64,16 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
         eyebrow={`Enquiries · ${branch.name}`}
         title="Enquiry pipeline"
         actions={
-          can(ctx, "enquiries", "create") ? (
-            <Link href="/enquiries?tab=new" className={buttonClass("primary", "sm")}>
-              New enquiry
+          <span className="flex items-center gap-4">
+            <Link href="/reports/library" className="text-sm font-semibold text-peacock hover:underline">
+              Reports
             </Link>
-          ) : undefined
+            {can(ctx, "enquiries", "create") && (
+              <Link href="/enquiries?tab=new" className={buttonClass("primary", "sm")}>
+                New enquiry
+              </Link>
+            )}
+          </span>
         }
       />
       <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -1276,6 +1276,275 @@ export type Database = {
           },
         ]
       }
+      commission_entries: {
+        Row: {
+          amount_paise: number
+          base_paise: number
+          branch_id: string
+          business_id: string
+          created_at: string
+          description: string
+          earned_on: string
+          id: string
+          invoice_item_id: string | null
+          payout_id: string | null
+          profile_id: string
+          rate_applied: number
+          reversal_of: string | null
+          source: string
+          staff_id: string
+          status: string
+          treatment_record_id: string | null
+        }
+        Insert: {
+          amount_paise: number
+          base_paise: number
+          branch_id: string
+          business_id: string
+          created_at?: string
+          description: string
+          earned_on: string
+          id?: string
+          invoice_item_id?: string | null
+          payout_id?: string | null
+          profile_id: string
+          rate_applied: number
+          reversal_of?: string | null
+          source: string
+          staff_id: string
+          status?: string
+          treatment_record_id?: string | null
+        }
+        Update: {
+          amount_paise?: number
+          base_paise?: number
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          description?: string
+          earned_on?: string
+          id?: string
+          invoice_item_id?: string | null
+          payout_id?: string | null
+          profile_id?: string
+          rate_applied?: number
+          reversal_of?: string | null
+          source?: string
+          staff_id?: string
+          status?: string
+          treatment_record_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_entries_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "commission_entries_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_invoice_item_id_fkey"
+            columns: ["invoice_item_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "commission_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "commission_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: false
+            referencedRelation: "commission_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_treatment_record_id_fkey"
+            columns: ["treatment_record_id"]
+            isOneToOne: false
+            referencedRelation: "treatment_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_payouts: {
+        Row: {
+          amount_paise: number
+          business_id: string
+          entries: number
+          id: string
+          method: string
+          notes: string | null
+          paid_at: string
+          paid_by: string | null
+          period_to: string
+          reference: string | null
+          staff_id: string
+        }
+        Insert: {
+          amount_paise: number
+          business_id: string
+          entries: number
+          id?: string
+          method: string
+          notes?: string | null
+          paid_at?: string
+          paid_by?: string | null
+          period_to: string
+          reference?: string | null
+          staff_id: string
+        }
+        Update: {
+          amount_paise?: number
+          business_id?: string
+          entries?: number
+          id?: string
+          method?: string
+          notes?: string | null
+          paid_at?: string
+          paid_by?: string | null
+          period_to?: string
+          reference?: string | null
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_payouts_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_payouts_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_payouts_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_profiles: {
+        Row: {
+          base: string
+          branch_ids: string[]
+          business_id: string
+          calc: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          effective_to: string | null
+          id: string
+          name: string
+          notes: string | null
+          rate: number
+          ref_ids: string[]
+          role_keys: string[]
+          source: string
+          staff_ids: string[]
+          status: string
+          tiers: Json
+          updated_at: string
+        }
+        Insert: {
+          base?: string
+          branch_ids?: string[]
+          business_id: string
+          calc: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          rate: number
+          ref_ids?: string[]
+          role_keys?: string[]
+          source: string
+          staff_ids?: string[]
+          status?: string
+          tiers?: Json
+          updated_at?: string
+        }
+        Update: {
+          base?: string
+          branch_ids?: string[]
+          business_id?: string
+          calc?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          rate?: number
+          ref_ids?: string[]
+          role_keys?: string[]
+          source?: string
+          staff_ids?: string[]
+          status?: string
+          tiers?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_profiles_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_profiles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       complaints: {
         Row: {
           branch_id: string
@@ -3956,6 +4225,8 @@ export type Database = {
           id: string
           patient_id: string
           rating: number
+          review_requested_at: string | null
+          review_requested_by: string | null
           source: string
           staff_rating: number | null
           wait_rating: number | null
@@ -3972,6 +4243,8 @@ export type Database = {
           id?: string
           patient_id: string
           rating: number
+          review_requested_at?: string | null
+          review_requested_by?: string | null
           source?: string
           staff_rating?: number | null
           wait_rating?: number | null
@@ -3988,6 +4261,8 @@ export type Database = {
           id?: string
           patient_id?: string
           rating?: number
+          review_requested_at?: string | null
+          review_requested_by?: string | null
           source?: string
           staff_rating?: number | null
           wait_rating?: number | null
@@ -4041,6 +4316,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_feedback_review_requested_by_fkey"
+            columns: ["review_requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -6443,6 +6725,61 @@ export type Database = {
           },
         ]
       }
+      staff_targets: {
+        Row: {
+          business_id: string
+          id: string
+          metric: string
+          month: string
+          set_by: string | null
+          staff_id: string
+          target_paise: number
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          id?: string
+          metric?: string
+          month: string
+          set_by?: string | null
+          staff_id: string
+          target_paise: number
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          id?: string
+          metric?: string
+          month?: string
+          set_by?: string | null
+          staff_id?: string
+          target_paise?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_targets_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_targets_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_targets_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sterilisation_cycles: {
         Row: {
           branch_id: string
@@ -8112,6 +8449,10 @@ export type Database = {
         Args: { p_invoice: string; p_rx: string }
         Returns: undefined
       }
+      mark_review_requested: {
+        Args: { p_feedback: string }
+        Returns: undefined
+      }
       my_pending_sop: { Args: never; Returns: string }
       portal_my_record: { Args: never; Returns: Json }
       portal_open_payment_link: { Args: { p_invoice: string }; Returns: string }
@@ -8137,6 +8478,10 @@ export type Database = {
       reassign_care_task: {
         Args: { p_role: string; p_staff: string; p_task: string }
         Returns: undefined
+      }
+      recalculate_commissions: {
+        Args: { p_from: string; p_to: string }
+        Returns: number
       }
       receive_stock: {
         Args: {
@@ -8164,6 +8509,16 @@ export type Database = {
           p_vendor_invoice_date: string
           p_vendor_invoice_no: string
           p_verification: Json
+        }
+        Returns: string
+      }
+      record_commission_payout: {
+        Args: {
+          p_method: string
+          p_notes: string
+          p_reference: string
+          p_staff: string
+          p_to: string
         }
         Returns: string
       }

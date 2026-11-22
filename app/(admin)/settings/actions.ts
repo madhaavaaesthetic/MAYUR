@@ -187,7 +187,7 @@ const RULES = {
   "promo.free_consultation_weekday": { min: -1, max: 6 },
 } as const;
 
-const FLAGS = ["billing.round_to_rupee", "packages.signoff_otp"] as const;
+const FLAGS = ["billing.round_to_rupee", "packages.signoff_otp", "commissions.enabled"] as const;
 
 export async function saveBookingRules(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireStaff();

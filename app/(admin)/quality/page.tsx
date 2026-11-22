@@ -5,7 +5,8 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
-import { COMPLAINT_STEPS, ComplaintForm, ComplaintNext, INCIDENT_KINDS, IncidentActions, IncidentForm, ObservationActions, StartAuditButton } from "./widgets";
+import { reviewSettings } from "@/lib/settings";
+import { COMPLAINT_STEPS, ComplaintForm, ComplaintNext, INCIDENT_KINDS, IncidentActions, IncidentForm, ObservationActions, ReviewSettingsForm, StartAuditButton } from "./widgets";
 
 export const metadata: Metadata = { title: "Quality" };
 
@@ -45,7 +46,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
 
       {current.key === "complaints" && <ComplaintsTab branchId={branch.id} patients={patientOpts} manager={manager} canClinical={can(ctx, "clinical", "create")} canCommunicate={manager || can(ctx, "patients", "edit")} />}
       {current.key === "incidents" && <IncidentsTab branchId={branch.id} patients={patientOpts} machines={(machines ?? []).map((m) => ({ id: m.id, name: m.name }))} manager={manager} canReview={can(ctx, "clinical", "create") || manager} />}
-      {current.key === "feedback" && <FeedbackTab branchId={branch.id} />}
+      {current.key === "feedback" && <FeedbackTab branchId={branch.id} canSettings={can(ctx, "settings", "edit")} />}
       {current.key === "audits" && <AuditsTab branchId={branch.id} manager={manager} canRun={can(ctx, "audits", "create")} me={ctx.staff.id} staff={(staff ?? []).map((s) => ({ id: s.id, name: s.full_name }))} />}
     </>
   );
@@ -147,28 +148,52 @@ async function IncidentsTab({ branchId, patients, machines, manager, canReview }
   );
 }
 
-async function FeedbackTab({ branchId }: { branchId: string }) {
+async function FeedbackTab({ branchId, canSettings }: { branchId: string; canSettings: boolean }) {
   const supabase = await createClient();
-  const { data: rows } = await supabase
-    .from("patient_feedback")
-    .select("id, rating, staff_rating, hygiene_rating, wait_rating, would_recommend, comments, created_at, patients(full_name)")
-    .eq("branch_id", branchId)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [{ data: rows }, review] = await Promise.all([
+    supabase
+      .from("patient_feedback")
+      .select(
+        "id, rating, staff_rating, hygiene_rating, wait_rating, would_recommend, comments, created_at, review_requested_at, patients(full_name), appointments(staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name)))",
+      )
+      .eq("branch_id", branchId)
+      .order("created_at", { ascending: false })
+      .limit(500),
+    reviewSettings(branchId),
+  ]);
   const list = rows ?? [];
   const avg = (k: "rating" | "staff_rating" | "hygiene_rating" | "wait_rating") => {
     const v = list.map((r) => r[k]).filter((x): x is number => typeof x === "number");
     return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "—";
   };
+  // PRD §6.13 analytics: by doctor / provider, by service, by month.
+  type Appt = { staff: { full_name: string } | null; appointment_services: { services: { name: string } | null }[] } | null;
+  const groupAvg = (keyOf: (r: (typeof list)[number]) => string[]) => {
+    const m = new Map<string, { n: number; sum: number }>();
+    for (const r of list)
+      for (const k of keyOf(r)) {
+        const g = m.get(k) ?? { n: 0, sum: 0 };
+        g.n += 1;
+        g.sum += r.rating;
+        m.set(k, g);
+      }
+    return [...m.entries()].map(([k, g]) => ({ k, n: g.n, avg: g.sum / g.n })).sort((x, y) => y.n - x.n).slice(0, 12);
+  };
+  const byDoctor = groupAvg((r) => [(r.appointments as Appt)?.staff?.full_name ?? "Not linked to a visit"]);
+  const byService = groupAvg((r) => ((r.appointments as Appt)?.appointment_services ?? []).map((x) => x.services?.name).filter((x): x is string => !!x));
+  const byMonth = groupAvg((r) => [r.created_at.slice(0, 7)]).sort((x, y) => y.k.localeCompare(x.k));
+  const high = list.filter((r) => r.rating >= review.minRating);
+  const asked = high.filter((r) => r.review_requested_at).length;
   return (
     <>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           ["Overall", avg("rating")],
           ["Staff", avg("staff_rating")],
           ["Cleanliness", avg("hygiene_rating")],
           ["Waiting time", avg("wait_rating")],
           ["Would recommend", list.length ? `${Math.round((100 * list.filter((r) => r.would_recommend).length) / list.length)}%` : "—"],
+          ["Reviews asked", high.length ? `${asked} of ${high.length}` : "—"],
         ].map(([k, v]) => (
           <Card key={k} className="p-4">
             <p className="text-xs text-text-muted">{k}</p>
@@ -176,12 +201,44 @@ async function FeedbackTab({ branchId }: { branchId: string }) {
           </Card>
         ))}
       </div>
+      <div className="mb-5 grid gap-5 lg:grid-cols-3">
+        {[
+          { title: "By doctor / provider", rows: byDoctor },
+          { title: "By service", rows: byService },
+          { title: "By month", rows: byMonth },
+        ].map((g) => (
+          <Card key={g.title}>
+            <CardHeader title={g.title} />
+            <ul className="divide-y divide-border text-sm">
+              {g.rows.map((x) => (
+                <li key={x.k} className="flex items-center justify-between gap-3 px-5 py-2">
+                  <span className="truncate">{x.k}</span>
+                  <span className={cn("tabular-nums font-semibold", x.avg < 3 ? "text-destructive" : "text-text")}>
+                    {x.avg.toFixed(1)} <span className="font-normal text-text-muted">· {x.n}</span>
+                  </span>
+                </li>
+              ))}
+              {!g.rows.length && <li className="px-5 py-3 text-text-muted">No feedback yet.</li>}
+            </ul>
+          </Card>
+        ))}
+      </div>
+      {canSettings && (
+        <Card className="mb-5">
+          <CardHeader title="Google review prompt" eyebrow="After a high score, staff are shown this link to share with the patient" />
+          <div className="p-5">
+            <ReviewSettingsForm branchId={branchId} url={review.url ?? ""} minRating={review.minRating} />
+          </div>
+        </Card>
+      )}
       <Card>
         <CardHeader title={`${list.length} responses`} eyebrow="Collected at the front desk after the visit (Record patient feedback on the appointment). Scores of 2 or less alert the Center Head." />
         <ul className="divide-y divide-border">
-          {list.map((r) => (
+          {list.slice(0, 100).map((r) => (
             <li key={r.id} className="px-5 py-3 text-sm">
               <span className={cn("font-semibold", r.rating <= 2 ? "text-destructive" : "text-text")}>{r.rating}/5</span> · {(r.patients as { full_name: string } | null)?.full_name} · {formatDate(r.created_at)}
+              {(r.appointments as Appt)?.staff?.full_name ? ` · ${(r.appointments as Appt)!.staff!.full_name}` : ""}
+              {r.review_requested_at && <Badge tone="success" className="ml-2">Review asked</Badge>}
               {r.comments && <p className="mt-1 text-text-muted">{r.comments}</p>}
             </li>
           ))}

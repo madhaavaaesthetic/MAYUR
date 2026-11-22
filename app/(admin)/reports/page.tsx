@@ -33,7 +33,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   if (!can(ctx, "billing", "view")) {
     return (
       <>
-        <PageHeader eyebrow="Reports" title="Financial summary" />
+        <PageHeader
+          eyebrow="Reports"
+          title="Financial summary"
+          actions={
+            <Link href="/reports/library" className="text-sm font-semibold text-peacock hover:underline">
+              Report library
+            </Link>
+          }
+        />
         <Card>
           <EmptyState title="Financial figures need billing access">Ask an admin if you should see revenue and collections.</EmptyState>
         </Card>
@@ -117,6 +125,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         title="Financial summary"
         actions={
           <span className="flex gap-4 text-sm font-semibold">
+            <Link href="/reports/library" className="text-peacock hover:underline">Report library</Link>
             <Link href="/reports/daily" className="text-peacock hover:underline">Daily branch report</Link>
             <Link href="/reports/monthly" className="text-peacock hover:underline">Monthly MIS</Link>
           </span>
