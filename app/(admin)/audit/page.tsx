@@ -29,6 +29,35 @@ const TABLE_LABELS: Record<string, string> = {
   discount_caps: "Discount caps",
   settings: "Settings",
   data_requests: "Data requests",
+  appointments: "Appointments",
+  care_tasks: "Tasks",
+  consultations: "Consultations",
+  consultation_templates: "Rx templates",
+  prescriptions: "Prescriptions",
+  treatment_plans: "Treatment plans",
+  treatment_records: "Treatment records",
+  photos: "Photos",
+  consent_documents: "Consent forms",
+  consent_acceptances: "Consent signatures",
+  package_instances: "Packages sold",
+  invoices: "Invoices",
+  payments: "Payments",
+  payment_links: "Payment links",
+  credit_notes: "Credit notes",
+  wallet_transactions: "Wallet",
+  day_closures: "Day close",
+  enquiries: "Enquiries",
+  quotations: "Quotations",
+  complaints: "Complaints",
+  incidents: "Incidents",
+  products: "Products",
+  purchase_orders: "Purchase orders",
+  grns: "Stock received (GRN)",
+  stock_transfers: "Stock transfers",
+  shop_orders: "Shop orders",
+  promos: "Promo codes",
+  commission_profiles: "Incentive rules",
+  commission_payouts: "Incentive payouts",
 };
 
 function summarize(action: string, before: unknown, after: unknown) {
@@ -70,7 +99,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <form className="flex flex-wrap items-end gap-3 border-b border-border p-4">
           <Select name="table" defaultValue={table} aria-label="Area" className="w-48">
             <option value="">All areas</option>
-            {Object.entries(TABLE_LABELS).map(([k, v]) => (
+            {Object.entries(TABLE_LABELS).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>

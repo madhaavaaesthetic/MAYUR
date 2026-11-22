@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { reviewSettings } from "@/lib/settings";
-import { COMPLAINT_STEPS, INCIDENT_KINDS } from "@/config/quality-labels";
+import { COMPLAINT_CATEGORIES, COMPLAINT_STEPS, INCIDENT_KINDS } from "@/config/quality-labels";
 import { ComplaintForm, ComplaintNext, IncidentActions, IncidentForm, ObservationActions, ReviewSettingsForm, StartAuditButton } from "./widgets";
 
 export const metadata: Metadata = { title: "Quality" };
@@ -28,16 +28,16 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const manager = can(ctx, "operations", "approve");
   const [{ data: patients }, { data: machines }, { data: staff }] = await Promise.all([
-    supabase.from("patients").select("id, full_name, code").eq("is_active", true).order("updated_at", { ascending: false }).limit(300),
+    supabase.from("patients").select("id, full_name, code, phone").eq("is_active", true).order("updated_at", { ascending: false }).limit(300),
     supabase.from("equipment").select("id, name").eq("branch_id", branch.id).eq("is_active", true).order("name"),
     supabase.from("staff_profiles").select("id, full_name").eq("is_active", true).order("full_name"),
   ]);
-  const patientOpts = (patients ?? []).map((p) => ({ id: p.id, name: `${p.full_name} (${p.code})` }));
+  const patientOpts = (patients ?? []).map((p) => ({ id: p.id, name: `${p.full_name} (${p.code})`, fullName: p.full_name, phone: p.phone }));
 
   return (
     <>
       <PageHeader eyebrow={`Quality · ${branch.name}`} title="Complaints, incidents & audits" />
-      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Quality">
+      <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Quality">
         {TABS.map((t) => (
           <Link key={t.key} href={`/quality?tab=${t.key}`} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold", current.key === t.key ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text")}>
             {t.label}
@@ -80,8 +80,8 @@ async function ComplaintsTab({ branchId, patients, manager, canClinical, canComm
                   <Badge tone={c.status === "closed" ? "success" : "warning"}>{COMPLAINT_STEPS[stepIdx]?.label ?? c.status}</Badge>
                   <span className="font-semibold">{c.complainant_name}</span>
                   <span className="text-text-muted">
-                    · {c.category}
-                    {c.is_clinical ? " · clinical" : ""} · {formatDateTime(c.created_at)}
+                    · {COMPLAINT_CATEGORIES[c.category] ?? c.category}
+                    {c.is_clinical ? " · doctor's review" : ""} · {formatDateTime(c.created_at)}
                   </span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap">{c.description}</p>

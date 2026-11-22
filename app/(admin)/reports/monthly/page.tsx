@@ -21,7 +21,7 @@ export default async function MonthlyMisPage({ searchParams }: { searchParams: P
   const branchIds = ctx.activeBranch ? [ctx.activeBranch.id] : ctx.branches.map((b) => b.id);
   const money = can(ctx, "billing", "view");
   const supabase = await createClient();
-  const [inv, items, pays, credits, appts, tx, ledger, att, fb, complaints, incidents, obs, newPatients] = await Promise.all([
+  const [inv, items, pays, credits, appts, tx, ledger, att, fb, complaints, incidents, obs, newPatients, enquiries] = await Promise.all([
     money ? supabase.from("invoices").select("total_paise, discount_paise, balance_paise, credited_paise").in("branch_id", branchIds).neq("status", "void").gte("invoice_date", from).lte("invoice_date", to) : Promise.resolve({ data: [] }),
     money
       ? supabase.from("invoice_items").select("description, kind, total_paise, invoices!inner(branch_id, invoice_date, status)").in("invoices.branch_id", branchIds).gte("invoices.invoice_date", from).lte("invoices.invoice_date", to).neq("invoices.status", "void").limit(20000)
@@ -30,13 +30,14 @@ export default async function MonthlyMisPage({ searchParams }: { searchParams: P
     money ? supabase.from("credit_notes").select("amount_paise").in("branch_id", branchIds).gte("note_date", from).lte("note_date", to) : Promise.resolve({ data: [] }),
     supabase.from("appointments").select("type, status, patient_id").in("branch_id", branchIds).gte("starts_at", fromTs).lte("starts_at", toTs).limit(20000),
     supabase.from("treatment_records").select("id").in("branch_id", branchIds).gte("performed_at", fromTs).lte("performed_at", toTs),
-    supabase.from("stock_ledger").select("movement, qty, unit_cost_paise").in("branch_id", branchIds).gte("created_at", fromTs).lte("created_at", toTs).in("movement", ["consumption", "adjustment", "writeoff", "sale"]).limit(50000),
+    supabase.from("stock_ledger").select("movement, qty, unit_cost_paise").in("branch_id", branchIds).gte("created_at", fromTs).lte("created_at", toTs).in("movement", ["consumption", "internal_issue", "adjustment", "writeoff", "sale"]).limit(50000),
     supabase.from("staff_attendance").select("staff_id, late_minutes").in("branch_id", branchIds).gte("work_date", from).lte("work_date", to),
     supabase.from("patient_feedback").select("rating").in("branch_id", branchIds).gte("created_at", fromTs).lte("created_at", toTs),
     supabase.from("complaints").select("status").in("branch_id", branchIds).gte("created_at", fromTs).lte("created_at", toTs),
     supabase.from("incidents").select("status").in("branch_id", branchIds).gte("occurred_at", fromTs).lte("occurred_at", toTs),
     supabase.from("audit_observations").select("status, target_date").in("branch_id", branchIds),
     supabase.from("patients").select("id", { count: "exact", head: true }).in("registered_branch_id", branchIds).gte("created_at", fromTs).lte("created_at", toTs),
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).in("branch_id", branchIds).gte("created_at", fromTs).lte("created_at", toTs),
   ]);
 
   const sum = <T,>(rows: T[] | null | undefined, f: (r: T) => number) => (rows ?? []).reduce((s, r) => s + f(r), 0);
@@ -51,7 +52,8 @@ export default async function MonthlyMisPage({ searchParams }: { searchParams: P
   const consults = ap.filter((a) => a.type === "consultation" && a.status === "completed").length;
   const procedures = ap.filter((a) => a.type === "procedure" && a.status === "completed").length;
   const led = (ledger.data ?? []) as { movement: string; qty: number; unit_cost_paise: number | null }[];
-  const value = (mv: string) => Math.round(-sum(led.filter((l) => l.movement === mv), (l) => Number(l.qty) * (l.unit_cost_paise ?? 0)));
+  // "+ 0" turns -0 into 0 so an empty month doesn't print "-₹0.00".
+  const value = (...mv: string[]) => Math.round(-sum(led.filter((l) => mv.includes(l.movement)), (l) => Number(l.qty) * (l.unit_cost_paise ?? 0))) + 0;
   const variance = Math.round(sum(led.filter((l) => l.movement === "adjustment"), (l) => Number(l.qty) * (l.unit_cost_paise ?? 0)));
   const attRows = (att.data ?? []) as { staff_id: string; late_minutes: number }[];
   const ratings = ((fb.data ?? []) as { rating: number }[]).map((r) => r.rating);
@@ -118,7 +120,8 @@ export default async function MonthlyMisPage({ searchParams }: { searchParams: P
         <Section
           title="Patient conversion"
           rows={[
-            ["Enquiries / holds", String(holds)],
+            ["New enquiries", String(enquiries.count ?? 0)],
+            ["Unconfirmed bookings (holds)", String(holds)],
             ["New patients", String(newPatients.count ?? 0)],
             ["Consultations completed", String(consults)],
             ["Procedures completed", String(procedures)],
@@ -129,7 +132,7 @@ export default async function MonthlyMisPage({ searchParams }: { searchParams: P
         <Section
           title="Inventory"
           rows={[
-            ["Consumption (at cost)", formatINR(value("consumption"))],
+            ["Consumption (at cost)", formatINR(value("consumption", "internal_issue"))],
             ["Product sales (at cost)", formatINR(value("sale"))],
             ["Write-offs (at cost)", formatINR(value("writeoff"))],
             ["Stock-take variance (at cost)", formatINR(variance)],

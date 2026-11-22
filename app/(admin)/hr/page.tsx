@@ -38,7 +38,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <PageHeader eyebrow={`HR · ${branch.name}`} title="HR & attendance" />
-      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="HR">
+      <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="HR">
         {tabs.map((t) => (
           <Link key={t.key} href={`/hr?tab=${t.key}`} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold", current.key === t.key ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text")}>
             {t.label}
@@ -279,10 +279,12 @@ async function People({ staffRows, staff, canEdit, canNote }: { staffRows: Staff
 
 async function SopRegister({ me, seeAll }: { me: string; seeAll: boolean }) {
   const supabase = await createClient();
-  const [{ data: docs }, { data: acks }] = await Promise.all([
+  const [{ data: docs }, { data: acks }, { data: roleRows }] = await Promise.all([
     supabase.from("sop_documents").select("id, title, version, effective_date, role_keys, file_path, approved_by, review_due").eq("status", "active").order("title"),
     supabase.from("sop_acknowledgements").select("id, staff_id, sop_document_id, employee_name, designation, acknowledged_at, signature, branches(code)").order("acknowledged_at", { ascending: false }),
+    supabase.from("roles").select("key, label"),
   ]);
+  const roleLabel = new Map((roleRows ?? []).map((r) => [r.key, r.label]));
   const links = await Promise.all(
     (docs ?? []).map(async (d) => [d.id, d.file_path ? (await supabase.storage.from("sop-documents").createSignedUrl(d.file_path, 3600)).data?.signedUrl ?? null : null] as const),
   );
@@ -297,7 +299,7 @@ async function SopRegister({ me, seeAll }: { me: string; seeAll: boolean }) {
               <span className="min-w-0 flex-1">
                 <span className="font-semibold">{d.title}</span> <span className="text-text-muted">v{d.version}</span>
                 <span className="block text-xs text-text-muted">
-                  For: {d.role_keys.join(", ")} · effective {formatDate(d.effective_date)}
+                  For: {d.role_keys.map((k: string) => roleLabel.get(k) ?? k).join(", ")} · effective {formatDate(d.effective_date)}
                   {d.review_due ? ` · review due ${formatDate(d.review_due)}` : ""}
                 </span>
               </span>
@@ -338,7 +340,7 @@ async function MonthlyReport({ month }: { month: string }) {
   const [{ data: att }, { data: leaves }, { data: staff }] = await Promise.all([
     supabase.from("staff_attendance").select("staff_id, late_minutes, check_in_at, check_out_at, break_minutes").gte("work_date", from).lte("work_date", to),
     supabase.from("leave_requests").select("staff_id, from_date, to_date").eq("status", "approved").lte("from_date", to).gte("to_date", from),
-    supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name"),
+    supabase.from("staff_profiles").select("id, full_name, role_key, roles(label)").eq("is_active", true).order("full_name"),
   ]);
   const rows = (staff ?? []).map((s) => {
     const mine = (att ?? []).filter((a) => a.staff_id === s.id);
@@ -346,7 +348,7 @@ async function MonthlyReport({ month }: { month: string }) {
     const leaveDays = (leaves ?? [])
       .filter((l) => l.staff_id === s.id)
       .reduce((d, l) => d + (Math.min(+new Date(l.to_date), +new Date(to)) - Math.max(+new Date(l.from_date), +new Date(from))) / 864e5 + 1, 0);
-    return { name: s.full_name, role: s.role_key, present: mine.length, late: mine.filter((a) => a.late_minutes > 0).length, lateMinutes: mine.reduce((t, a) => t + a.late_minutes, 0), hours: Math.round(hours * 10) / 10, leaveDays };
+    return { name: s.full_name, role: (s.roles as { label: string } | null)?.label ?? s.role_key, present: mine.length, late: mine.filter((a) => a.late_minutes > 0).length, lateMinutes: mine.reduce((t, a) => t + a.late_minutes, 0), hours: Math.round(hours * 10) / 10, leaveDays };
   });
   return (
     <Card>

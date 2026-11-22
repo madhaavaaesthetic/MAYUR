@@ -55,6 +55,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
     return m === 12 ? `${y! + 1}-01` : `${y}-${String(m! + 1).padStart(2, "0")}`;
   })();
   const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const shortMonth = (m: string) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
 
   return (
     <>
@@ -64,18 +65,18 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
         actions={
           <span className="flex items-center gap-3 text-sm font-semibold">
             <Link href={`/commissions?tab=${current.key}&m=${prev}`} className="text-peacock hover:underline">
-              ← {prev}
+              ← {shortMonth(prev)}
             </Link>
             {next <= today.slice(0, 7) && (
               <Link href={`/commissions?tab=${current.key}&m=${next}`} className="text-peacock hover:underline">
-                {next} →
+                {shortMonth(next)} →
               </Link>
             )}
           </span>
         }
       />
       {tabs.length > 1 && (
-        <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Incentives">
+        <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Incentives">
           {tabs.map((t) => (
             <Link key={t.key} href={`/commissions?tab=${t.key}&m=${month}`} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold", current.key === t.key ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text")}>
               {t.label}
@@ -256,7 +257,7 @@ async function TeamTab({ from, to, today, canPay, branchIds }: { from: string; t
 async function TargetsTab({ month, canEdit, branchIds }: { month: string; canEdit: boolean; branchIds: string[] }) {
   const supabase = await createClient();
   const [{ data: staff }, { data: targets }, ach] = await Promise.all([
-    supabase.from("staff_profiles").select("id, full_name, role_key, home_branch_id").eq("is_active", true).in("home_branch_id", branchIds).order("full_name"),
+    supabase.from("staff_profiles").select("id, full_name, role_key, home_branch_id, roles(label)").eq("is_active", true).in("home_branch_id", branchIds).order("full_name"),
     supabase.from("staff_targets").select("staff_id, metric, target_paise").eq("month", `${month}-01`),
     achievements(month, branchIds),
   ]);
@@ -269,6 +270,7 @@ async function TargetsTab({ month, canEdit, branchIds }: { month: string; canEdi
       <td className="py-2 pr-3 align-top">
         <div className="tabular-nums">
           {formatINR(a)}
+          {t ? <span className="text-xs text-text-muted"> of {formatINR(t)}</span> : null}
           {pct != null && <span className={cn("ml-2 text-xs font-semibold", pct >= 100 ? "text-status-completed" : pct >= 70 ? "text-text" : "text-status-no-show")}>{pct}%</span>}
         </div>
         {pct != null && (
@@ -299,7 +301,7 @@ async function TargetsTab({ month, canEdit, branchIds }: { month: string; canEdi
                 <tr key={s.id}>
                   <td className="px-5 py-2 align-top font-semibold">
                     {s.full_name}
-                    <span className="block text-xs font-normal text-text-muted">{s.role_key.replace("_", " ")}</span>
+                    <span className="block text-xs font-normal text-text-muted">{(s.roles as { label: string } | null)?.label ?? s.role_key}</span>
                   </td>
                   {cell(s.id, "sales")}
                   {cell(s.id, "performed")}

@@ -56,7 +56,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
         }
       />
       {!ctx.activeBranch && ctx.branches.length > 1 && <p className="-mt-3 mb-4 text-sm text-text-muted">Showing {branch.name}. Pick a branch in the top bar to see another.</p>}
-      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Operations">
+      <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Operations">
         {TABS.map((t) => (
           <Link
             key={t.key}

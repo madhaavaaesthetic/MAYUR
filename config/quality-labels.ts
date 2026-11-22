@@ -17,3 +17,11 @@ export const COMPLAINT_STEPS = [
   { key: "communicated", label: "Patient communication" },
   { key: "closed", label: "Closed" },
 ] as const;
+export const COMPLAINT_CATEGORIES: Record<string, string> = {
+  service: "Service",
+  clinical: "Clinical / treatment result",
+  billing: "Billing",
+  staff: "Staff behaviour",
+  facility: "Facility / hygiene",
+  other: "Other",
+};

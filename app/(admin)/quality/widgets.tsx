@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
-import { cn } from "@/lib/utils";
+import { cn, formatPhone } from "@/lib/utils";
 import { advanceComplaint, completeAudit, markReviewRequested, recordFeedback, registerComplaint, reportIncident, saveReviewSettings, startAudit, updateIncident, updateObservation } from "./actions";
 
 function useRun() {
@@ -27,7 +27,7 @@ function useRun() {
   return { error, ok, pending, run, router };
 }
 
-type Opt = { id: string; name: string };
+type Opt = { id: string; name: string; fullName?: string; phone?: string | null };
 
 // ───────── Incidents ─────────
 
@@ -58,7 +58,7 @@ export function IncidentForm({ branchId, patients, machines }: { branchId: strin
             <option value="severe">Severe (management alerted)</option>
           </Select>
         </Field>
-        <Field label="When" htmlFor="in-t" hint="Leave empty for now.">
+        <Field label="When" htmlFor="in-t" hint="Leave empty if it just happened.">
           <Input id="in-t" type="datetime-local" value={v.occurredAt} onChange={(e) => set({ occurredAt: e.target.value })} />
         </Field>
         <Field label="Patient (if any)" htmlFor="in-p">
@@ -147,7 +147,10 @@ export function ComplaintForm({ branchId, patients }: { branchId: string; patien
       {ok && <FormMessage tone="success">{ok}</FormMessage>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Patient" htmlFor="cp-p">
-          <Select id="cp-p" value={v.patientId} onChange={(e) => set({ patientId: e.target.value, name: patients.find((p) => p.id === e.target.value)?.name ?? v.name })}>
+          <Select id="cp-p" value={v.patientId} onChange={(e) => {
+              const p = patients.find((x) => x.id === e.target.value);
+              set({ patientId: e.target.value, name: p ? (p.fullName ?? p.name) : v.name, phone: p?.phone ? formatPhone(p.phone) : v.phone });
+            }}>
             <option value="">Not a registered patient</option>
             {patients.map((p) => (
               <option key={p.id} value={p.id}>

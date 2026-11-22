@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("staff_attendance")
-    .select("work_date, check_in_at, check_out_at, late_minutes, break_minutes, lunch_batch, handover_note, staff_profiles(full_name, employee_code, role_key), branches(code)")
+    .select("work_date, check_in_at, check_out_at, late_minutes, break_minutes, lunch_batch, handover_note, staff_profiles(full_name, employee_code, role_key, roles(label)), branches(code)")
     .gte("work_date", from)
     .lte("work_date", to)
     .order("work_date");
@@ -26,9 +26,9 @@ export async function GET(request: Request) {
   const lines = [
     ["Date", "Employee", "Employee code", "Role", "Branch", "Check in", "Check out", "Late minutes", "Break minutes", "Hours", "Lunch batch", "Handover"].join(","),
     ...(data ?? []).map((r) => {
-      const s = r.staff_profiles as { full_name: string; employee_code: string | null; role_key: string } | null;
+      const s = r.staff_profiles as { full_name: string; employee_code: string | null; role_key: string; roles: { label: string } | null } | null;
       const hours = r.check_out_at ? ((new Date(r.check_out_at).getTime() - new Date(r.check_in_at).getTime()) / 3.6e6 - r.break_minutes / 60).toFixed(2) : "";
-      return [r.work_date, s?.full_name, s?.employee_code, s?.role_key, (r.branches as { code: string } | null)?.code, t(r.check_in_at), t(r.check_out_at), r.late_minutes, r.break_minutes, hours, r.lunch_batch, r.handover_note]
+      return [r.work_date, s?.full_name, s?.employee_code, s?.roles?.label ?? s?.role_key, (r.branches as { code: string } | null)?.code, t(r.check_in_at), t(r.check_out_at), r.late_minutes, r.break_minutes, hours, r.lunch_batch, r.handover_note]
         .map(csv)
         .join(",");
     }),

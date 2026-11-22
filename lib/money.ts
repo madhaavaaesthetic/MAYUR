@@ -8,6 +8,7 @@ const inrWhole = new Intl.NumberFormat("en-IN", { style: "currency", currency: "
 
 /** 450050 → "₹4,500.50"; whole rupees drop the decimals when `compact` is set. */
 export function formatINR(paise: number, { compact = false }: { compact?: boolean } = {}) {
+  paise = paise + 0; // -0 → 0, never "-₹0.00"
   if (compact && paise % 100 === 0) return inrWhole.format(paise / 100);
   return inr.format(paise / 100);
 }

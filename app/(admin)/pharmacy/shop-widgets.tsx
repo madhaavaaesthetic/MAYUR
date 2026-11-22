@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { FormMessage, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { paiseToRupeesInput, rupeesToPaise } from "@/lib/money";
 import type { PromoValues } from "@/lib/promo-values";
 import { savePromo, saveShopItem, setOrderStatus, setPromoActive, uploadShopImage } from "./shop-actions";
@@ -104,29 +104,48 @@ export function ShopItemEditor({
 
 export function PromoForm({ id, initial }: { id: string | null; initial: PromoValues }) {
   const [v, setV] = useState(initial);
+  const k = id ?? "new";
   const set = (p: Partial<PromoValues>) => setV((x) => ({ ...x, ...p }));
   const { error, ok, pending, run } = useRun();
   return (
     <div className="flex flex-col gap-2">
       {error && <FormMessage>{error}</FormMessage>}
       {ok && <FormMessage tone="success">{ok}</FormMessage>}
-      <div className="grid gap-2 sm:grid-cols-4">
-        <Input aria-label="Code" placeholder="CODE" value={v.code} onChange={(e) => set({ code: e.target.value.toUpperCase() })} maxLength={20} />
-        <Select aria-label="Type" value={v.kind} onChange={(e) => set({ kind: e.target.value as "percent" | "amount" })}>
-          <option value="percent">% off</option>
-          <option value="amount">₹ off</option>
-        </Select>
-        <Input aria-label="Value" inputMode="decimal" placeholder={v.kind === "percent" ? "e.g. 10" : "₹ e.g. 100"} value={v.value} onChange={(e) => set({ value: e.target.value })} />
-        <Input aria-label="Minimum order ₹" inputMode="decimal" placeholder="Min order ₹" value={v.minOrder} onChange={(e) => set({ minOrder: e.target.value })} />
-        <Input aria-label="Maximum discount ₹" inputMode="decimal" placeholder="Max discount ₹" value={v.maxDiscount} onChange={(e) => set({ maxDiscount: e.target.value })} />
-        <Input aria-label="From" type="date" value={v.startsOn} onChange={(e) => set({ startsOn: e.target.value })} />
-        <Input aria-label="Until" type="date" value={v.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />
-        <Input aria-label="Total uses" inputMode="numeric" placeholder="Total uses (blank = no limit)" value={v.usageLimit} onChange={(e) => set({ usageLimit: e.target.value.replace(/\D/g, "") })} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Code" htmlFor={`pr-code-${k}`} required hint="What the patient types at checkout.">
+          <Input id={`pr-code-${k}`} placeholder="e.g. WELCOME10" value={v.code} onChange={(e) => set({ code: e.target.value.toUpperCase() })} maxLength={20} />
+        </Field>
+        <Field label="Discount" htmlFor={`pr-val-${k}`} required>
+          <div className="flex gap-2">
+            <Input id={`pr-val-${k}`} inputMode="decimal" placeholder={v.kind === "percent" ? "10" : "100"} value={v.value} onChange={(e) => set({ value: e.target.value })} />
+            <Select aria-label="Discount type" className="w-28" value={v.kind} onChange={(e) => set({ kind: e.target.value as "percent" | "amount" })}>
+              <option value="percent">% off</option>
+              <option value="amount">₹ off</option>
+            </Select>
+          </div>
+        </Field>
+        <Field label="Minimum order (₹)" htmlFor={`pr-min-${k}`}>
+          <Input id={`pr-min-${k}`} inputMode="decimal" placeholder="No minimum" value={v.minOrder} onChange={(e) => set({ minOrder: e.target.value })} />
+        </Field>
+        <Field label="Maximum discount (₹)" htmlFor={`pr-max-${k}`}>
+          <Input id={`pr-max-${k}`} inputMode="decimal" placeholder="No cap" value={v.maxDiscount} onChange={(e) => set({ maxDiscount: e.target.value })} />
+        </Field>
+        <Field label="Valid from" htmlFor={`pr-from-${k}`}>
+          <Input id={`pr-from-${k}`} type="date" value={v.startsOn} onChange={(e) => set({ startsOn: e.target.value })} />
+        </Field>
+        <Field label="Valid until" htmlFor={`pr-to-${k}`}>
+          <Input id={`pr-to-${k}`} type="date" value={v.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />
+        </Field>
+        <Field label="Total uses" htmlFor={`pr-tot-${k}`}>
+          <Input id={`pr-tot-${k}`} inputMode="numeric" placeholder="No limit" value={v.usageLimit} onChange={(e) => set({ usageLimit: e.target.value.replace(/\D/g, "") })} />
+        </Field>
+        <Field label="Uses per patient" htmlFor={`pr-pp-${k}`}>
+          <Input id={`pr-pp-${k}`} inputMode="numeric" value={v.perPatient} onChange={(e) => set({ perPatient: e.target.value.replace(/\D/g, "") })} />
+        </Field>
       </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr_160px]">
-        <Input aria-label="Description" placeholder="Description (staff only)" value={v.description} onChange={(e) => set({ description: e.target.value })} maxLength={200} />
-        <Input aria-label="Uses per patient" inputMode="numeric" placeholder="Uses per patient" value={v.perPatient} onChange={(e) => set({ perPatient: e.target.value.replace(/\D/g, "") })} />
-      </div>
+      <Field label="Note (staff only)" htmlFor={`pr-note-${k}`}>
+        <Input id={`pr-note-${k}`} placeholder="e.g. Diwali offer" value={v.description} onChange={(e) => set({ description: e.target.value })} maxLength={200} />
+      </Field>
       <Button
         type="button"
         size="sm"

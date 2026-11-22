@@ -347,7 +347,7 @@ export default async function PatientPage({
         )}
       </div>
 
-      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Patient record">
+      <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Patient record">
         {tabs.map((t) => (
           <Link
             key={t.key}

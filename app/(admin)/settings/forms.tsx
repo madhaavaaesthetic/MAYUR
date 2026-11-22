@@ -17,7 +17,6 @@ export function BranchDetailsForm({ action, initial }: { action: Action; initial
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="flex flex-col gap-4 p-5" noValidate>
-      <Status state={state} />
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Branch name" htmlFor="name" required>
           <Input id="name" name="name" defaultValue={initial.name} />
@@ -52,6 +51,7 @@ export function BranchDetailsForm({ action, initial }: { action: Action; initial
           </Field>
         </div>
       </div>
+      <Status state={state} />
       <Button type="submit" disabled={pending} className="self-end">
         {pending ? "Saving…" : "Save details"}
       </Button>
@@ -70,7 +70,6 @@ export function HoursForm({ action, initial }: { action: Action; initial: DayHou
 
   return (
     <form action={formAction} className="flex flex-col gap-4 p-5" noValidate>
-      <Status state={state} />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -120,6 +119,7 @@ export function HoursForm({ action, initial }: { action: Action; initial: DayHou
         </table>
       </div>
       <p className="text-xs text-text-muted">Leave both break fields empty for no break that day.</p>
+      <Status state={state} />
       <Button type="submit" disabled={pending} className="self-end">
         {pending ? "Saving…" : "Save hours"}
       </Button>
@@ -158,7 +158,6 @@ export function BookingRulesForm({ action, initial, flags }: { action: Action; i
   ];
   return (
     <form action={formAction} className="flex flex-col gap-4 p-5" noValidate>
-      <Status state={state} />
       <div className="grid gap-4 md:grid-cols-2">
         {fields.map((f) => (
           <Field key={f.key} label={f.label} htmlFor={f.key} hint={f.hint}>
@@ -199,6 +198,7 @@ export function BookingRulesForm({ action, initial, flags }: { action: Action; i
           </span>
         </label>
       </div>
+      <Status state={state} />
       <Button type="submit" disabled={pending} className="self-end">
         {pending ? "Saving…" : "Save rules"}
       </Button>

@@ -56,7 +56,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader eyebrow={`Pharmacy & stock · ${branch.name}`} title="Inventory" actions={can(ctx, "billing", "create") && <Link href="/billing/new" className={buttonClass("primary", "sm")}>Sell products</Link>} />
       {!ctx.activeBranch && ctx.branches.length > 1 && <p className="-mt-3 mb-4 text-sm text-text-muted">Showing {branch.name}. Pick a branch in the top bar to see another.</p>}
-      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Inventory">
+      <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Inventory">
         {TABS.map((t) => (
           <Link key={t.key} href={`/pharmacy?tab=${t.key}`} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold", current.key === t.key ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text")}>
             {t.label}

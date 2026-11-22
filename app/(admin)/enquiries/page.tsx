@@ -89,7 +89,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
           </div>
         ))}
       </dl>
-      <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-border" aria-label="Enquiries">
+      <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Enquiries">
         {TABS.map((t) => (
           <Link key={t.key} href={`/enquiries?tab=${t.key}${mine && t.key !== "new" ? "&mine=1" : ""}`} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold", current.key === t.key ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text")}>
             {t.label}
