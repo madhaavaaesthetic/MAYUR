@@ -4,7 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
-import { EMPTY_PROMO, OrderStaffActions, PromoForm, PromoToggle, ShopItemEditor, promoToValues } from "./shop-widgets";
+import { EMPTY_PROMO, promoToValues } from "@/lib/promo-values";
+import { OrderStaffActions, PromoForm, PromoToggle, ShopItemEditor } from "./shop-widgets";
 
 const ORDER_TONE: Record<string, "neutral" | "warning" | "info" | "success" | "danger"> = { placed: "warning", paid: "info", ready: "success", collected: "neutral", cancelled: "neutral" };
 
@@ -97,15 +98,21 @@ export async function OnlineShopTab({ canEdit }: { canEdit: boolean }) {
         <ul className="divide-y divide-border">
           {(products ?? []).map((p) => {
             const it = byProduct.get(p.id);
+            const img = it?.image_path ? supabase.storage.from("shop-images").getPublicUrl(it.image_path).data.publicUrl : null;
             return (
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm">
+                {img ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={img} alt="" className="size-10 rounded-[var(--radius-control)] border border-border object-cover" />
+                ) : (
+                  <span className="grid size-10 place-items-center rounded-[var(--radius-control)] border border-dashed border-border text-[10px] text-text-muted">No photo</span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">{[p.name, p.strength].filter(Boolean).join(" ")}</span>
                   <span className="text-text-muted"> · {formatINR(p.selling_price_paise)} / {p.unit}</span>
                   {it?.category && <span className="text-text-muted"> · {it.category}</span>}
                 </span>
                 {it ? <Badge tone={it.visible ? "success" : "neutral"}>{it.visible ? "In shop" : "Hidden"}</Badge> : <Badge tone="neutral">Not listed</Badge>}
-                {it?.image_path && <Badge tone="info">Photo</Badge>}
                 {canEdit && (
                   <ShopItemEditor
                     productId={p.id}

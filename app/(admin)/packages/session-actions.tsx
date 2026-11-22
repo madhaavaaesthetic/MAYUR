@@ -73,14 +73,14 @@ function CompletePanel({
           </div>
         ))}
       </div>
-      <Input className="mt-3 h-9" placeholder="Notes (product, dose, settings, reaction…)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+      <Input aria-label="Notes (product, dose, settings, reaction…)" className="mt-3 h-9" placeholder="Notes (product, dose, settings, reaction…)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
 
       {signoffEnabled && !detailsOnly && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           {otpSentTo ? (
             <>
               <span className="text-text-muted">Code sent to {otpSentTo}</span>
-              <Input className="h-9 w-28 tabular-nums" inputMode="numeric" placeholder="Code" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
+              <Input aria-label="Verification code" className="h-9 w-28 tabular-nums" inputMode="numeric" placeholder="Code" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
             </>
           ) : (
             <button

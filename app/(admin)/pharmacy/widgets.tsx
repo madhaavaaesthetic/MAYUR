@@ -1,5 +1,6 @@
 "use client";
 
+import { EMPTY_PRODUCT, EMPTY_VENDOR } from "@/lib/pharmacy-forms";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
@@ -62,10 +63,6 @@ function ProductSelect({ products, value, onChange, label = "Product" }: { produ
 
 // ───────── Product & vendor masters ─────────
 
-export const EMPTY_PRODUCT: ProductInput = {
-  id: null, name: "", genericName: "", strength: "", sku: "", barcode: "", categoryId: "", kind: "otc", purpose: "resale", unit: "", packSize: "1",
-  hsn: "", gstPct: "12", mrp: "", sellingPrice: "", batchTracked: true, reorderLevel: "0", storageNote: "", isActive: true,
-};
 
 export function ProductForm({ initial, categories, label }: { initial: ProductInput; categories: Opt[]; label: string }) {
   const [open, setOpen] = useState(false);
@@ -167,7 +164,6 @@ export function BranchStockSettings({ productId, branchId, reorder, rack }: { pr
   );
 }
 
-export const EMPTY_VENDOR: VendorInput = { id: null, name: "", gstin: "", contactPerson: "", phone: "", email: "", address: "", notes: "", isActive: true };
 
 export function VendorForm({ initial }: { initial: VendorInput }) {
   const [open, setOpen] = useState(false);
@@ -259,9 +255,9 @@ export function PurchaseOrderForm({ branchId, vendors, products, initial }: { br
             <div className="col-span-2 sm:col-span-1">
               <ProductSelect products={products} value={r.productId} onChange={(id) => pick(i, id)} />
             </div>
-            <Input className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
-            <Input className="h-9" inputMode="decimal" placeholder="Cost" value={r.rate} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, rate: e.target.value } : y)))} />
-            <Input className="h-9" inputMode="decimal" placeholder="GST" value={r.gst} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, gst: e.target.value } : y)))} />
+            <Input aria-label="Quantity" className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
+            <Input aria-label="Cost per unit" className="h-9" inputMode="decimal" placeholder="Cost" value={r.rate} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, rate: e.target.value } : y)))} />
+            <Input aria-label="GST %" className="h-9" inputMode="decimal" placeholder="GST" value={r.gst} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, gst: e.target.value } : y)))} />
             <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : x))} className="px-2 text-text-muted hover:text-destructive" aria-label="Remove line">
               <Trash2 className="size-4" aria-hidden />
             </button>
@@ -376,7 +372,7 @@ export function ReceiveForm({ branchId, poId, vendorId, vendors, products, initi
                     {r.poItemId ? <span className="text-sm font-semibold">{p?.name}</span> : <ProductSelect products={products} value={r.productId} onChange={(id) => pick(i, id)} />}
                   </td>
                   <td className="p-1">
-                    <Input className="h-9" value={r.batchNo} disabled={p ? !p.batchTracked : false} placeholder={p && !p.batchTracked ? "—" : "Batch"} onChange={(e) => set(i, { batchNo: e.target.value })} />
+                    <Input aria-label="Batch no." className="h-9" value={r.batchNo} disabled={p ? !p.batchTracked : false} placeholder={p && !p.batchTracked ? "—" : "Batch"} onChange={(e) => set(i, { batchNo: e.target.value })} />
                   </td>
                   <td className="p-1">
                     <Input className="h-9" type="date" value={r.expiry} disabled={p ? !p.batchTracked : false} onChange={(e) => set(i, { expiry: e.target.value })} />
@@ -509,7 +505,7 @@ export function TransferForm({ branchId, branches, products }: { branchId: strin
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[2fr_1fr_auto] gap-2">
           <ProductSelect products={products} value={r.productId} onChange={(id) => setRows((x) => x.map((y, j) => (j === i ? { ...y, productId: id } : y)))} />
-          <Input className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
+          <Input aria-label="Quantity" className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
           <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : x))} className="px-2 text-text-muted hover:text-destructive" aria-label="Remove line">
             <Trash2 className="size-4" aria-hidden />
           </button>
@@ -518,7 +514,7 @@ export function TransferForm({ branchId, branches, products }: { branchId: strin
       <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
         <Plus className="size-4" aria-hidden /> Add product
       </button>
-      <Input placeholder="Note" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
+      <Input aria-label="Note" placeholder="Note" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
       <Button
         type="button"
         size="sm"
@@ -539,7 +535,7 @@ export function TransferForm({ branchId, branches, products }: { branchId: strin
 }
 
 export function TransferActions({ transfer, lines, requested, canDispatch, canReceive }: {
-  transfer: { id: string; status: string; fromBranch: string; toBranch: string };
+  transfer: { id: string; status: string; fromBranch: string; toBranch: string; toName: string };
   lines: { id: string; product: string; batch: string; qty: number }[];
   requested: { productId: string; product: string; qty: number }[];
   canDispatch: boolean;
@@ -587,7 +583,7 @@ export function TransferActions({ transfer, lines, requested, canDispatch, canRe
       )}
       {transfer.status === "dispatched" && canReceive && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold">Receive at this branch — count what arrived</p>
+          <p className="text-sm font-semibold">Receive at {transfer.toName}: count what arrived</p>
           {lines.map((l) => (
             <div key={l.id} className="grid items-center gap-2 text-sm sm:grid-cols-[2fr_1fr_2fr]">
               <span>
@@ -595,7 +591,7 @@ export function TransferActions({ transfer, lines, requested, canDispatch, canRe
               </span>
               <Input className="h-9" inputMode="decimal" value={got[l.id]?.qty ?? ""} onChange={(e) => setGot((x) => ({ ...x, [l.id]: { ...x[l.id]!, qty: e.target.value } }))} aria-label="Received quantity" />
               {Number(got[l.id]?.qty) < l.qty && (
-                <Input className="h-9" placeholder="What happened to the rest?" value={got[l.id]?.note ?? ""} onChange={(e) => setGot((x) => ({ ...x, [l.id]: { ...x[l.id]!, note: e.target.value } }))} />
+                <Input aria-label="What happened to the rest?" className="h-9" placeholder="What happened to the rest?" value={got[l.id]?.note ?? ""} onChange={(e) => setGot((x) => ({ ...x, [l.id]: { ...x[l.id]!, note: e.target.value } }))} />
               )}
             </div>
           ))}
@@ -663,11 +659,11 @@ export function AdjustForm({ branchId, products, batches, canAdjust }: { branchI
           {kind === "opening" ? (
             <>
               <ProductSelect products={products} value={r.productId} onChange={(id) => set(i, { productId: id, cost: toRupees(products.find((p) => p.id === id)?.costPaise || null) })} />
-              <Input className="h-9" placeholder="Batch no." value={r.batchNo} onChange={(e) => set(i, { batchNo: e.target.value })} />
+              <Input aria-label="Batch no." className="h-9" placeholder="Batch no." value={r.batchNo} onChange={(e) => set(i, { batchNo: e.target.value })} />
               <Input className="h-9" type="date" aria-label="Expiry" value={r.expiry} onChange={(e) => set(i, { expiry: e.target.value })} />
               <span className="grid grid-cols-2 gap-2">
-                <Input className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} />
-                <Input className="h-9" inputMode="decimal" placeholder="Cost ₹" value={r.cost} onChange={(e) => set(i, { cost: e.target.value })} />
+                <Input aria-label="Quantity" className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} />
+                <Input aria-label="Cost per unit" className="h-9" inputMode="decimal" placeholder="Cost ₹" value={r.cost} onChange={(e) => set(i, { cost: e.target.value })} />
               </span>
             </>
           ) : (
@@ -680,7 +676,7 @@ export function AdjustForm({ branchId, products, batches, canAdjust }: { branchI
                   </option>
                 ))}
               </Select>
-              <Input className="h-9" inputMode="decimal" placeholder={kind === "stock_take" ? "Counted" : kind === "writeoff" ? "Qty to remove" : "+/− qty"} value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} />
+              <Input aria-label="Quantity" className="h-9" inputMode="decimal" placeholder={kind === "stock_take" ? "Counted" : kind === "writeoff" ? "Qty to remove" : "+/− qty"} value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} />
               {kind === "writeoff" ? (
                 <Select aria-label="Reason" className="h-9" value={r.reason} onChange={(e) => set(i, { reason: e.target.value })}>
                   <option value="expired">Expired</option>
@@ -741,7 +737,7 @@ export function IssueStockForm({ branchId, products, staff, rooms, requestId = n
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[2fr_1fr_auto] gap-2">
           <ProductSelect products={products} value={r.productId} onChange={(id) => setRows((x) => x.map((y, j) => (j === i ? { ...y, productId: id } : y)))} />
-          <Input className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
+          <Input aria-label="Quantity" className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
           <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : x))} className="px-2 text-text-muted hover:text-destructive" aria-label="Remove line">
             <Trash2 className="size-4" aria-hidden />
           </button>
@@ -750,7 +746,7 @@ export function IssueStockForm({ branchId, products, staff, rooms, requestId = n
       <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
         <Plus className="size-4" aria-hidden /> Add product
       </button>
-      <Input placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+      <Input aria-label="Note" placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
       <Button
         type="button"
         size="sm"
@@ -788,7 +784,7 @@ export function StockRequestActions({ id, branchId, products, staff, rooms, requ
       <button type="button" className={buttonClass("secondary", "sm")} onClick={() => setIssuing(true)}>
         Issue from stock
       </button>
-      <Input className="h-8 w-56" placeholder="Note / reason" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Input aria-label="Note / reason" className="h-8 w-56" placeholder="Note / reason" value={note} onChange={(e) => setNote(e.target.value)} />
       <button type="button" disabled={pending} className={buttonClass("secondary", "sm")} onClick={() => run(() => handleStockRequest(id, "ordered", note))}>
         Ordered
       </button>

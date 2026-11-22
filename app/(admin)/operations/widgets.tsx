@@ -402,7 +402,7 @@ export function IssueActions({ issueId, status }: { issueId: string; status: str
           Acknowledge
         </button>
       )}
-      <Input className="h-8 w-64" placeholder="How it was resolved" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
+      <Input aria-label="How it was resolved" className="h-8 w-64" placeholder="How it was resolved" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
       <button type="button" disabled={pending || !text.trim()} className={buttonClass("secondary", "sm")} onClick={() => run(() => resolveIssue(issueId, "resolved", text))}>
         <Check className="size-3.5" aria-hidden /> Resolve
       </button>
@@ -432,7 +432,7 @@ export function StockRequestForm({ branchId }: { branchId: string }) {
       <button type="button" onClick={() => setRows((x) => [...x, { name: "", qty: "", note: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
         <Plus className="size-4" aria-hidden /> Add item
       </button>
-      <Input placeholder="Why it's needed (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
+      <Input aria-label="Why it's needed" placeholder="Why it's needed (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
       <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => requestStock(branchId, rows, notes), "Sent to the inventory in-charge.", () => (setRows([{ name: "", qty: "", note: "" }]), setNotes("")))}>
         Send request
       </Button>

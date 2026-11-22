@@ -87,7 +87,7 @@ export default async function TransferPage({ params }: { params: Promise<{ id: s
               </ul>
             )}
             <TransferActions
-              transfer={{ id: t.id, status: t.status, fromBranch: t.from_branch_id, toBranch: t.to_branch_id }}
+              transfer={{ id: t.id, status: t.status, fromBranch: t.from_branch_id, toBranch: t.to_branch_id, toName: (t.to as { name: string } | null)?.name ?? "the receiving branch" }}
               requested={(requested ?? []).map((r) => ({ productId: r.product_id, product: (r.products as { name: string } | null)?.name ?? "", qty: Number(r.qty) }))}
               lines={(lines ?? []).map((l) => ({
                 id: l.id,

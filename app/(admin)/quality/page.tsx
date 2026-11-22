@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { reviewSettings } from "@/lib/settings";
-import { COMPLAINT_STEPS, ComplaintForm, ComplaintNext, INCIDENT_KINDS, IncidentActions, IncidentForm, ObservationActions, ReviewSettingsForm, StartAuditButton } from "./widgets";
+import { COMPLAINT_STEPS, INCIDENT_KINDS } from "@/config/quality-labels";
+import { ComplaintForm, ComplaintNext, IncidentActions, IncidentForm, ObservationActions, ReviewSettingsForm, StartAuditButton } from "./widgets";
 
 export const metadata: Metadata = { title: "Quality" };
 

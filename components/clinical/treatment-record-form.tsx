@@ -272,7 +272,7 @@ export function TreatmentRecordForm({
             {otpSentTo ? (
               <>
                 <span className="text-text-muted">Sign-off code sent to {otpSentTo}</span>
-                <Input className="h-9 w-28 tabular-nums" inputMode="numeric" placeholder="Code" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
+                <Input aria-label="Verification code" className="h-9 w-28 tabular-nums" inputMode="numeric" placeholder="Code" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
               </>
             ) : (
               <button

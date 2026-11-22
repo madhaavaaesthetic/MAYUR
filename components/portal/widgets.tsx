@@ -387,7 +387,7 @@ export function Checkout({ subtotal, branches, defaultBranch, online }: { subtot
       <div className="flex flex-col gap-1 text-sm">
         <span className="font-semibold">Promo code</span>
         <div className="flex gap-2">
-          <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={20} placeholder="e.g. WELCOME10" />
+          <Input aria-label="Promo code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={20} placeholder="e.g. WELCOME10" />
           <Button
             type="button"
             variant="secondary"

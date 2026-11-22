@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPLAINT_STEPS, INCIDENT_KINDS } from "@/config/quality-labels";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
@@ -30,15 +31,6 @@ type Opt = { id: string; name: string };
 
 // ───────── Incidents ─────────
 
-export const INCIDENT_KINDS = {
-  reaction: "Unexpected reaction",
-  medical_emergency: "Medical emergency",
-  equipment_malfunction: "Equipment malfunction",
-  infection_breach: "Infection-control breach",
-  referral: "Referral to higher-level care",
-  data_breach: "Data breach / privacy",
-  other: "Other",
-} as const;
 
 export function IncidentForm({ branchId, patients, machines }: { branchId: string; patients: Opt[]; machines: Opt[] }) {
   const blank = { kind: "reaction", severity: "minor", occurredAt: "", patientId: "", equipmentId: "", description: "", immediateAction: "", doctorInformed: false };
@@ -122,7 +114,7 @@ export function IncidentActions({ id, status, canReview, canClose }: { id: strin
       {error && <p className="text-xs text-destructive">{error}</p>}
       {canReview && (
         <div className="flex gap-2">
-          <Input className="h-9" placeholder="Clinical review" value={a} onChange={(e) => setA(e.target.value)} />
+          <Input aria-label="Clinical review" className="h-9" placeholder="Clinical review" value={a} onChange={(e) => setA(e.target.value)} />
           <button type="button" disabled={pending || !a.trim()} className={buttonClass("secondary", "sm")} onClick={() => run(() => updateIncident(id, "review", a, ""), undefined, () => setA(""))}>
             Save review
           </button>
@@ -130,8 +122,8 @@ export function IncidentActions({ id, status, canReview, canClose }: { id: strin
       )}
       {canClose && (
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <Input className="h-9" placeholder="Root cause" value={b} onChange={(e) => setB(e.target.value)} />
-          <Input className="h-9" placeholder="Preventive action" value={a} onChange={(e) => setA(e.target.value)} />
+          <Input aria-label="Root cause" className="h-9" placeholder="Root cause" value={b} onChange={(e) => setB(e.target.value)} />
+          <Input aria-label="Preventive action" className="h-9" placeholder="Preventive action" value={a} onChange={(e) => setA(e.target.value)} />
           <button type="button" disabled={pending || !a.trim() || !b.trim()} className={buttonClass("primary", "sm")} onClick={() => run(() => updateIncident(id, "close", b, a))}>
             Close
           </button>
@@ -143,14 +135,6 @@ export function IncidentActions({ id, status, canReview, canClose }: { id: strin
 
 // ───────── Complaints ─────────
 
-export const COMPLAINT_STEPS = [
-  { key: "manager_informed", label: "Registered & manager informed" },
-  { key: "clinical_review", label: "Clinical review" },
-  { key: "investigating", label: "Investigation" },
-  { key: "resolved", label: "Resolution" },
-  { key: "communicated", label: "Patient communication" },
-  { key: "closed", label: "Closed" },
-] as const;
 
 export function ComplaintForm({ branchId, patients }: { branchId: string; patients: Opt[] }) {
   const blank = { patientId: "", name: "", phone: "", channel: "in_person", category: "service", isClinical: false, description: "" };
@@ -224,7 +208,7 @@ export function ComplaintNext({ id, status, isClinical, hasReview, canClinical, 
   if (!step.allowed) return <p className="mt-2 text-xs text-text-muted">Next: {step.label}</p>;
   return (
     <div className="mt-2 flex flex-wrap gap-2">
-      {step.key !== "close" && <Input className="h-9 min-w-64 flex-1" placeholder={step.label} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />}
+      {step.key !== "close" && <Input aria-label={step.label} className="h-9 min-w-64 flex-1" placeholder={step.label} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />}
       <button type="button" disabled={pending || (step.key !== "close" && !text.trim())} className={buttonClass("secondary", "sm")} onClick={() => run(() => advanceComplaint(id, step!.key, text), undefined, () => setText(""))}>
         {step.key === "close" ? "Close complaint" : `Save ${step.label.toLowerCase()}`}
       </button>
@@ -397,7 +381,7 @@ export function AuditRunner({ auditId, initial }: { auditId: string; initial: Au
               </span>
             </div>
             {r.result === "fail" && (
-              <Input className="mt-2 h-9" placeholder="Observation: what is not compliant?" value={r.note ?? ""} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)))} />
+              <Input aria-label="Observation: what is not compliant?" className="mt-2 h-9" placeholder="Observation: what is not compliant?" value={r.note ?? ""} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)))} />
             )}
           </li>
         ))}
@@ -429,14 +413,14 @@ export function ObservationActions({ id, status, isMine, canManage, staff }: { i
               </option>
             ))}
           </Select>
-          <Input className="h-9" placeholder="Corrective action" value={v.action} onChange={(e) => setV((x) => ({ ...x, action: e.target.value }))} />
+          <Input aria-label="Corrective action" className="h-9" placeholder="Corrective action" value={v.action} onChange={(e) => setV((x) => ({ ...x, action: e.target.value }))} />
           <Input className="h-9" type="date" aria-label="Target date" value={v.target} onChange={(e) => setV((x) => ({ ...x, target: e.target.value }))} />
           {btn(status === "open" ? "Assign" : "Reassign", "assign", !v.responsibleId || !v.action.trim() || !v.target)}
         </div>
       )}
       {status === "assigned" && (isMine || canManage) && (
         <div className="flex gap-2">
-          <Input className="h-9" placeholder="What was done" value={v.note} onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} />
+          <Input aria-label="What was done" className="h-9" placeholder="What was done" value={v.note} onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} />
           {btn("Mark done", "done", !v.note.trim())}
         </div>
       )}

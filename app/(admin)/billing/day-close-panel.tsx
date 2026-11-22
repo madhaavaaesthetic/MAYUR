@@ -85,7 +85,7 @@ export function DayClosePanel({
                     </Link>
                     {canWaive && (
                       <>
-                        <Input className="h-8 w-48" placeholder="Why not billed" value={waive[u.id] ?? ""} onChange={(e) => setWaive((x) => ({ ...x, [u.id]: e.target.value }))} />
+                        <Input aria-label="Why not billed" className="h-8 w-48" placeholder="Why not billed" value={waive[u.id] ?? ""} onChange={(e) => setWaive((x) => ({ ...x, [u.id]: e.target.value }))} />
                         <button type="button" disabled={pending || (waive[u.id] ?? "").trim().length < 5} className={buttonClass("ghost", "sm")} onClick={() => run(() => waiveBilling(u.id, waive[u.id]!))}>
                           No charge
                         </button>

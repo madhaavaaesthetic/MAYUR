@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { OnlineOrdersTab, OnlineShopTab } from "./shop-tabs";
-import { AdjustForm, EMPTY_PRODUCT, EMPTY_VENDOR, IssueStockForm, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
+import { EMPTY_PRODUCT, EMPTY_VENDOR } from "@/lib/pharmacy-forms";
+import { AdjustForm, IssueStockForm, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
 
 export const metadata: Metadata = { title: "Pharmacy & stock" };
 
@@ -220,7 +221,7 @@ async function DispenseTab({ branchId, canSell }: { branchId: string; canSell: b
                   {(r.patients as { full_name: string; code: string } | null)?.full_name} <span className="font-normal text-text-muted">· {(r.patients as { code: string } | null)?.code}</span>
                 </p>
                 <p className="text-xs text-text-muted">
-                  {formatDateTime(r.created_at)} · Dr {(r.doctor as { full_name: string } | null)?.full_name ?? "—"} · {items.map((i) => [i.drug, i.strength].filter(Boolean).join(" ")).join(", ")}
+                  {formatDateTime(r.created_at)} · {(r.doctor as { full_name: string } | null)?.full_name ?? "Doctor not recorded"} · {items.map((i) => [i.drug, i.strength].filter(Boolean).join(" ")).join(", ")}
                 </p>
               </div>
               {r.dispensed_invoice_id ? (

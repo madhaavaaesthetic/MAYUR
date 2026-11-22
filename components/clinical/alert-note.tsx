@@ -16,7 +16,7 @@ export function AlertNote({ patientId, note, canEdit }: { patientId: string; not
   if (editing) {
     return (
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-status-scheduled bg-status-scheduled-tint px-4 py-3">
-        <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={300} placeholder="e.g. Allergic to lidocaine · prefers a female therapist" className="h-9 min-w-64 flex-1" />
+        <Input aria-label="Alert note" autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={300} placeholder="e.g. Allergic to lidocaine · prefers a female therapist" className="h-9 min-w-64 flex-1" />
         <button
           type="button"
           disabled={pending}

@@ -172,7 +172,7 @@ export function DecisionButtons({ id, type, own }: { id: string; type: "leave" |
     );
   return (
     <span className="flex flex-wrap items-center gap-2">
-      {type === "leave" && <Input className="h-8 w-44" placeholder="Note (needed to reject)" value={note} onChange={(e) => setNote(e.target.value)} />}
+      {type === "leave" && <Input aria-label="Note (needed to reject)" className="h-8 w-44" placeholder="Note (needed to reject)" value={note} onChange={(e) => setNote(e.target.value)} />}
       <button type="button" disabled={pending} className={buttonClass("secondary", "sm")} onClick={() => run(() => (type === "leave" ? decideLeave(id, "approved", note) : decideShiftChange(id, "approved")))}>
         Approve
       </button>
@@ -327,7 +327,7 @@ export function ConductNoteForm({ staff }: { staff: Opt[] }) {
           <option value="appreciation">Appreciation</option>
           <option value="other">Other</option>
         </Select>
-        <Input className="h-9" placeholder="Note" value={v.note} onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} maxLength={500} />
+        <Input aria-label="Note" className="h-9" placeholder="Note" value={v.note} onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} maxLength={500} />
         <button type="button" disabled={pending || !v.staffId} className={buttonClass("secondary", "sm")} onClick={() => run(() => addConductNote(v.staffId, v.kind, v.note), "Recorded.", () => setV(blank))}>
           Add
         </button>

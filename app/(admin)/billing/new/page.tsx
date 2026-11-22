@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/card";
+import { REVENUE_SOURCES } from "@/config/billing";
 import { can, requirePermission } from "@/lib/auth/staff";
 import type { DraftLine } from "@/lib/invoice";
 import { createClient } from "@/lib/supabase/server";
@@ -202,6 +203,16 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
             };
           });
       }
+    }
+  }
+
+  // Revenue source default: "Existing patient" once they have been billed; else how they first came to us.
+  if (!quoteSource && patient) {
+    const { count } = await supabase.from("invoices").select("id", { count: "exact", head: true }).eq("patient_id", patient.id).neq("status", "void");
+    if (count) quoteSource = "Existing patient";
+    else {
+      const { data: ps } = await supabase.from("patients").select("source").eq("id", patient.id).maybeSingle();
+      if (ps?.source && (REVENUE_SOURCES as readonly string[]).includes(ps.source)) quoteSource = ps.source;
     }
   }
 
