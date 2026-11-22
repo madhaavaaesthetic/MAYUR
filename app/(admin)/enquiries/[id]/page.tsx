@@ -21,7 +21,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
   const { data: e } = await supabase
     .from("enquiries")
     .select(
-      "id, branch_id, name, phone, email, source, interest, service_ids, status, lost_reason, counsellor_id, next_follow_up, notes, created_at, closed_at, patient_id, consultation_id, patients(id, code, full_name), creator:staff_profiles!enquiries_created_by_fkey(full_name)",
+      "id, branch_id, name, phone, email, source, interest, service_ids, status, lost_reason, counsellor_id, next_follow_up, notes, created_at, closed_at, patient_id, consultation_id, patients(id, code, full_name), creator:staff_profiles!enquiries_created_by_fkey(full_name), counsellor:staff_profiles!enquiries_counsellor_id_fkey(full_name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -97,6 +97,8 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
                     <dd className="text-text">{e.notes}</dd>
                   </>
                 )}
+                <dt>Counsellor</dt>
+                <dd className="text-text">{(e.counsellor as { full_name: string } | null)?.full_name ?? "Not assigned"}</dd>
                 <dt>Recorded by</dt>
                 <dd className="text-text">{(e.creator as { full_name: string } | null)?.full_name ?? "—"}</dd>
               </dl>

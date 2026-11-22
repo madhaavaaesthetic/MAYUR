@@ -184,7 +184,7 @@ export function EnquiryUpdate({
     <div className="flex flex-col gap-3">
       {error && <FormMessage>{error}</FormMessage>}
       {ok && <FormMessage tone="success">{ok}</FormMessage>}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Stage" htmlFor="eu-s">
           <Select id="eu-s" value={v.status} onChange={(e) => set({ status: e.target.value })}>
             {ENQUIRY_STATUSES.map((s) => (
@@ -257,7 +257,12 @@ export function ActivityForm({ id, open }: { id: string; open: boolean }) {
           ))}
         </Select>
         <Input aria-label="What was discussed" placeholder="What was discussed / next step" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} className="min-w-48 flex-1" />
-        {open && <Input aria-label="Next follow-up" type="date" value={next} onChange={(e) => setNext(e.target.value)} className="w-40" title="Next follow-up (optional)" />}
+        {open && (
+          <label className="flex items-center gap-2 text-xs text-text-muted">
+            Next follow-up (optional)
+            <Input type="date" value={next} onChange={(e) => setNext(e.target.value)} className="w-40" />
+          </label>
+        )}
         <Button type="button" size="sm" disabled={pending} onClick={() => run(() => logActivity(id, kind, text, next || null), undefined, () => (setText(""), setNext("")))}>
           Log
         </Button>
@@ -350,7 +355,7 @@ export function QuotationBuilder({
       kind: l.kind,
       ref_id: l.refId,
       description: l.description.trim(),
-      sessions: l.sessions ? Number(l.sessions) : null,
+      sessions: l.kind === "package" && l.sessions ? Number(l.sessions) : null,
       qty: Number(l.qty) || 0,
       rate_paise: rupeesToPaise(l.rate) ?? -1,
       discount_pct: Number(l.discount) || 0,
@@ -373,8 +378,8 @@ export function QuotationBuilder({
           <thead className="text-left text-xs uppercase tracking-wide text-text-muted">
             <tr>
               <th className="py-2 pr-2">Item</th>
-              <th className="w-20 py-2 pr-2">Sessions</th>
-              <th className="w-16 py-2 pr-2">Qty</th>
+              <th className="w-24 py-2 pr-2" title="Sessions included in a package">In package</th>
+              <th className="w-20 py-2 pr-2" title="Number of sessions or units">Qty</th>
               <th className="w-28 py-2 pr-2">Rate ₹</th>
               <th className="w-20 py-2 pr-2">Disc %</th>
               <th className="w-28 py-2 pr-2 text-right">Amount</th>
@@ -390,7 +395,11 @@ export function QuotationBuilder({
                     <Input aria-label="Description" value={l.description} onChange={(e) => upd(l.key, { description: e.target.value })} maxLength={200} />
                   </td>
                   <td className="py-1.5 pr-2">
-                    <Input aria-label="Sessions" inputMode="numeric" value={l.sessions} onChange={(e) => upd(l.key, { sessions: e.target.value.replace(/\D/g, "") })} />
+                    {l.kind === "package" ? (
+                      <Input aria-label="Sessions in package" inputMode="numeric" value={l.sessions} onChange={(e) => upd(l.key, { sessions: e.target.value.replace(/\D/g, "") })} />
+                    ) : (
+                      <span className="px-2 text-text-muted">—</span>
+                    )}
                   </td>
                   <td className="py-1.5 pr-2">
                     <Input aria-label="Quantity" inputMode="decimal" value={l.qty} onChange={(e) => upd(l.key, { qty: e.target.value })} />
@@ -462,7 +471,7 @@ export function QuotationBuilder({
         <dt className="font-semibold">Quoted total</dt>
         <dd className="text-right font-semibold">{formatINR(totals.total)}</dd>
       </dl>
-      <p className="-mt-2 text-right text-xs text-text-muted">GST as applicable is added on the invoice. Discount limits are checked when billing.</p>
+      <p className="-mt-2 text-right text-xs text-text-muted">For a single service, put the number of sessions in Qty. Prices include GST; the invoice shows the tax breakup. Discount limits are checked when billing.</p>
 
       <Field label="Notes for the patient" htmlFor="qb-n" hint="Payment plan, what is included, what to expect.">
         <Textarea id="qb-n" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
@@ -498,8 +507,8 @@ export function QuoteStatusActions({ id, status }: { id: string; status: string 
     <div className="flex flex-wrap items-center gap-2">
       {error && <FormMessage>{error}</FormMessage>}
       {status === "draft" && btn("sent", "Mark shared with patient")}
-      {btn("accepted", "Patient accepted", "primary")}
-      {btn("rejected", "Patient declined", "destructive")}
+      {status !== "accepted" && btn("accepted", "Patient accepted", "primary")}
+      {status !== "rejected" && btn("rejected", "Patient declined", "destructive")}
     </div>
   );
 }

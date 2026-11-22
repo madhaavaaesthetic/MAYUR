@@ -45,8 +45,9 @@ function toRow(l: DraftLine): Row {
     sacCode: l.sacCode,
     qty: String(l.qty),
     rate: paiseToRupeesInput(l.ratePaise),
-    discount: "",
-    discountKind: "percent",
+    // Carry a quotation's / shop order's discount into the editable row.
+    discount: !l.discount ? "" : l.discount.kind === "percent" ? String(l.discount.pct) : paiseToRupeesInput(l.discount.paise),
+    discountKind: l.discount?.kind === "amount" ? "amount" : "percent",
     gstPct: l.gstPct,
     mode: l.mode,
     taxable: l.taxable,
