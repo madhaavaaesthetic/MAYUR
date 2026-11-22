@@ -2,13 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /** Paths reachable without a session. Webhooks, cron and the public API authenticate with their own signatures/secrets. */
-const PUBLIC_PREFIXES = ["/login", "/p/login", "/api/webhooks/", "/api/cron", "/api/public/"];
+const PUBLIC_PREFIXES = ["/login", "/p/login", "/api/webhooks/", "/api/cron", "/api/public/", "/r/"];
+/** Portal install files (web app manifest, service worker, icons): served to anyone, signed in or not. */
+const PWA_FILES = ["/p/manifest.webmanifest", "/p/sw.js", "/p/offline", "/p/icon-192.png", "/p/icon-512.png"];
 
 const isPortalPath = (p: string) => p === "/p" || p.startsWith("/p/");
 
 export async function proxy(request: NextRequest) {
-  const { response, claims } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
+  if (PWA_FILES.includes(pathname)) return NextResponse.next();
+  const { response, claims } = await updateSession(request);
   const go = (path: string, query = "") => {
     const url = request.nextUrl.clone();
     url.pathname = path;
@@ -27,6 +30,7 @@ export async function proxy(request: NextRequest) {
 
   // Patients live in /p; staff never need it. Each side is bounced to its own home.
   if (isPatient) {
+    if (pathname.startsWith("/r/")) return response; // self-reschedule links work signed in too
     if (pathname === "/p/login" || (!isPortalPath(pathname) && !pathname.startsWith("/api/"))) return go("/p");
     return response;
   }

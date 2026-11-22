@@ -85,6 +85,7 @@ export function InvoiceBuilder(props: {
   appointmentId: string | null;
   prescriptionId?: string | null;
   quotationId?: string | null;
+  shopOrderId?: string | null;
   initialRevenueSource?: string;
   initialSalespersonId: string | null;
   roundToRupee: boolean;
@@ -139,6 +140,7 @@ export function InvoiceBuilder(props: {
         payNow,
         prescriptionId: props.prescriptionId ?? null,
         quotationId: props.quotationId ?? null,
+        shopOrderId: props.shopOrderId ?? null,
       });
       if (res?.error) setError(res.error);
     });

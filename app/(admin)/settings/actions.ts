@@ -211,3 +211,28 @@ export async function saveBookingRules(_prev: FormState, formData: FormData): Pr
   revalidatePath("/settings");
   return { ok: "Booking rules saved." };
 }
+
+/** Patient portal rules: notice for online reschedule / cancel, optional booking advance, shop on/off. */
+export async function savePortalSettings(v: { rescheduleHours: number; cancelHours: number; advanceRupees: number; shopEnabled: boolean }): Promise<{ error?: string; ok?: string }> {
+  const ctx = await requireStaff();
+  if (!ctx.isSuperAdmin) return { error: "Only a super admin can change portal rules." };
+  const hours = (n: number) => Number.isInteger(n) && n >= 0 && n <= 168;
+  if (!hours(v.rescheduleHours) || !hours(v.cancelHours)) return { error: "Hours must be whole numbers from 0 to 168." };
+  if (!(v.advanceRupees >= 0 && v.advanceRupees <= 50000)) return { error: "The advance must be between ₹0 and ₹50,000." };
+  const rows: { key: string; value: number | boolean }[] = [
+    { key: "portal.reschedule_min_hours", value: v.rescheduleHours },
+    { key: "portal.cancel_min_hours", value: v.cancelHours },
+    { key: "portal.advance_paise", value: Math.round(v.advanceRupees * 100) },
+    { key: "shop.enabled", value: v.shopEnabled },
+  ];
+  const supabase = await createClient();
+  for (const r of rows) {
+    const { data: existing } = await supabase.from("settings").select("id").is("branch_id", null).eq("key", r.key).maybeSingle();
+    const { error } = existing
+      ? await supabase.from("settings").update({ value: r.value }).eq("id", existing.id)
+      : await supabase.from("settings").insert({ business_id: ctx.staff.businessId, branch_id: null, key: r.key, value: r.value });
+    if (error) return { error: "Couldn't save the portal rules." };
+  }
+  revalidatePath("/settings");
+  return { ok: "Portal rules saved." };
+}

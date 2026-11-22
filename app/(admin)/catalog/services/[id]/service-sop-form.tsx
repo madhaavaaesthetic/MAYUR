@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Field, FormMessage, Input, Textarea } from "@/components/ui/form";
 import { saveServiceSop } from "./actions";
 
-type Values = { equipmentKind: string; preparation: string; aftercare: string; protocol: string };
+type Values = { equipmentKind: string; preparation: string; aftercare: string; protocol: string; portalBookable: boolean };
 
 export function ServiceSopForm({ serviceId, canEdit, equipmentKinds, initial }: { serviceId: string; canEdit: boolean; equipmentKinds: string[]; initial: Values }) {
   const [v, setV] = useState(initial);
@@ -32,6 +32,13 @@ export function ServiceSopForm({ serviceId, canEdit, equipmentKinds, initial }: 
       <Field label="Procedure protocol" htmlFor="sv-proto" hint="Steps, standard parameters and precautions, as approved by the Medical Director.">
         <Textarea id="sv-proto" rows={8} value={v.protocol} onChange={(e) => set({ protocol: e.target.value })} disabled={!canEdit} maxLength={8000} />
       </Field>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={v.portalBookable} onChange={(e) => set({ portalBookable: e.target.checked })} disabled={!canEdit} />
+        <span>
+          <span className="font-semibold">Patients can book this online</span>
+          <span className="block text-xs text-text-muted">Shown in the patient portal booking at branches where it has a price.</span>
+        </span>
+      </label>
       {msg && <FormMessage tone={msg.tone}>{msg.text}</FormMessage>}
       {canEdit ? (
         <Button

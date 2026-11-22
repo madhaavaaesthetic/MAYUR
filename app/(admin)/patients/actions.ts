@@ -102,3 +102,39 @@ export async function setAlertNote(patientId: string, note: string): Promise<{ e
   revalidatePath(`/patients/${patientId}`);
   return {};
 }
+
+/** Family link (PRD §6.15): guardian = may open and book for the relative in the patient portal. */
+export async function linkFamily(patientId: string, relativeLookup: string, relation: string, guardian: boolean): Promise<{ error?: string; ok?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "patients", "edit")) return { error: "You don't have permission to change family links." };
+  const lookup = relativeLookup.trim();
+  if (lookup.length < 3) return { error: "Enter the relative's patient number or mobile." };
+  const rel = relation.trim().slice(0, 40);
+  if (!rel) return { error: "Choose the relation." };
+  const supabase = await createClient();
+  const digits = lookup.replace(/\D/g, "");
+  const phone = digits.length >= 10 ? `+91${digits.slice(-10)}` : null;
+  const { data: rows } = await supabase
+    .from("patients")
+    .select("id, code, full_name")
+    .or(phone ? `code.eq.${lookup.toUpperCase()},phone.eq.${phone}` : `code.eq.${lookup.toUpperCase()}`)
+    .limit(2);
+  const relative = rows?.[0];
+  if (!relative) return { error: "No patient with that number. Register them first." };
+  if ((rows?.length ?? 0) > 1) return { error: "More than one patient matches; use the patient number." };
+  if (relative.id === patientId) return { error: "That is the same patient." };
+  const { error } = await supabase.from("patient_family").insert({ patient_id: patientId, relative_patient_id: relative.id, relation: rel, is_guardian: guardian });
+  if (error) return { error: error.code === "23505" ? "Already linked." : "Couldn't link the family member." };
+  revalidatePath(`/patients/${patientId}`);
+  return { ok: `${relative.full_name} linked.` };
+}
+
+export async function unlinkFamily(patientId: string, relativeId: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "patients", "edit")) return { error: "You don't have permission to change family links." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("patient_family").delete().eq("patient_id", patientId).eq("relative_patient_id", relativeId);
+  if (error) return { error: "Couldn't remove the link." };
+  revalidatePath(`/patients/${patientId}`);
+  return {};
+}

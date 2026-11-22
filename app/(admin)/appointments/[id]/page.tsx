@@ -18,6 +18,7 @@ import { AssignTask } from "@/components/tasks/assign-task";
 import { AlertNote } from "@/components/clinical/alert-note";
 import { AppointmentActions } from "./appointment-actions";
 import { JourneyStepper, type JourneyStep } from "@/components/appointments/journey-stepper";
+import { RescheduleLinkButton } from "@/components/appointments/reschedule-link";
 import { FeedbackForm, ReviewPrompt } from "../../quality/widgets";
 import { reviewSettings } from "@/lib/settings";
 
@@ -183,6 +184,8 @@ export default async function AppointmentPage({ params, searchParams }: { params
               {patient && <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-text" title="Patient number">{patient.code}</span>}
               <span className="tabular-nums">{formatPhone(patient?.phone ?? a.guest_phone)}</span>
               {a.source === "website" && <Badge tone="info">Booked on website</Badge>}
+              {a.source === "portal" && <Badge tone="info">Booked in patient portal</Badge>}
+              {patient && ["scheduled", "confirmed"].includes(status) && new Date(a.starts_at).getTime() > Date.now() && can(ctx, "appointments", "edit") && <RescheduleLinkButton appointmentId={a.id} />}
               {pkgSession && pkgInst && (
                 <Badge tone="gold">
                   {pkgInst.name} · session {pkgSession.seq} of {pkgInst.total_sessions}

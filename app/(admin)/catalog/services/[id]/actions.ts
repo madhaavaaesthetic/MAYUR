@@ -10,6 +10,7 @@ const input = z.object({
   preparation: z.string().trim().max(3000),
   aftercare: z.string().trim().max(3000),
   protocol: z.string().trim().max(8000),
+  portalBookable: z.boolean(),
 });
 
 /** Centrally approved clinical content for a service (SOP: protocols are approved by the Medical Director, not changed at branches). */
@@ -22,7 +23,7 @@ export async function saveServiceSop(serviceId: string, raw: z.infer<typeof inpu
   const supabase = await createClient();
   const { error } = await supabase
     .from("services")
-    .update({ equipment_kind: v.equipmentKind || null, preparation: v.preparation || null, aftercare: v.aftercare || null, protocol: v.protocol || null })
+    .update({ equipment_kind: v.equipmentKind || null, preparation: v.preparation || null, aftercare: v.aftercare || null, protocol: v.protocol || null, portal_bookable: v.portalBookable })
     .eq("id", z.string().uuid().parse(serviceId));
   if (error) return { error: "Couldn't save." };
   revalidatePath(`/catalog/services/${serviceId}`);

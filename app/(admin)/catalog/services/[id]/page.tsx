@@ -13,7 +13,7 @@ export default async function ServiceSopPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const supabase = await createClient();
   const [{ data: s }, { data: kinds }] = await Promise.all([
-    supabase.from("services").select("id, name, equipment_kind, preparation, aftercare, protocol").eq("id", id).maybeSingle(),
+    supabase.from("services").select("id, name, equipment_kind, preparation, aftercare, protocol, portal_bookable").eq("id", id).maybeSingle(),
     supabase.from("equipment").select("kind").not("kind", "is", null),
   ]);
   if (!s) notFound();
@@ -35,7 +35,7 @@ export default async function ServiceSopPage({ params }: { params: Promise<{ id:
         serviceId={s.id}
         canEdit={can(ctx, "catalog", "edit")}
         equipmentKinds={[...new Set((kinds ?? []).map((k) => k.kind!).filter(Boolean))].sort()}
-        initial={{ equipmentKind: s.equipment_kind ?? "", preparation: s.preparation ?? "", aftercare: s.aftercare ?? "", protocol: s.protocol ?? "" }}
+        initial={{ equipmentKind: s.equipment_kind ?? "", preparation: s.preparation ?? "", aftercare: s.aftercare ?? "", protocol: s.protocol ?? "", portalBookable: s.portal_bookable }}
       />
     </div>
   );

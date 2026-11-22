@@ -53,6 +53,7 @@ const invoiceInput = z.object({
   payNow: z.boolean(),
   prescriptionId: uuid.nullable().optional(),
   quotationId: uuid.nullable().optional(),
+  shopOrderId: uuid.nullable().optional(),
 });
 export type InvoiceInput = z.infer<typeof invoiceInput>;
 
@@ -114,6 +115,11 @@ export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string
   // Pharmacy: dispensing a prescription links the invoice to it (and closes any dispense task).
   if (input.prescriptionId) {
     await supabase.rpc("mark_prescription_dispensed", { p_rx: input.prescriptionId, p_invoice: id });
+    revalidatePath("/pharmacy");
+  }
+  // From a patient-portal shop order: the order is collected with this invoice.
+  if (input.shopOrderId) {
+    await supabase.rpc("link_shop_order_invoice", { p_order: input.shopOrderId, p_invoice: id });
     revalidatePath("/pharmacy");
   }
   // From a quotation: mark it converted (and the enquiry won).

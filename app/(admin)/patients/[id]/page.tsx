@@ -1,3 +1,4 @@
+import { FamilyEditor, type FamilyLink } from "@/components/patients/family";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -104,6 +105,18 @@ export default async function PatientPage({
             .limit(50)
         ).data
       : null;
+  let familyLinks: FamilyLink[] = [];
+  if (current.key === "overview") {
+    const { data: fam } = await supabase
+      .from("patient_family")
+      .select("patient_id, relative_patient_id, relation, is_guardian, ward:patients!patient_family_relative_patient_id_fkey(id, full_name, code), guardian:patients!patient_family_patient_id_fkey(id, full_name, code)")
+      .or(`patient_id.eq.${p.id},relative_patient_id.eq.${p.id}`);
+    familyLinks = (fam ?? []).map((f) => {
+      const manages = f.patient_id === p.id;
+      const other = (manages ? f.ward : f.guardian) as { id: string; full_name: string; code: string } | null;
+      return { id: other?.id ?? "", name: other?.full_name ?? "—", code: other?.code ?? "", relation: f.relation, guardian: f.is_guardian, direction: manages ? ("manages" as const) : ("managed_by" as const) };
+    });
+  }
   const appointments =
     current.key === "appointments"
       ? (
@@ -355,6 +368,10 @@ export default async function PatientPage({
               <Detail label="Registered" value={`${formatDateTime(p.created_at)}${creator ? ` by ${creator.full_name}` : ""}`} />
               <Detail label="Portal access" value={p.portal_user_id ? "Signed in at least once" : "Not used yet"} />
             </dl>
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader title="Family" eyebrow="Guardians can book for and see the record of the family members they manage in the patient portal" />
+            <FamilyEditor patientId={p.id} links={familyLinks} canEdit={can(ctx, "patients", "edit")} />
           </Card>
         </div>
       )}

@@ -7,6 +7,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
+import { OnlineOrdersTab, OnlineShopTab } from "./shop-tabs";
 import { AdjustForm, EMPTY_PRODUCT, EMPTY_VENDOR, IssueStockForm, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
 
 export const metadata: Metadata = { title: "Pharmacy & stock" };
@@ -22,6 +23,8 @@ const TABS = [
   { key: "products", label: "Products" },
   { key: "vendors", label: "Vendors" },
   { key: "ledger", label: "Stock register" },
+  { key: "orders", label: "Online orders" },
+  { key: "shop", label: "Online shop" },
 ] as const;
 const PO_TONE: Record<string, "neutral" | "warning" | "info" | "success" | "danger"> = { draft: "neutral", sent: "info", partial: "warning", closed: "success", cancelled: "danger" };
 const MOVEMENT: Record<string, string> = {
@@ -91,6 +94,8 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
       )}
       {current.key === "vendors" && <VendorsTab canEdit={edit} />}
       {current.key === "ledger" && <LedgerTab branchId={branch.id} />}
+      {current.key === "orders" && <OnlineOrdersTab branchId={branch.id} canBill={can(ctx, "billing", "create")} />}
+      {current.key === "shop" && <OnlineShopTab canEdit={edit} />}
     </>
   );
 }

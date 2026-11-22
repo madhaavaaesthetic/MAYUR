@@ -17,6 +17,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_links: {
+        Row: {
+          appointment_id: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          last_used_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          appointment_id: string
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          last_used_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          appointment_id?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          last_used_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_links_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_links_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_ref_counters: {
         Row: {
           branch_id: string
@@ -4327,6 +4379,44 @@ export type Database = {
           },
         ]
       }
+      patient_notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          link: string | null
+          patient_id: string
+          read_at: string | null
+          title: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          patient_id: string
+          read_at?: string | null
+          title: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          patient_id?: string
+          read_at?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_notifications_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patients: {
         Row: {
           address: Json
@@ -4470,6 +4560,7 @@ export type Database = {
       payment_links: {
         Row: {
           amount_paise: number
+          appointment_id: string | null
           branch_id: string
           business_id: string
           created_at: string
@@ -4481,11 +4572,13 @@ export type Database = {
           payment_id: string | null
           reference_id: string
           rzp_link_id: string
+          shop_order_id: string | null
           short_url: string
           status: string
         }
         Insert: {
           amount_paise: number
+          appointment_id?: string | null
           branch_id: string
           business_id: string
           created_at?: string
@@ -4497,11 +4590,13 @@ export type Database = {
           payment_id?: string | null
           reference_id: string
           rzp_link_id: string
+          shop_order_id?: string | null
           short_url: string
           status?: string
         }
         Update: {
           amount_paise?: number
+          appointment_id?: string | null
           branch_id?: string
           business_id?: string
           created_at?: string
@@ -4513,10 +4608,25 @@ export type Database = {
           payment_id?: string | null
           reference_id?: string
           rzp_link_id?: string
+          shop_order_id?: string | null
           short_url?: string
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_links_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "unbilled_visits"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payment_links_branch_id_fkey"
             columns: ["branch_id"]
@@ -4564,6 +4674,13 @@ export type Database = {
             columns: ["payment_id"]
             isOneToOne: false
             referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_links_shop_order_fk"
+            columns: ["shop_order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -4929,6 +5046,32 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_active_profile: {
+        Row: {
+          patient_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          patient_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          patient_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_active_profile_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
@@ -5334,6 +5477,75 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promos: {
+        Row: {
+          business_id: string
+          code: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          ends_on: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          max_discount_paise: number | null
+          min_order_paise: number
+          per_patient_limit: number
+          starts_on: string | null
+          usage_limit: number | null
+          value: number
+        }
+        Insert: {
+          business_id: string
+          code: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_on?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          max_discount_paise?: number | null
+          min_order_paise?: number
+          per_patient_limit?: number
+          starts_on?: string | null
+          usage_limit?: number | null
+          value: number
+        }
+        Update: {
+          business_id?: string
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_on?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          max_discount_paise?: number | null
+          min_order_paise?: number
+          per_patient_limit?: number
+          starts_on?: string | null
+          usage_limit?: number | null
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promos_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promos_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5885,6 +6097,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          portal_bookable: boolean
           preparation: string | null
           protocol: string | null
           requires_staff_role: string | null
@@ -5904,6 +6117,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          portal_bookable?: boolean
           preparation?: string | null
           protocol?: string | null
           requires_staff_role?: string | null
@@ -5923,6 +6137,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          portal_bookable?: boolean
           preparation?: string | null
           protocol?: string | null
           requires_staff_role?: string | null
@@ -6072,6 +6287,342 @@ export type Database = {
             columns: ["swap_with"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_carts: {
+        Row: {
+          favorites: string[]
+          items: Json
+          patient_id: string
+          updated_at: string
+        }
+        Insert: {
+          favorites?: string[]
+          items?: Json
+          patient_id: string
+          updated_at?: string
+        }
+        Update: {
+          favorites?: string[]
+          items?: Json
+          patient_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_carts_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: true
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_items: {
+        Row: {
+          business_id: string
+          category: string | null
+          description: string | null
+          image_path: string | null
+          product_id: string
+          sort: number
+          title: string | null
+          updated_at: string
+          visible: boolean
+        }
+        Insert: {
+          business_id: string
+          category?: string | null
+          description?: string | null
+          image_path?: string | null
+          product_id: string
+          sort?: number
+          title?: string | null
+          updated_at?: string
+          visible?: boolean
+        }
+        Update: {
+          business_id?: string
+          category?: string | null
+          description?: string | null
+          image_path?: string | null
+          product_id?: string
+          sort?: number
+          title?: string | null
+          updated_at?: string
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_items_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_notify_requests: {
+        Row: {
+          branch_id: string
+          created_at: string
+          notified_at: string | null
+          patient_id: string
+          product_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          notified_at?: string | null
+          patient_id: string
+          product_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          notified_at?: string | null
+          patient_id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_notify_requests_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "shop_notify_requests_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_notify_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_notify_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_order_items: {
+        Row: {
+          gst_pct: number
+          id: string
+          name: string
+          order_id: string
+          product_id: string
+          qty: number
+          rate_paise: number
+          total_paise: number
+        }
+        Insert: {
+          gst_pct: number
+          id?: string
+          name: string
+          order_id: string
+          product_id: string
+          qty: number
+          rate_paise: number
+          total_paise: number
+        }
+        Update: {
+          gst_pct?: number
+          id?: string
+          name?: string
+          order_id?: string
+          product_id?: string
+          qty?: number
+          rate_paise?: number
+          total_paise?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_order_series: {
+        Row: {
+          branch_id: string
+          fy: string
+          next_no: number
+        }
+        Insert: {
+          branch_id: string
+          fy: string
+          next_no?: number
+        }
+        Update: {
+          branch_id?: string
+          fy?: string
+          next_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_order_series_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "shop_order_series_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_orders: {
+        Row: {
+          branch_id: string
+          business_id: string
+          cancel_reason: string | null
+          collected_at: string | null
+          created_at: string
+          discount_paise: number
+          handled_by: string | null
+          id: string
+          invoice_id: string | null
+          notes: string | null
+          number: string
+          paid_at: string | null
+          patient_id: string
+          pay_mode: string
+          placed_by_user: string | null
+          promo_id: string | null
+          ready_at: string | null
+          status: string
+          subtotal_paise: number
+          total_paise: number
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          cancel_reason?: string | null
+          collected_at?: string | null
+          created_at?: string
+          discount_paise?: number
+          handled_by?: string | null
+          id?: string
+          invoice_id?: string | null
+          notes?: string | null
+          number: string
+          paid_at?: string | null
+          patient_id: string
+          pay_mode: string
+          placed_by_user?: string | null
+          promo_id?: string | null
+          ready_at?: string | null
+          status?: string
+          subtotal_paise: number
+          total_paise: number
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          cancel_reason?: string | null
+          collected_at?: string | null
+          created_at?: string
+          discount_paise?: number
+          handled_by?: string | null
+          id?: string
+          invoice_id?: string | null
+          notes?: string | null
+          number?: string
+          paid_at?: string | null
+          patient_id?: string
+          pay_mode?: string
+          placed_by_user?: string | null
+          promo_id?: string | null
+          ready_at?: string | null
+          status?: string
+          subtotal_paise?: number
+          total_paise?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_orders_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "shop_orders_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_orders_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_orders_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_orders_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_orders_promo_id_fkey"
+            columns: ["promo_id"]
+            isOneToOne: false
+            referencedRelation: "promos"
             referencedColumns: ["id"]
           },
         ]
@@ -8386,6 +8937,10 @@ export type Database = {
         Args: { p_note: string; p_session: string }
         Returns: undefined
       }
+      create_appointment_link: {
+        Args: { p_appointment: string }
+        Returns: string
+      }
       create_care_task: { Args: { p: Json }; Returns: string }
       create_credit_note: {
         Args: { p_invoice: string; p_reason: string; p_split: Json }
@@ -8445,6 +9000,10 @@ export type Database = {
         Args: { p_appointment: string; p_session: string }
         Returns: undefined
       }
+      link_shop_order_invoice: {
+        Args: { p_invoice: string; p_order: string }
+        Returns: undefined
+      }
       mark_prescription_dispensed: {
         Args: { p_invoice: string; p_rx: string }
         Returns: undefined
@@ -8454,8 +9013,20 @@ export type Database = {
         Returns: undefined
       }
       my_pending_sop: { Args: never; Returns: string }
+      portal_cancel_order: { Args: { p_order: string }; Returns: undefined }
+      portal_check_promo: { Args: { p_code: string }; Returns: Json }
       portal_my_record: { Args: never; Returns: Json }
       portal_open_payment_link: { Args: { p_invoice: string }; Returns: string }
+      portal_place_order: {
+        Args: {
+          p_branch: string
+          p_notes: string
+          p_pay_mode: string
+          p_promo: string
+        }
+        Returns: string
+      }
+      portal_profiles: { Args: never; Returns: Json }
       portal_register_payment_link: {
         Args: {
           p_amount_paise: number
@@ -8466,7 +9037,12 @@ export type Database = {
         }
         Returns: string
       }
+      portal_request: {
+        Args: { p_kind: string; p_text: string }
+        Returns: string
+      }
       portal_rx_header: { Args: { p_prescription: string }; Returns: Json }
+      portal_switch_profile: { Args: { p_patient: string }; Returns: undefined }
       prepare_day_close: {
         Args: { p: Json; p_branch: string; p_day: string }
         Returns: undefined
@@ -8645,6 +9221,10 @@ export type Database = {
       }
       set_quotation_status: {
         Args: { p_invoice: string; p_quotation: string; p_status: string }
+        Returns: undefined
+      }
+      set_shop_order_status: {
+        Args: { p_order: string; p_reason: string; p_status: string }
         Returns: undefined
       }
       sign_off_checklist: {

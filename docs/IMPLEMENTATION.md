@@ -533,13 +533,13 @@ Preference: B (pixel-perfect letterheads, one template system with web views). R
 
 ### M7 — Portal & Shop
 - [x] Portal shell + OTP login (2026-11-18)
-- [ ] Portal family / dependents
-- [ ] Booking + advance payment
-- [ ] My appointments/treatments/invoices/wallet
-- [ ] Self-reschedule tokenized links
-- [ ] Shop: catalog→cart→promo→checkout→orders
-- [ ] Notifications + feedback + PWA
-- [ ] M7 exit checks
+- [x] Portal family / dependents — done 2026-11-22 (migration 053, persona-tested): reception links family on the patient profile (Overview → Family: patient number or mobile, relation, "can open and book for them"); a guardian switches profile in the portal header and every portal page / RLS follows the chosen person (`app.patient_id()` = active profile, `app.portal_self_id()` = who signed in); others can't be opened. Patients ask to add family through "Ask the clinic" (front-desk task).
+- [x] Booking + advance payment — done 2026-11-22: `/p/book` clinic → service (services marked "Patients can book this online"; consultation by default) → doctor or anyone available → 14-day slot picker → booked as "scheduled" (source portal; front desk sees the website/portal booking notification). Max 3 upcoming online bookings. Optional advance (Settings → Patient portal) via Razorpay link: paid into the wallet and the booking turns "confirmed" (inert until Razorpay keys).
+- [x] My appointments/treatments/invoices/wallet — done 2026-11-22: bottom-nav portal (Home, Book, Visits, Shop, Me). Home = next visit, dues, rate-your-last-visit, packages, latest updates. Visits = upcoming (reschedule / cancel within the notice hours) and history (rate a visit → high score shows the branch's Google review link). Treatments = package progress session by session, prescriptions (print), consent forms signed. Bills = outstanding, wallet, bills with "Pay online", payments, wallet history. Me = profile (changes via reception), family, requests, sign out.
+- [x] Self-reschedule tokenized links — done 2026-11-22: staff "Patient self-reschedule link" on an upcoming appointment → `/r/<token>` (no sign-in, hashed token, valid until the visit) to move or cancel within the notice hours. Ready for reminder emails once Resend is connected.
+- [x] Shop: catalog→cart→promo→checkout→orders — done 2026-11-22 (migrations 054–055, persona-tested): Pharmacy → Online shop publishes products (name, category, description, photo, order; price and stock from the product) and promo codes (% or ₹, minimum, cap, dates, total / per-patient limits). Portal shop: categories, search, favourites, product page with stock per clinic, notify-me (alert on restock), cart, promo, pickup clinic, pay online (Razorpay link → wallet, order "paid") or at pickup. Pharmacy → Online orders: mark ready (patient notified), cancel with reason, "Bill & hand over" opens the invoice prefilled (promo spread over the lines) and marks the order collected; stock leaves FEFO on the invoice.
+- [x] Notifications + feedback + PWA — done 2026-11-22: patient notifications (bell + page) for bookings / confirmations / moves / cancellations, visit completed (rate it), new bills, prescriptions shared, advance received, order paid / ready / cancelled, back in stock. Portal feedback form. Installable PWA (manifest, icons, service worker with offline page; personal pages are never cached).
+- [ ] M7 exit checks — database and query checks done; real-phone install / Lighthouse PWA and Razorpay test-mode payments wait for keys and the browser click-through
 
 ### M8 — Hardening & rollout
 - [ ] Load test + fixes

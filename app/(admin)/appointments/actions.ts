@@ -270,3 +270,15 @@ export async function linkGuestToPatient(appointmentId: string, patientId: strin
   revalidatePath(`/appointments/${appointmentId}`);
   return {};
 }
+
+/** A link the patient opens (no sign-in) to move or cancel this visit; valid until the visit starts. */
+export async function createSelfRescheduleLink(appointmentId: string): Promise<{ url?: string; error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "appointments", "edit")) return { error: "You don't have permission." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_appointment_link", { p_appointment: uuid.parse(appointmentId) });
+  if (error || !data) return { error: error?.message?.replace(/^ERROR:\s*/i, "") ?? "Couldn't create the link." };
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  return { url: `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/r/${data}` };
+}

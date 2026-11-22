@@ -1,3 +1,4 @@
+import { PortalSettingsForm } from "./portal-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, MapPin, Phone } from "lucide-react";
@@ -85,6 +86,17 @@ export default async function SettingsPage() {
           <Card>
             <CardHeader eyebrow="Super admin" title="Booking rules" />
             <BookingRulesForm action={saveBookingRules} initial={rules} flags={flags} />
+          </Card>
+          <Card className="self-start">
+            <CardHeader eyebrow="Super admin" title="Patient portal" />
+            <PortalSettingsForm
+              initial={{
+                rescheduleHours: typeof rules["portal.reschedule_min_hours"] === "number" ? rules["portal.reschedule_min_hours"] : 12,
+                cancelHours: typeof rules["portal.cancel_min_hours"] === "number" ? rules["portal.cancel_min_hours"] : 12,
+                advanceRupees: (typeof rules["portal.advance_paise"] === "number" ? rules["portal.advance_paise"] : 0) / 100,
+                shopEnabled: flags["shop.enabled"] ?? true,
+              }}
+            />
           </Card>
           <Card className="self-start">
             <CardHeader eyebrow="Super admin" title="Add a branch" />

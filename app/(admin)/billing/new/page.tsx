@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "New invoice" };
 const ENQUIRY_TO_REVENUE: Record<string, string> = { walk_in: "Walk-in", referral: "Referral", website: "Website", instagram: "Instagram", facebook: "Facebook", google: "Google", doctor: "Doctor referral", call: "Other", whatsapp: "Other", other: "Other" };
 type QuoteItem = { kind?: string; ref_id?: string | null; description: string; sessions?: number | null; qty?: number; rate_paise?: number; discount_pct?: number };
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string; rx?: string; quote?: string }> }) {
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ patient?: string; appointment?: string; plan?: string; rx?: string; quote?: string; order?: string }> }) {
   const ctx = await requirePermission("billing", "create");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -63,8 +63,46 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   let prescriptionId: string | null = null;
   let quotationId: string | null = null;
   let quoteSource: string | undefined;
+  let shopOrderId: string | null = null;
+  let orderNote: string | null = null;
 
-  if (sp.quote) {
+  if (sp.order) {
+    // Hand over a patient-portal shop order: its lines at the order price; a promo discount is spread over the lines.
+    const { data: o } = await supabase
+      .from("shop_orders")
+      .select("id, branch_id, status, pay_mode, paid_at, discount_paise, subtotal_paise, patients(id, code, full_name, phone), shop_order_items(product_id, name, qty, rate_paise, gst_pct, total_paise)")
+      .eq("id", sp.order)
+      .maybeSingle();
+    const p = o?.patients as { id: string; code: string; full_name: string; phone: string | null } | null;
+    if (o && p && branchIds.includes(o.branch_id) && ["placed", "paid", "ready"].includes(o.status)) {
+      shopOrderId = o.id;
+      branchId = o.branch_id;
+      patient = { id: p.id, code: p.code, name: p.full_name, phone: p.phone };
+      quoteSource = "Existing patient";
+      const items = (o.shop_order_items ?? []) as { product_id: string; name: string; qty: number; rate_paise: number; gst_pct: number; total_paise: number }[];
+      let left = o.discount_paise;
+      lines = items.map((i, n): DraftLine => {
+        const share = n === items.length - 1 ? left : Math.round((o.discount_paise * i.total_paise) / Math.max(1, o.subtotal_paise));
+        left -= share;
+        const prod = (products ?? []).find((x) => x.id === i.product_id);
+        const gst = Number(i.gst_pct);
+        return {
+          kind: "product",
+          refId: i.product_id,
+          description: i.name,
+          sacCode: prod?.hsn ?? null,
+          qty: i.qty,
+          ratePaise: i.rate_paise,
+          discount: share > 0 ? { kind: "amount", paise: share } : null,
+          gstPct: gst,
+          mode: "incl",
+          taxable: gst > 0,
+          performedBy: null,
+        };
+      });
+      orderNote = o.paid_at ? "Paid online: the amount is in the patient's wallet. Take payment with the Wallet method." : "Collect payment at handover.";
+    }
+  } else if (sp.quote) {
     // Convert an accepted / sent quotation: its lines at the quoted rate and discount (GST from the catalog).
     const { data: q } = await supabase
       .from("quotations")
@@ -170,6 +208,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader eyebrow="Billing" title="New invoice" />
+      {orderNote && <p className="-mt-3 mb-4 rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-2 text-sm text-peacock-deep">Shop order · {orderNote}</p>}
       <InvoiceBuilder
         branches={ctx.branches}
         initialBranchId={branchIds.includes(branchId) ? branchId : branchIds[0]!}
@@ -180,6 +219,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         appointmentId={appointmentId}
         prescriptionId={prescriptionId}
         quotationId={quotationId}
+        shopOrderId={shopOrderId}
         initialRevenueSource={quoteSource}
         initialSalespersonId={salespersonId}
         roundToRupee={setting?.value !== false}
