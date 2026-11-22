@@ -40,7 +40,7 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
   const pharmacy = can(ctx, "pharmacy", "view");
   const manager = can(ctx, "operations", "approve") || ctx.isSuperAdmin;
 
-  const [inv, pays, myAppts, myTasks, myEnq, overdueTasks, sessionsDue, stock, todayAppts] = await Promise.all([
+  const [inv, pays, myAppts, myTasks, myEnq, overdueTasks, sessionsDue, stock, todayAppts, myComm] = await Promise.all([
     billing ? supabase.from("invoices").select("branch_id, invoice_date, total_paise, credited_paise, balance_paise").in("branch_id", branchIds).neq("status", "void").gte("invoice_date", monthStart).lte("invoice_date", today).limit(20000) : null,
     billing ? supabase.from("payments").select("branch_id, amount_paise, received_at").in("branch_id", branchIds).eq("status", "completed").gte("received_at", zonedToUtcIso(monthStart, 0, TZ)).lt("received_at", dayEnd).limit(20000) : null,
     supabase.from("appointments").select("id, status").eq("staff_id", me).gte("starts_at", dayStart).lt("starts_at", dayEnd).not("status", "in", "(draft,cancelled)"),
@@ -52,7 +52,9 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
       : null,
     pharmacy ? supabase.from("stock_alerts").select("product_id, low, expires_30d, expired_qty").in("branch_id", branchIds) : null,
     manager ? supabase.from("appointments").select("branch_id, status, staff:staff_profiles!appointments_staff_id_fkey(full_name)").in("branch_id", branchIds).gte("starts_at", dayStart).lt("starts_at", dayEnd).not("status", "in", "(draft,cancelled)") : null,
+    supabase.from("commission_entries").select("amount_paise").eq("staff_id", me).neq("status", "reversed").gte("earned_on", monthStart),
   ]);
+  const earned = (myComm.data ?? []).reduce((s, e) => s + e.amount_paise, 0);
 
   const invoices = inv?.data ?? [];
   const payments = pays?.data ?? [];
@@ -107,7 +109,7 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
           {(enq || can(ctx, "patients", "view")) && <Tile label="Follow-ups due" value={enqDue.length + (overdueTasks.count ?? 0)} hint="Enquiries + overdue tasks" href="/followups" warn={enqDue.length + (overdueTasks.count ?? 0) > 0} />}
           {sessionsDue && <Tile label="Package sessions to book" value={sessionsDue.count ?? 0} hint="Due within 7 days, not booked" href="/followups#sessions" />}
           {pharmacy && <Tile label="Stock alerts" value={low + expiring} hint={`${low} low · ${expiring} expiring / expired`} href="/pharmacy?tab=alerts" warn={low + expiring > 0} />}
-          <Tile label="My incentives" value="View" hint="Earned, payable and targets" href="/commissions" />
+          <Tile label="My incentives" value={formatINR(earned)} hint="Earned this month" href="/commissions" />
         </div>
       </section>
 

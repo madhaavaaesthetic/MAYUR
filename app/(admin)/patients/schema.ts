@@ -65,6 +65,19 @@ function medicalHistoryRules<T extends z.infer<typeof baseSchema>>(v: T, ctx: z.
   if (v.gender === "female" && !v.mh_pregnancy) ctx.addIssue({ code: "custom", path: ["mh_pregnancy"], message: "Ask about pregnancy / breast-feeding." });
 }
 
+/** Medical-history problems from the raw form values, so they show together with the other field errors. */
+export function medicalHistoryErrors(values: Record<string, string>) {
+  const out: Record<string, string> = {};
+  for (const [key, label] of MH_LISTS) {
+    const none = values[`${key}_none`] === "on";
+    const text = (values[key] ?? "").trim();
+    if (!text && !none) out[key] = `List the ${label} or tick "None".`;
+    if (text && none) out[key] = `You ticked "None" but also listed ${label}. Keep one.`;
+  }
+  if (values.gender === "female" && !values.mh_pregnancy) out.mh_pregnancy = "Ask about pregnancy / breast-feeding.";
+  return out;
+}
+
 export const patientSchema = baseSchema.superRefine(medicalHistoryRules);
 export const createPatientSchema = baseSchema
   .extend({ registered_branch_id: z.string().uuid("Choose the branch.") })

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
@@ -31,9 +31,23 @@ export function PatientForm({
   const [state, formAction, pending] = useActionState(action, { values: initial });
   const v = state.values ?? initial ?? {};
   const err = state.fieldErrors ?? {};
+  const errorCount = Object.keys(err).length;
+
+  // After a failed save, bring the first field that needs attention into view.
+  useEffect(() => {
+    if (!errorCount) return;
+    const field = document.querySelector<HTMLElement>("form p[role='alert']")?.parentElement;
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
+  }, [state, errorCount]);
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-6">
+      {errorCount > 0 && (
+        <FormMessage>
+          Please fix the {errorCount} {errorCount === 1 ? "field" : "fields"} marked in red below, then save again.
+        </FormMessage>
+      )}
       {state.error && (
         <FormMessage>
           {state.error}{" "}

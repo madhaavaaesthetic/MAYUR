@@ -84,7 +84,7 @@ export function BookingWizard({
     if (guest) setStatus("tentative");
   }, [guest]);
 
-  const canNext = [!!patient || (!!guest && guest.name.trim().length > 1 && guest.phone.trim().length >= 10), true, !!slot, true][step]!;
+  const canNext = [!!patient || (!!guest && guest.name.trim().length > 1 && guest.phone.trim().length >= 10), serviceIds.length > 0, !!slot, true][step]!;
 
   function submit() {
     if (!slot) return;
@@ -295,9 +295,12 @@ export function BookingWizard({
             Back
           </Button>
           {step < 3 ? (
-            <Button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
-              Continue
-            </Button>
+            <span className="flex items-center gap-3">
+              {step === 1 && !serviceIds.length && <span className="text-xs text-text-muted">Tick at least one service to continue.</span>}
+              <Button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
+                Continue
+              </Button>
+            </span>
           ) : (
             <Button type="button" onClick={submit} disabled={submitting || !slot}>
               {submitting ? "Booking…" : "Book appointment"}

@@ -342,16 +342,26 @@ function Sum({ label, v, muted }: { label: string; v: number | undefined; muted?
 function CatalogPicker({ catalog, branchId, onPick }: { catalog: CatalogItem[]; branchId: string; onPick: (c: CatalogItem) => void }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const matches = useMemo(() => {
     const term = q.trim().toLowerCase();
     return catalog.filter((c) => !term || c.name.toLowerCase().includes(term)).slice(0, 12);
   }, [catalog, q]);
+  const pick = (c: CatalogItem) => (onPick(c), setQ(""), setOpen(false), setActive(0));
+  // Keyboard: ↑ ↓ to move, Enter adds the highlighted item, Esc closes.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") (e.preventDefault(), setOpen(true), setActive((i) => Math.min(i + 1, matches.length - 1)));
+    else if (e.key === "ArrowUp") (e.preventDefault(), setActive((i) => Math.max(i - 1, 0)));
+    else if (e.key === "Enter" && matches.length) (e.preventDefault(), pick(matches[Math.min(active, matches.length - 1)]!));
+    else if (e.key === "Escape") setOpen(false);
+  };
   return (
     <div className="relative w-72 max-w-full">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
       <Input
         value={q}
-        onChange={(e) => (setQ(e.target.value), setOpen(true))}
+        onChange={(e) => (setQ(e.target.value), setOpen(true), setActive(0))}
+        onKeyDown={onKeyDown}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="Add service or package…"
@@ -360,15 +370,16 @@ function CatalogPicker({ catalog, branchId, onPick }: { catalog: CatalogItem[]; 
       />
       {open && matches.length > 0 && (
         <ul className="absolute right-0 z-20 mt-1 max-h-80 w-96 max-w-[90vw] overflow-auto rounded-[var(--radius-control)] border border-border bg-surface shadow-[var(--shadow-pop)]">
-          {matches.map((c) => {
+          {matches.map((c, i) => {
             const price = c.prices[branchId];
             return (
               <li key={`${c.kind}-${c.id}`}>
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => (onPick(c), setQ(""), setOpen(false))}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-shell"
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(c)}
+                  className={cn("flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-shell", i === active && "bg-shell")}
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-text">{c.name}</span>

@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (can(ctx, "pharmacy", "view")) visible.push("pharmacy");
   if (can(ctx, "catalog", "view")) visible.push("catalog");
   if (can(ctx, "staff", "view")) visible.push("staff");
-  if (can(ctx, "messages", "view")) visible.push("messages");
+  // Messages (email templates / outbox) returns to the menu once Resend is connected.
   if (can(ctx, "reports", "view")) visible.push("reports");
   if (can(ctx, "settings", "view")) visible.push("settings");
   if (ctx.isSuperAdmin) visible.push("audit");

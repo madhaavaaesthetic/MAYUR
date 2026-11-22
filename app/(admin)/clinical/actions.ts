@@ -66,6 +66,10 @@ export async function saveConsultation(raw: ConsultationInput): Promise<{ error?
     sop: Object.fromEntries([...CONSULT_SOP_STEPS.map((s) => [s.key, true]), ["next_step", String(v.sop.next_step ?? "").trim()]]),
   };
 
+  // A medicine line with details but no medicine name would be dropped silently: stop and say so.
+  const halfRow = v.rx.findIndex((i) => !i.drug.trim() && Object.entries(i).some(([k, x]) => k !== "drug" && typeof x === "string" && x.trim()));
+  if (halfRow >= 0) return { error: `Prescription line ${halfRow + 1} has no medicine name. Enter the medicine or remove the line.` };
+
   const { data: existing } = await supabase.from("consultations").select("id").eq("appointment_id", appt.id).maybeSingle();
   const saved = existing
     ? await supabase.from("consultations").update(row).eq("id", existing.id).select("id").single()

@@ -97,7 +97,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <p className="font-semibold text-text">{business?.legal_name || business?.name}</p>
             <p className="text-sm text-text-muted">{branch.name}</p>
             {addr && <p className="max-w-sm text-xs text-text-muted">{addr}</p>}
-            <p className="text-xs text-text-muted">{[branch.phone, branch.email].filter(Boolean).join(" · ")}</p>
+            <p className="text-xs text-text-muted">{[branch.phone ? formatPhone(branch.phone) : null, branch.email].filter(Boolean).join(" · ")}</p>
             {branch.gstin && <p className="mt-1 font-mono text-xs text-text">GSTIN {branch.gstin}</p>}
           </div>
           <div className="text-right">

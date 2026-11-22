@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
-import { createPatientSchema, fieldErrors, patientSchema, toRow, type PatientFormState } from "./schema";
+import { createPatientSchema, fieldErrors, medicalHistoryErrors, patientSchema, toRow, type PatientFormState } from "./schema";
 
 const formValues = (formData: FormData) =>
   Object.fromEntries([...formData.entries()].map(([k, v]) => [k, typeof v === "string" ? v : ""]));
@@ -21,7 +21,7 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
   if (!can(ctx, "patients", "create")) return { error: "You don't have permission to register patients.", values };
 
   const parsed = createPatientSchema.safeParse(values);
-  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  if (!parsed.success) return { fieldErrors: { ...medicalHistoryErrors(values), ...fieldErrors(parsed.error) }, values };
   if (!ctx.branches.some((b) => b.id === parsed.data.registered_branch_id)) {
     return { fieldErrors: { registered_branch_id: "You can't register patients at that branch." }, values };
   }
@@ -56,7 +56,7 @@ export async function updatePatient(patientId: string, _prev: PatientFormState, 
   if (!can(ctx, "patients", "edit")) return { error: "You don't have permission to edit patients.", values };
 
   const parsed = patientSchema.safeParse(values);
-  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+  if (!parsed.success) return { fieldErrors: { ...medicalHistoryErrors(values), ...fieldErrors(parsed.error) }, values };
 
   const supabase = await createClient();
   const { data: current } = await supabase.from("patients").select("phone").eq("id", patientId).maybeSingle();

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { RxItem } from "@/lib/clinical";
-import { ageFrom, formatDate } from "@/lib/utils";
+import { ageFrom, formatDate, formatPhone } from "@/lib/utils";
 
 type Address = { line1?: string | null; locality?: string | null; city?: string | null; state?: string | null; postal_code?: string | null };
 
@@ -29,7 +29,7 @@ export function RxSheet({ d }: { d: RxSheetData }) {
           <p className="font-semibold">{d.business}</p>
           <p className="text-xs text-text-muted">{d.branch.name}</p>
           {addr && <p className="max-w-xs text-xs text-text-muted">{addr}</p>}
-          <p className="text-xs text-text-muted">{[d.branch.phone, d.branch.email].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-text-muted">{[d.branch.phone ? formatPhone(d.branch.phone) : null, d.branch.email].filter(Boolean).join(" · ")}</p>
         </div>
         {d.doctor && (
           <div className="text-right">

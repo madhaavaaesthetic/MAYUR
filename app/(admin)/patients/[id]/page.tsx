@@ -280,6 +280,18 @@ export default async function PatientPage({
               {branch && <span>Registered at {branch.name}</span>}
             </div>
           </div>
+          <div className="flex flex-wrap gap-2">
+            {p.is_active && can(ctx, "appointments", "create") && (
+              <Link href={`/appointments/new?patient=${p.id}`} className={buttonClass("primary", "sm")}>
+                Book appointment
+              </Link>
+            )}
+            {p.is_active && can(ctx, "billing", "create") && (
+              <Link href={`/billing/new?patient=${p.id}`} className={buttonClass("secondary", "sm")}>
+                New bill
+              </Link>
+            )}
+          </div>
           {can(ctx, "patients", "edit") && (
             <div className="flex gap-2">
               <Link href={`/patients/${p.id}/edit`} className={buttonClass("secondary", "sm")}>
@@ -322,9 +334,9 @@ export default async function PatientPage({
               <p className="text-xs text-text-muted">Total revenue</p>
               <p className="mt-1 font-display text-2xl tabular-nums text-status-completed">{formatINR(revenue, { compact: true })}</p>
             </Card>
-            <Card className="border-l-4 border-l-status-no-show p-4">
+            <Card className={cn("border-l-4 p-4", unpaid > 0 ? "border-l-status-no-show" : "border-l-border")}>
               <p className="text-xs text-text-muted">Unpaid amount</p>
-              <p className="mt-1 font-display text-2xl tabular-nums text-status-no-show">{formatINR(unpaid, { compact: true })}</p>
+              <p className={cn("mt-1 font-display text-2xl tabular-nums", unpaid > 0 ? "text-status-no-show" : "text-text-muted")}>{formatINR(unpaid, { compact: true })}</p>
               {pendingCount > 0 && <p className="text-xs text-status-no-show">Pending invoices: {pendingCount}</p>}
             </Card>
             <Card className="border-l-4 border-l-ember p-4">

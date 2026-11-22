@@ -126,7 +126,8 @@ export function CatalogForm({
       </div>
       {editable && (
         <div className="flex items-center justify-between gap-4 border-t border-border p-4">
-          <p className="text-xs text-text-muted">Leave a price empty if the branch doesn&apos;t offer it. Prices include or exclude GST as chosen at billing.</p>
+          <p className="text-xs text-text-muted">Prices are what the patient pays, including GST. Leave a price empty if the branch doesn&apos;t offer the service.</p>
+          {!pending && (state.ok || state.error) && <span className={state.error ? "text-sm text-destructive" : "text-sm font-semibold text-status-completed"}>{state.error ?? state.ok}</span>}
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save all"}
           </Button>

@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -60,7 +61,9 @@ export function Avatar({ name, className }: { name: string; className?: string }
 export function EmptyState({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <div className="mb-5 h-16 w-14 bg-blush [border-radius:var(--radius-arch)]" aria-hidden />
+      <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-blush/70 text-primary" aria-hidden>
+        <Inbox className="size-6" />
+      </div>
       <p className="font-display text-lg text-text">{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-text-muted">{children}</p>}
       {action && <div className="mt-5">{action}</div>}

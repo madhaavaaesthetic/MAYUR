@@ -22,7 +22,7 @@ const ACTIONS: Record<Status, { to: Target; label: string; variant: "primary" | 
   ],
   confirmed: [
     { to: "checked_in", label: "Check in", variant: "primary" },
-    { to: "scheduled", label: "Unconfirm", variant: "ghost" },
+    { to: "scheduled", label: "Mark as not confirmed", variant: "ghost" },
     { to: "no_show", label: "No-show", variant: "ghost" },
   ],
   checked_in: [
