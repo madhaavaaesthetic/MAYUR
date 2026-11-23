@@ -32,7 +32,15 @@ function secure(res: NextResponse) {
   return res;
 }
 
+/** The app's one address. Old workers.dev browser visits are sent here; API/webhook calls keep working until callers move. */
+const CANONICAL_HOST = "mayur360.com";
+
 export async function proxy(request: NextRequest) {
+  const host = request.headers.get("host") ?? "";
+  if (host.endsWith(".workers.dev") && (request.method === "GET" || request.method === "HEAD") && !request.nextUrl.pathname.startsWith("/api/")) {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${CANONICAL_HOST}`);
+    return secure(NextResponse.redirect(url, 301));
+  }
   return secure(await route(request));
 }
 

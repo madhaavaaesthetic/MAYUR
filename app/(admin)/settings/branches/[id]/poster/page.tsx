@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { appUrl } from "@/lib/site";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { CalendarPlus, HeartPulse, Smartphone } from "lucide-react";
@@ -33,10 +33,7 @@ export default async function SignupPosterPage({ params }: { params: Promise<{ i
   if (!ctx.branches.some((b) => b.id === id)) notFound();
   const { data: branch } = await (await createClient()).from("branches").select("name, code").eq("id", id).maybeSingle();
   if (!branch) notFound();
-  const h = await headers();
-  const host = h.get("host") ?? "";
-  const proto = host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https";
-  const url = `${proto}://${host}/p/join?branch=${encodeURIComponent(branch.code)}`;
+  const url = `${await appUrl()}/p/join?branch=${encodeURIComponent(branch.code)}`;
 
   return (
     <div className="mx-auto max-w-3xl">

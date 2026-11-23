@@ -1,11 +1,11 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isPatientClaims } from "@/lib/auth/portal";
 import { createPaymentLink, razorpayConfigured, RazorpayError } from "@/lib/integrations/razorpay";
 import { createClient } from "@/lib/supabase/server";
+import { appUrl } from "@/lib/site";
 
 export async function portalSignOut() {
   const supabase = await createClient();
@@ -33,8 +33,7 @@ export async function payBill(invoiceId: string): Promise<{ url?: string; error?
   if (existing) return { url: existing };
 
   const { data: patient } = await supabase.from("patients").select("full_name, phone, email, code").eq("id", inv.patient_id).single();
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  const origin = await appUrl();
   try {
     const link = await createPaymentLink({
       amountPaise: inv.balance_paise,

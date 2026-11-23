@@ -278,7 +278,6 @@ export async function createSelfRescheduleLink(appointmentId: string): Promise<{
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_appointment_link", { p_appointment: uuid.parse(appointmentId) });
   if (error || !data) return { error: error?.message?.replace(/^ERROR:\s*/i, "") ?? "Couldn't create the link." };
-  const { headers } = await import("next/headers");
-  const h = await headers();
-  return { url: `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/r/${data}` };
+  const { appUrl } = await import("@/lib/site");
+  return { url: `${await appUrl()}/r/${data}` };
 }

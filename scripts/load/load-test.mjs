@@ -9,7 +9,7 @@ for (const l of readFileSync(new URL("../../.env.local", import.meta.url), "utf8
   const m = l.match(/^([A-Z_]+)=(.*)$/);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
 }
-const [base = "https://mayur.madhaav-aesthetic.workers.dev", totalArg = "400", concArg = "50"] = process.argv.slice(2);
+const [base = "https://mayur360.com", totalArg = "400", concArg = "50"] = process.argv.slice(2);
 const total = Number(totalArg);
 const concurrency = Number(concArg);
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);

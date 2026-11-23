@@ -10,6 +10,7 @@ import { reviewSettings } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { zonedToUtcIso } from "@/lib/time";
 import { moveAppointment } from "@/lib/portal-booking";
+import { appUrl } from "@/lib/site";
 
 type Result = { error?: string; ok?: string; url?: string; id?: string; reviewUrl?: string | null; discount?: number };
 const uuid = z.string().uuid();
@@ -19,10 +20,7 @@ const dbError = (e: { message?: string } | null, fallback: string) => {
   const m = e?.message?.replace(/^ERROR:\s*/i, "") ?? "";
   return m && !/violates|duplicate key|permission denied|syntax/i.test(m) ? m : fallback;
 };
-async function origin() {
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-}
+const origin = appUrl;
 
 // ───────────── Profile, requests, notifications ─────────────
 

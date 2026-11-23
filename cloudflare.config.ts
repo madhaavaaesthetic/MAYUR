@@ -24,6 +24,11 @@ export default defineConfig({
       // Public values (the publishable key is safe to expose; RLS protects the data).
       NEXT_PUBLIC_SUPABASE_URL: bindings.text("https://fhvizzdeyxtbstxqhted.supabase.co"),
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: bindings.text("sb_publishable_iXqxfUt3GLhg6BI8eduHiA_k0CIRmKH"),
+      // The app's one public address (custom domain on this account's zone mayur360.com). Links in
+      // messages, QR posters and payment callbacks use it; workers.dev browser visits redirect to it.
+      APP_URL: bindings.text("https://mayur360.com"),
+      // Email (Resend, domain mayur360.com verified). Sender shown to patients is the clinic.
+      RESEND_FROM: bindings.text("Madhaav Aesthetic <no-reply@mayur360.com>"),
       // Server-only secret, set with the Cloudflare secrets API / dashboard, never committed.
       SUPABASE_SECRET_KEY: bindings.secret(),
       // Shared with the website's server (Vercel env MAYUR_API_KEY) for the /api/public booking API.
@@ -35,6 +40,8 @@ export default defineConfig({
       RAZORPAY_KEY_ID: bindings.secret(),
       RAZORPAY_KEY_SECRET: bindings.secret(),
       RAZORPAY_WEBHOOK_SECRET: bindings.secret(),
+      // Resend API key (client account), set through the secrets API.
+      RESEND_API_KEY: bindings.secret(),
     },
   }),
 });
