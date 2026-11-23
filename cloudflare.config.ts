@@ -10,7 +10,9 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-16",
     compatibilityFlags: ["nodejs_compat"],
-    workersDev: true,
+    // mayur360.com is the only address (custom domain, attached via the API). The old
+    // mayur.madhaav-aesthetic.workers.dev address is switched off (24 Nov 2026).
+    workersDev: false,
     previewUrls: false,
     // Request logs for debugging. Query strings are redacted: patient searches put names/phones in the URL.
     observability: { enabled: true, redactQueryString: true },
@@ -27,8 +29,9 @@ export default defineConfig({
       // The app's one public address (custom domain on this account's zone mayur360.com). Links in
       // messages, QR posters and payment callbacks use it; workers.dev browser visits redirect to it.
       APP_URL: bindings.text("https://mayur360.com"),
-      // Email (Resend, domain mayur360.com verified). Sender shown to patients is the clinic.
-      RESEND_FROM: bindings.text("Madhaav Aesthetic <no-reply@mayur360.com>"),
+      // Email (Resend; both domains verified). Patients hear from the clinic, staff from the software.
+      RESEND_FROM_PATIENTS: bindings.text("Madhaav Aesthetic <no-reply@madhaavaaesthetic.com>"),
+      RESEND_FROM_STAFF: bindings.text("MAYUR <no-reply@mayur360.com>"),
       // Server-only secret, set with the Cloudflare secrets API / dashboard, never committed.
       SUPABASE_SECRET_KEY: bindings.secret(),
       // Shared with the website's server (Vercel env MAYUR_API_KEY) for the /api/public booking API.
