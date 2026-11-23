@@ -4637,6 +4637,9 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          email_attempts: number
+          email_status: string | null
+          emailed_at: string | null
           id: string
           link: string | null
           patient_id: string
@@ -4646,6 +4649,9 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          email_attempts?: number
+          email_status?: string | null
+          emailed_at?: string | null
           id?: string
           link?: string | null
           patient_id: string
@@ -4655,6 +4661,9 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          email_attempts?: number
+          email_status?: string | null
+          emailed_at?: string | null
           id?: string
           link?: string | null
           patient_id?: string
@@ -7571,6 +7580,9 @@ export type Database = {
           body: string | null
           business_id: string
           created_at: string
+          email_attempts: number
+          email_status: string | null
+          emailed_at: string | null
           id: string
           kind: string
           link: string | null
@@ -7582,6 +7594,9 @@ export type Database = {
           body?: string | null
           business_id: string
           created_at?: string
+          email_attempts?: number
+          email_status?: string | null
+          emailed_at?: string | null
           id?: string
           kind: string
           link?: string | null
@@ -7593,6 +7608,9 @@ export type Database = {
           body?: string | null
           business_id?: string
           created_at?: string
+          email_attempts?: number
+          email_status?: string | null
+          emailed_at?: string | null
           id?: string
           kind?: string
           link?: string | null
@@ -9484,6 +9502,7 @@ export type Database = {
       }
       check_in: { Args: { p_branch: string }; Returns: string }
       check_out: { Args: { p_handover: string }; Returns: undefined }
+      claim_email_batch: { Args: { p_limit?: number }; Returns: Json }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
       close_emi_plan: {
         Args: { p_plan: string; p_reason: string; p_status: string }
@@ -9576,6 +9595,10 @@ export type Database = {
       }
       link_shop_order_invoice: {
         Args: { p_invoice: string; p_order: string }
+        Returns: undefined
+      }
+      mark_email_result: {
+        Args: { p_id: string; p_status: string; p_table: string }
         Returns: undefined
       }
       mark_prescription_dispensed: {
@@ -9904,6 +9927,10 @@ export type Database = {
         Returns: undefined
       }
       update_payslip: { Args: { p: Json; p_slip: string }; Returns: undefined }
+      verify_email_dispatch_token: {
+        Args: { p_token: string }
+        Returns: boolean
+      }
       void_invoice: {
         Args: { p_invoice: string; p_reason: string }
         Returns: undefined

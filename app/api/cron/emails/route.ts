@@ -14,13 +14,11 @@ export async function POST(request: Request) {
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!/^[0-9a-f]{64}$/.test(token)) return new Response("Unauthorized", { status: 401 });
   const db = createAdminClient();
-  // Email-queue functions (migration 068, service key only). Typed loosely so this compiles before types are regenerated.
-  const rpc = db.rpc.bind(db) as unknown as (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-  const { data: ok } = await rpc("verify_email_dispatch_token", { p_token: token });
+  const { data: ok } = await db.rpc("verify_email_dispatch_token", { p_token: token });
   if (ok !== true) return new Response("Unauthorized", { status: 401 });
 
   const origin = (process.env.APP_URL || CANONICAL_ORIGIN).replace(/\/+$/, "");
-  const { data: batch, error } = await rpc("claim_email_batch", { p_limit: 25 });
+  const { data: batch, error } = await db.rpc("claim_email_batch", { p_limit: 25 });
   if (error) return Response.json({ error: "claim failed" }, { status: 500 });
   const { patients = [], staff = [] } = (batch ?? {}) as {
     patients?: { id: string; title: string; body: string | null; link: string | null; to: string | null; name: string | null; branch: string | null; branch_email: string | null; branch_phone: string | null }[];
@@ -30,7 +28,7 @@ export async function POST(request: Request) {
   const counts = { sent: 0, failed: 0, no_address: 0, skipped: 0 };
   const mark = async (table: "patient" | "staff", id: string, status: keyof typeof counts) => {
     counts[status]++;
-    await rpc("mark_email_result", { p_table: table, p_id: id, p_status: status });
+    await db.rpc("mark_email_result", { p_table: table, p_id: id, p_status: status });
   };
 
   for (const n of patients) {
