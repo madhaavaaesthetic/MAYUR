@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Sidebar, type NavKey } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { SopGate } from "@/components/hr/sop-gate";
@@ -9,6 +10,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireStaff();
+  // Second guard (proxy.ts is the first): nothing renders for someone still on a temporary password.
+  const { data: claimData } = await (await createClient()).auth.getClaims();
+  if ((claimData?.claims?.app_metadata as { must_change_password?: boolean } | undefined)?.must_change_password === true) redirect("/set-password");
 
   const visible: NavKey[] = ["dashboard", "tasks", "commissions"];
   if (can(ctx, "enquiries", "view") || can(ctx, "patients", "view")) visible.push("followups");

@@ -70,6 +70,13 @@ async function route(request: NextRequest): Promise<NextResponse> {
     if (pathname === "/p/login" || pathname === "/p/join" || (!isPortalPath(pathname) && !pathname.startsWith("/api/"))) return go("/p");
     return response;
   }
+  // Staff on a temporary password (new login or admin reset) must choose their own before anything else.
+  const mustChange = (claims?.app_metadata as { must_change_password?: boolean } | undefined)?.must_change_password === true;
+  if (mustChange) {
+    if (pathname === "/set-password" || pathname.startsWith("/api/")) return response;
+    return go("/set-password");
+  }
+  if (pathname === "/set-password") return go("/dashboard");
   if (isPortalPath(pathname) || pathname === "/") return go("/dashboard");
   return response;
 }

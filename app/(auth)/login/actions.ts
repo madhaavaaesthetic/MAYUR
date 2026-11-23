@@ -36,6 +36,9 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return { error: "This account doesn't have staff access. Ask your clinic admin.", email };
   }
 
+  // Temporary password (new login or admin reset): choose your own first.
+  if ((data.user.app_metadata as { must_change_password?: boolean } | undefined)?.must_change_password === true) redirect("/set-password");
+
   const next = parsed.data.next;
   // Same-site paths only: "//host" and "/\host" are protocol-relative in browsers, so both are refused.
   redirect(next && /^\/(?![/\\])[^\\\s]*$/.test(next) && next.length <= 500 ? next : "/dashboard");

@@ -130,7 +130,7 @@ export async function createStaffLogin(staffId: string, _prev: LoginState, formD
 
   const password = temporaryPassword();
   const admin = createAdminClient();
-  const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { kind: "staff" } });
+  const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { kind: "staff", must_change_password: true } });
   if (error || !created.user) {
     return { error: error?.message?.toLowerCase().includes("already") ? "That email already has a login." : "Couldn't create the login." };
   }
@@ -142,6 +142,53 @@ export async function createStaffLogin(staffId: string, _prev: LoginState, formD
     return { error: "Couldn't link the login to this staff member." };
   }
 
-  revalidatePath(`/staff/${staffId}`);
-  return { created: { email, password } };
+  // No revalidate here: the form must stay on screen to show the password once. "Done" refreshes the page.
+  const mail = await emailCredentials({ to: email, staffId, password, reason: "new", by: ctx.staff.fullName });
+  return { created: { email, password, ...mail } };
+}
+
+/** Email sign-in details straight to the person (never queued or stored). */
+async function emailCredentials(o: { to: string; staffId: string; password: string; reason: "new" | "reset"; by: string | null }) {
+  const { sendEmail } = await import("@/lib/integrations/resend");
+  const { staffCredentialsEmail } = await import("@/lib/email-templates");
+  const { appUrl } = await import("@/lib/site");
+  const supabase = await createClient();
+  const { data: person } = await supabase.from("staff_profiles").select("full_name").eq("id", o.staffId).maybeSingle();
+  const m = staffCredentialsEmail({ origin: await appUrl(), name: person?.full_name ?? null, email: o.to, password: o.password, reason: o.reason, by: o.by });
+  try {
+    const r = await sendEmail({ audience: "staff", to: o.to, subject: m.subject, html: m.html, text: m.text });
+    return "id" in r ? { emailed: true } : { emailed: false, emailError: r.error };
+  } catch {
+    return { emailed: false, emailError: "Email service unreachable." };
+  }
+}
+
+/**
+ * New temporary password for someone who forgot theirs or never received it. Same scope as creating a
+ * login: super admins for anyone; Admin / HR (staff.edit) for non-manager staff in their branches.
+ * Not for yourself (use Your account → Change password). They must change it at the next sign-in.
+ */
+export async function resetStaffPassword(staffId: string): Promise<LoginState> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "staff", "edit")) return { error: "You don't have permission to reset passwords." };
+  const supabase = await createClient();
+  const { data: target } = await supabase.from("staff_profiles").select("id, user_id, role_key, home_branch_id, email, is_active").eq("id", staffId).maybeSingle();
+  if (!target?.user_id) return { error: "This staff member has no login yet." };
+  if (target.id === ctx.staff.id) return { error: "Change your own password from Your account." };
+  if (!target.is_active) return { error: "Reactivate this profile before resetting the password." };
+  if (!ctx.isSuperAdmin && (PRIVILEGED_ROLES as readonly string[]).includes(target.role_key)) return { error: "Only a super admin can reset this person's password." };
+  if (!ctx.isSuperAdmin && !ctx.branches.some((b) => b.id === target.home_branch_id)) return { error: "This staff member isn't in your branches." };
+
+  const admin = createAdminClient();
+  const { data: user, error: getErr } = await admin.auth.admin.getUserById(target.user_id);
+  if (getErr || !user.user) return { error: "Couldn't find this login." };
+  const password = temporaryPassword();
+  const { error } = await admin.auth.admin.updateUserById(target.user_id, {
+    password,
+    app_metadata: { ...user.user.app_metadata, must_change_password: true },
+  });
+  if (error) return { error: "Couldn't reset the password." };
+  const email = user.user.email ?? target.email ?? "";
+  const mail = email ? await emailCredentials({ to: email, staffId: target.id, password, reason: "reset", by: ctx.staff.fullName }) : { emailed: false, emailError: "No email on this login." };
+  return { created: { email, password, ...mail } };
 }

@@ -28,7 +28,8 @@ export const staffSchema = z.object({
 });
 
 export type StaffFormState = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string | string[]> };
-export type LoginState = { error?: string; created?: { email: string; password: string } };
+/** created: shown once on screen. emailed: whether the same details also reached their inbox. */
+export type LoginState = { error?: string; created?: { email: string; password: string; emailed: boolean; emailError?: string } };
 
 export function readStaffForm(formData: FormData) {
   return {
