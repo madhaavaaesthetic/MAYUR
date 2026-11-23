@@ -53,6 +53,9 @@ export function ConsultForm({
   const [rxNotes, setRxNotes] = useState(initial.rxNotes);
   const [visible, setVisible] = useState(initial.rxPatientVisible);
   const [templates2, setTemplates2] = useState(rxTemplates);
+  const [tplOpen, setTplOpen] = useState(false);
+  const [tplName, setTplName] = useState("");
+  const [tplShared, setTplShared] = useState(false);
   const [sop, setSop] = useState<Record<string, boolean | string>>(initial.sop);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -258,26 +261,45 @@ export function ConsultForm({
               <button type="button" onClick={() => setRx((x) => [...x, { ...EMPTY_RX }])} className="inline-flex items-center gap-1.5 text-sm font-semibold text-peacock hover:underline">
                 <Plus className="size-4" aria-hidden /> Add medicine
               </button>
-              <button
-                type="button"
-                className="text-sm font-semibold text-text-muted hover:underline"
-                onClick={() => {
-                  const name = window.prompt("Save these medicines as a template named:");
-                  if (!name?.trim()) return;
-                  const shared = canShareTemplates && window.confirm("Share this template with all doctors? (Cancel = only you)");
-                  const items = rx.filter((r) => r.drug.trim());
-                  start(async () => {
-                    const res = await saveRxTemplate(name, items, shared);
-                    if (res.error) setError(res.error);
-                    else if (res.id) {
-                      setTemplates2((t) => [...t, { id: res.id!, name: name.trim(), items, mine: !shared }]);
-                      setNotice(`Template "${name.trim()}" saved.`);
-                    }
-                  });
-                }}
-              >
-                Save as template
-              </button>
+              {tplOpen ? (
+                <span className="flex flex-wrap items-center gap-2 text-sm">
+                  <Input aria-label="Template name" placeholder="Template name, e.g. Acne – mild" value={tplName} onChange={(e) => setTplName(e.target.value)} className="h-8 w-56" autoFocus />
+                  {canShareTemplates && (
+                    <label className="flex items-center gap-1.5 text-xs">
+                      <input type="checkbox" checked={tplShared} onChange={(e) => setTplShared(e.target.checked)} /> Share with all doctors
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!tplName.trim()}
+                    className="font-semibold text-peacock hover:underline disabled:opacity-50"
+                    onClick={() => {
+                      const name = tplName.trim();
+                      const shared = canShareTemplates && tplShared;
+                      const items = rx.filter((r) => r.drug.trim());
+                      start(async () => {
+                        const res = await saveRxTemplate(name, items, shared);
+                        if (res.error) setError(res.error);
+                        else if (res.id) {
+                          setTemplates2((t) => [...t, { id: res.id!, name, items, mine: !shared }]);
+                          setNotice(`Template "${name}" saved.`);
+                          setTplOpen(false);
+                          setTplName("");
+                        }
+                      });
+                    }}
+                  >
+                    Save template
+                  </button>
+                  <button type="button" className="text-text-muted hover:underline" onClick={() => setTplOpen(false)}>
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="text-sm font-semibold text-text-muted hover:underline" onClick={() => setTplOpen(true)}>
+                  Save as template
+                </button>
+              )}
             </div>
           )}
           <Textarea aria-label="Prescription notes" placeholder="Notes on the prescription (diet, skincare routine…)" value={rxNotes} onChange={(e) => setRxNotes(e.target.value)} disabled={ro} />

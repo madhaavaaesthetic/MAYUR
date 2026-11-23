@@ -81,7 +81,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </div>
           <div className="flex gap-2">
             <PrintButton />
-            {canApprove && inv.status !== "void" && inv.amount_paid_paise === 0 && <VoidInvoiceButton invoiceId={inv.id} />}
+            {canApprove && inv.status !== "void" && inv.amount_paid_paise === 0 && inv.credited_paise === 0 && <VoidInvoiceButton invoiceId={inv.id} />}
           </div>
         </div>
 
