@@ -42,14 +42,21 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const q = (o: Record<string, string | undefined>) => "/p/book?" + Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&");
   const price = (s: NonNullable<typeof services>[number]) => (s.service_branch_prices as unknown as { price_paise: number }[])[0]?.price_paise ?? 0;
 
-  const Step = ({ n, title, done, children }: { n: number; title: string; done?: string; children?: React.ReactNode }) => (
+  // A finished step folds to one line ("Clinic · Berhampur · Change") so the next choice is in view.
+  const Step = ({ n, title, done, changeHref, note, children }: { n: number; title: string; done?: string; changeHref?: string; note?: React.ReactNode; children?: React.ReactNode }) => (
     <Card>
       <div className="flex items-center gap-3 px-5 py-3">
-        <span className={cn("flex size-6 items-center justify-center rounded-full text-xs font-semibold", done ? "bg-status-completed text-white" : "bg-primary text-white")}>{done ? <Check className="size-3.5" aria-hidden /> : n}</span>
-        <h2 className="flex-1 text-sm font-semibold">{title}</h2>
-        {done && <span className="truncate text-sm text-text-muted">{done}</span>}
+        <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold", done ? "bg-status-completed text-white" : "bg-primary text-white")}>{done ? <Check className="size-3.5" aria-hidden /> : n}</span>
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {done && <span className="min-w-0 flex-1 truncate text-right text-sm text-text">{done}</span>}
+        {done && changeHref && (
+          <Link href={changeHref} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+            Change
+          </Link>
+        )}
       </div>
-      {children && <div className="border-t border-border px-5 py-4">{children}</div>}
+      {note && <div className="px-5 pb-3">{note}</div>}
+      {children && !(done && changeHref) && <div className="border-t border-border px-5 py-4">{children}</div>}
     </Card>
   );
 
@@ -58,7 +65,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
       <h1 className="font-display text-2xl">Book a visit</h1>
       {me.profiles.length > 1 && <p className="-mt-3 text-sm text-text-muted">Booking for {me.patient.full_name}. Switch profile at the top to book for someone else.</p>}
 
-      <Step n={1} title="Clinic" done={branch?.name}>
+      <Step n={1} title="Clinic" done={branch?.name} changeHref={(branches ?? []).length > 1 ? "/p/book" : undefined}>
         {!branch || (branches ?? []).length > 1 ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {(branches ?? []).map((b) => (
@@ -72,7 +79,13 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
       </Step>
 
       {branch && (
-        <Step n={2} title="What for" done={service?.name}>
+        <Step
+          n={2}
+          title="What for"
+          done={service ? `${service.name} · ${formatINR(price(service))}` : undefined}
+          changeHref={q({ branch: branch.id })}
+          note={service?.preparation ? <p className="rounded-[var(--radius-control)] bg-shell px-3 py-2 text-xs text-text-muted">Before your visit: {service.preparation}</p> : null}
+        >
           {(services ?? []).length ? (
             <ul className="flex flex-col gap-2">
               {(services ?? []).map((s) => (
@@ -90,12 +103,11 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           ) : (
             <p className="text-sm text-text-muted">Online booking isn&apos;t open at this clinic yet. Please call to book.</p>
           )}
-          {service?.preparation && <p className="mt-3 rounded-[var(--radius-control)] bg-shell px-3 py-2 text-xs text-text-muted">Before your visit: {service.preparation}</p>}
         </Step>
       )}
 
       {branch && service && (
-        <Step n={3} title="Doctor" done={staffChosen === null ? "Anyone available" : staffChosen?.name}>
+        <Step n={3} title="Doctor" done={staffChosen === null ? "Anyone available" : staffChosen?.name} changeHref={q({ branch: branch.id, service: service.id })}>
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={q({ branch: branch.id, service: service.id, staff: "any" })} className={cn("rounded-[var(--radius-control)] border px-4 py-3 text-sm hover:border-primary", sp.staff === "any" ? "border-primary bg-primary/5" : "border-border")}>
               <span className="font-semibold">Anyone available</span>

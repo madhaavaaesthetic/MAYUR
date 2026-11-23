@@ -213,7 +213,17 @@ export function SlotPicker({
         <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Anything the doctor should know? (optional)" />
       )}
       <Button type="button" disabled={pending || slot == null} onClick={submit}>
-        {mode === "book" ? (slot == null ? "Choose a time" : `Book ${dayLabel(date)} · ${hhmm(slot)}`) : slot == null ? "Choose a new time" : `Move to ${dayLabel(date)} · ${hhmm(slot)}`}
+        {pending
+          ? mode === "book"
+            ? "Booking…"
+            : "Moving…"
+          : mode === "book"
+            ? slot == null
+              ? "Choose a time"
+              : `Book ${dayLabel(date)} · ${hhmm(slot)}`
+            : slot == null
+              ? "Choose a new time"
+              : `Move to ${dayLabel(date)} · ${hhmm(slot)}`}
       </Button>
     </div>
   );
@@ -221,6 +231,7 @@ export function SlotPicker({
 
 export function CancelVisitButton({ id, token }: { id?: string; token?: string }) {
   const [sure, setSure] = useState(false);
+  const router = useRouter();
   const { error, ok, pending, run } = useRun();
   if (ok) return <span className="text-xs font-semibold text-status-completed">{ok}</span>;
   return (
@@ -228,8 +239,8 @@ export function CancelVisitButton({ id, token }: { id?: string; token?: string }
       {sure ? (
         <span className="flex items-center gap-2 text-xs">
           Cancel this visit?
-          <button type="button" disabled={pending} className="font-semibold text-destructive" onClick={() => run(() => (token ? publicCancel(token) : cancelVisit(id!)))}>
-            Yes, cancel
+          <button type="button" disabled={pending} className="font-semibold text-destructive" onClick={() => run(() => (token ? publicCancel(token) : cancelVisit(id!)), (r) => !r.error && !token && router.replace("/p/visits?cancelled=1"))}>
+            {pending ? "Cancelling…" : "Yes, cancel"}
           </button>
           <button type="button" className="text-text-muted" onClick={() => setSure(false)}>
             Keep it
@@ -399,7 +410,7 @@ export function Checkout({ subtotal, branches, defaultBranch, online }: { subtot
             Apply
           </Button>
         </div>
-        {promo.error && <span className="text-xs text-destructive">{promo.error}</span>}
+        {promo.error && <span role="alert" className="text-xs text-destructive">{promo.error}</span>}
         {applied && <span className="text-xs text-status-completed">{applied.code}: − {formatINR(applied.discount)}</span>}
       </div>
       <fieldset className="flex flex-col gap-2 text-sm">
@@ -435,6 +446,8 @@ export function Checkout({ subtotal, branches, defaultBranch, online }: { subtot
 
 export function OrderActions({ id, canPay, canCancel }: { id: string; canPay: boolean; canCancel: boolean }) {
   const { error, pending, run } = useRun();
+  const [sure, setSure] = useState(false);
+  const router = useRouter();
   return (
     <span className="flex flex-wrap items-center gap-3">
       {canPay && (
@@ -442,11 +455,22 @@ export function OrderActions({ id, canPay, canCancel }: { id: string; canPay: bo
           Pay now
         </Button>
       )}
-      {canCancel && (
-        <button type="button" disabled={pending} className="text-xs font-semibold text-destructive hover:underline" onClick={() => run(() => cancelOrder(id))}>
-          Cancel order
-        </button>
-      )}
+      {canCancel &&
+        (sure ? (
+          <span className="flex items-center gap-2 text-xs">
+            Cancel this order?
+            <button type="button" disabled={pending} className="font-semibold text-destructive" onClick={() => run(() => cancelOrder(id), (r) => !r.error && router.replace("/p/shop/orders"))}>
+              {pending ? "Cancelling…" : "Yes, cancel"}
+            </button>
+            <button type="button" className="text-text-muted" onClick={() => setSure(false)}>
+              Keep it
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="text-xs font-semibold text-destructive hover:underline" onClick={() => setSure(true)}>
+            Cancel order
+          </button>
+        ))}
       {error && <span className="text-xs text-destructive">{error}</span>}
     </span>
   );

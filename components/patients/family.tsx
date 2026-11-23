@@ -65,7 +65,7 @@ export function FamilyEditor({ patientId, links, canEdit }: { patientId: string;
             <Select aria-label="Relation" value={relation} onChange={(e) => setRelation(e.target.value)} className="w-36">
               {RELATIONS.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {r[0]!.toUpperCase() + r.slice(1)}
                 </option>
               ))}
             </Select>

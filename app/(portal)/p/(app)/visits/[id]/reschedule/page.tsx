@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { SlotPicker } from "@/components/portal/widgets";
 import { fmtWhen, hoursUntil, portalSettings, requirePatient } from "@/lib/portal";
 import { portalDays } from "@/lib/portal-booking";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Reschedule" };
 
@@ -13,11 +14,14 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const me = await requirePatient();
   // RLS: patients read only their own appointments.
-  const { data: a } = await me.supabase.from("appointments").select("id, branch_id, staff_id, starts_at, ends_at, status, appointment_services(services(code))").eq("id", id).maybeSingle();
+  const { data: a } = await me.supabase.from("appointments").select("id, branch_id, staff_id, starts_at, ends_at, status, appointment_services(service_id)").eq("id", id).maybeSingle();
   if (!a) notFound();
   const settings = await portalSettings(me.patient.business_id);
   const movable = ["scheduled", "confirmed"].includes(a.status) && hoursUntil(a.starts_at) >= settings.rescheduleMinHours;
-  const consult = ((a.appointment_services ?? []) as { services: { code: string } | null }[]).some((s) => s.services?.code === "CONSULT");
+  // Patients can't read the services table; look the codes up server-side (the visit itself was checked above).
+  const serviceIds = ((a.appointment_services ?? []) as { service_id: string }[]).map((s) => s.service_id);
+  const { data: svc } = serviceIds.length ? await createAdminClient().from("services").select("code").in("id", serviceIds) : { data: [] };
+  const consult = (svc ?? []).some((s) => s.code === "CONSULT");
   const days = movable
     ? await portalDays({ branchId: a.branch_id, durationMinutes: Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60000), staffId: a.staff_id, excludeAppointmentId: a.id, consult })
     : [];

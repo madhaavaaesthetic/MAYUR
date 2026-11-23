@@ -19,7 +19,7 @@ const STATUS: Record<string, { label: string; tone: "neutral" | "info" | "succes
 };
 const ACTIVE = new Set(["scheduled", "confirmed", "checked_in", "engaged"]);
 
-export default async function VisitsPage({ searchParams }: { searchParams: Promise<{ booked?: string; moved?: string; rate?: string }> }) {
+export default async function VisitsPage({ searchParams }: { searchParams: Promise<{ booked?: string; moved?: string; cancelled?: string; rate?: string }> }) {
   const sp = await searchParams;
   const me = await requirePatient();
   const [{ data }, settings] = await Promise.all([me.supabase.rpc("portal_my_record"), portalSettings(me.patient.business_id)]);
@@ -34,6 +34,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
   return (
     <>
       {sp.booked && <div role="status" className="rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-3 text-sm text-status-completed">Booked! The clinic will confirm your visit. You can see it below.</div>}
+      {sp.cancelled && <div role="status" className="rounded-[var(--radius-control)] bg-shell px-4 py-3 text-sm text-text">Visit cancelled. Book again any time.</div>}
       {sp.moved && <div role="status" className="rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-3 text-sm text-status-completed">Your visit has been moved.</div>}
       <Card>
         <CardHeader eyebrow="Appointments" title="Upcoming" actions={<Link href="/p/book" className="text-sm font-semibold text-peacock hover:underline">Book</Link>} />

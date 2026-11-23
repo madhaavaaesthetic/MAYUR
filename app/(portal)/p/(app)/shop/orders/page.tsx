@@ -4,6 +4,7 @@ import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { OrderActions } from "@/components/portal/widgets";
 import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { formatINR } from "@/lib/money";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePatient } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "My orders" };
@@ -21,10 +22,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const me = await requirePatient();
   const { data: orders } = await me.supabase
     .from("shop_orders")
-    .select("id, number, status, pay_mode, total_paise, discount_paise, created_at, cancel_reason, branches(name), shop_order_items(name, qty, total_paise)")
+    .select("id, number, status, pay_mode, total_paise, discount_paise, created_at, cancel_reason, branch_id, shop_order_items(name, qty, total_paise)")
     .eq("patient_id", me.patientId)
     .order("created_at", { ascending: false })
     .limit(50);
+  // Patients can't read the branches table directly; names come from the server (as the rest of the portal does).
+  const { data: branchRows } = await createAdminClient().from("branches").select("id, name").eq("business_id", me.patient.business_id);
+  const branchName = new Map((branchRows ?? []).map((b) => [b.id, b.name]));
   const online = razorpayConfigured();
   return (
     <>
@@ -48,7 +52,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       </p>
                       <p className="truncate text-xs text-text-muted">{((o.shop_order_items ?? []) as { name: string; qty: number }[]).map((i) => `${i.name} × ${i.qty}`).join(", ")}</p>
                       <p className="text-xs text-text-muted">
-                        Collect at {(o.branches as { name: string } | null)?.name} · {o.pay_mode === "online" ? "paid online" : "pay at pickup"}
+                        Collect at {branchName.get(o.branch_id) ?? "the clinic"} · {o.pay_mode === "online" ? "paid online" : "pay at pickup"}
                         {o.discount_paise > 0 ? ` · saved ${formatINR(o.discount_paise)}` : ""}
                       </p>
                       {o.status === "cancelled" && o.cancel_reason && <p className="text-xs text-text-muted">{o.cancel_reason}</p>}

@@ -377,7 +377,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
                     <p>
                       <span className="font-semibold">{h.from_status ? to?.label ?? h.to_status : `Booked as ${to?.label ?? h.to_status}`}</span>
                       {" · "}
-                      {(h.staff_profiles as { full_name: string } | null)?.full_name ?? "system"}
+                      {(h.staff_profiles as { full_name: string } | null)?.full_name ?? (h.to_status !== "no_show" && (a.source === "portal" || a.source === "website") ? "the patient (online)" : "automatic")}
                     </p>
                     <p className="text-xs text-text-muted">{formatDateTime(h.at)}</p>
                     {h.note && <p className="text-xs text-text-muted">“{h.note}”</p>}
@@ -386,7 +386,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
               );
             })}
             <li className="text-xs text-text-muted">
-              Booked by {(a.booker as { full_name: string } | null)?.full_name ?? "—"} via {a.source.replace("_", "-")}
+              {(a.booker as { full_name: string } | null)?.full_name ? `Booked by ${(a.booker as { full_name: string }).full_name} via ${a.source.replace("_", "-")}` : a.source === "portal" ? "Booked by the patient in the portal" : a.source === "website" ? "Booked by the patient on the website" : `Booked via ${a.source.replace("_", "-")}`}
             </li>
           </ol>
         </Card>
