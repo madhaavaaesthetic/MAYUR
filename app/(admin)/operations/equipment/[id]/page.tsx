@@ -7,6 +7,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { EquipmentEventForm, MachineForm } from "../../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Machine" };
 
@@ -30,11 +31,7 @@ export default async function MachinePage({ params }: { params: Promise<{ id: st
       <PageHeader
         eyebrow={`Equipment register · ${(m.branches as { name: string } | null)?.name ?? ""}`}
         title={m.name}
-        actions={
-          <Link href="/operations?tab=equipment" className="text-sm font-semibold text-peacock hover:underline">
-            ← Equipment
-          </Link>
-        }
+        back={<BackLink href="/operations?tab=equipment">Equipment</BackLink>}
       />
       <Card className="mb-5 flex flex-wrap items-start gap-4 p-5">
         <dl className="grid flex-1 gap-3 text-sm sm:grid-cols-3">

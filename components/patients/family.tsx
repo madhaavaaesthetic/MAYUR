@@ -73,7 +73,7 @@ export function FamilyEditor({ patientId, links, canEdit }: { patientId: string;
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={guardian} onChange={(e) => setGuardian(e.target.checked)} /> This patient can open and book for them in the patient portal
           </label>
-          <Button type="button" size="sm" variant="secondary" className="self-end" disabled={pending} onClick={() => run(() => linkFamily(patientId, lookup, relation, guardian), () => setLookup(""))}>
+          <Button type="button" size="sm" variant="secondary" className="self-end" pending={pending} onClick={() => run(() => linkFamily(patientId, lookup, relation, guardian), () => setLookup(""))}>
             Link family member
           </Button>
         </div>

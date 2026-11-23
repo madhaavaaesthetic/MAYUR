@@ -2,7 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /** Paths reachable without a session. Webhooks, cron and the public API authenticate with their own signatures/secrets. */
-const PUBLIC_PREFIXES = ["/login", "/p/login", "/api/webhooks/", "/api/cron", "/api/public/", "/r/"];
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/p/login",
+  "/api/webhooks/",
+  "/api/cron",
+  "/api/public/",
+  "/r/",
+  // Skeleton capture pages (fake layouts only) for `pnpm bones`; they 404 in production anyway.
+  ...(process.env.NODE_ENV === "production" ? [] : ["/dev/bones"]),
+];
 /** Portal install files (web app manifest, service worker, icons): served to anyone, signed in or not. */
 const PWA_FILES = ["/p/manifest.webmanifest", "/p/sw.js", "/p/offline", "/p/icon-192.png", "/p/icon-512.png"];
 

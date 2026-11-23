@@ -38,7 +38,7 @@
   --color-border-strong: #b8cbdc;
   --color-text: #12264a;
   --color-text-muted: #546f8a;
-  --color-text-faint: #8ba0b4;
+  --color-text-faint: #5f748a;
   --color-primary: #0a4db3;
   --color-primary-hover: #083b8c;
   --color-accent: #12a39a;
@@ -51,19 +51,19 @@
 
   /* Status (DESIGN.md §4) — functional palette, never brand colors */
   --color-status-draft: #546f8a;
-  --color-status-scheduled: #d97706;
+  --color-status-scheduled: #b45309;
   --color-status-scheduled-tint: #fef3c7;
-  --color-status-confirmed: #2563eb;
+  --color-status-confirmed: #1d4ed8;
   --color-status-confirmed-tint: #dbeafe;
   --color-status-checked-in: #7c3aed;
   --color-status-checked-in-tint: #ede9fe;
-  --color-status-engaged: #0d9488;
+  --color-status-engaged: #0f766e;
   --color-status-engaged-tint: #ccfbf1;
-  --color-status-completed: #16a34a;
+  --color-status-completed: #15803d;
   --color-status-completed-tint: #dcfce7;
-  --color-status-no-show: #dc2626;
+  --color-status-no-show: #b91c1c;
   --color-status-no-show-tint: #fee2e2;
-  --color-status-cancelled: #6b7280;
+  --color-status-cancelled: #4b5563;
   --color-status-cancelled-tint: #f3f4f6;
 
   /* Appointment-type card tints */
@@ -107,12 +107,46 @@ body {
 }
 
 ::selection {
-  background: var(--color-peacock);
-  color: var(--color-shell);
+  background: color-mix(in srgb, var(--color-peacock) 22%, white);
+  color: var(--color-text);
+}
+
+input,
+textarea {
+  caret-color: var(--color-primary);
+}
+
+/* Tick boxes and radio buttons in the brand colour, a little larger and easier to hit. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  cursor: not-allowed;
+}
+
+/* Scrollbars in the app's colours instead of the browser default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* Money and counts line up in columns. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -120,14 +154,16 @@ body {
   font-family: var(--font-serif);
   font-weight: 500;
   letter-spacing: -0.015em;
+  /* Lining figures: Playfair's default old-style numerals make 0 look like o in amounts and counts. */
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* Small label (tile captions, field groups). Sentence case and normal spacing: easy to read at a glance. */
 @utility eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--color-text-muted);
 }
 
@@ -148,5 +184,22 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Figures (amounts, counts) in tiles and totals: the sans face, semibold, lining and tabular so 0 never reads as o. */
+@utility font-figure {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/card";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { REPORTS } from "@/lib/reports/library";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Report library" };
 
@@ -18,15 +19,15 @@ export default async function ReportLibraryPage() {
         title="Report library"
         actions={
           can(ctx, "reports", "view") ? (
-            <span className="flex gap-4 text-sm font-semibold">
-              <Link href="/reports" className="text-peacock hover:underline">
+            <span className="flex flex-wrap gap-2">
+              <Link href="/reports" className={buttonClass("secondary", "sm")}>
                 Financial summary
               </Link>
-              <Link href="/reports/daily" className="text-peacock hover:underline">
+              <Link href="/reports/daily" className={buttonClass("secondary", "sm")}>
                 Daily report
               </Link>
-              <Link href="/reports/monthly" className="text-peacock hover:underline">
-                Monthly MIS
+              <Link href="/reports/monthly" className={buttonClass("secondary", "sm")}>
+                Monthly summary
               </Link>
             </span>
           ) : undefined

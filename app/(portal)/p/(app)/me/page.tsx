@@ -7,6 +7,7 @@ import { requirePatient } from "@/lib/portal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPhone } from "@/lib/utils";
 import { portalSignOut } from "../../actions";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "My profile" };
 
@@ -20,7 +21,7 @@ export default async function MePage() {
     <>
       <Card>
         <CardHeader eyebrow="Profile" title={p?.full_name ?? me.patient.full_name} />
-        <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 px-5 pb-5 text-sm">
+        <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 px-5 py-4 text-sm [&_dd]:[overflow-wrap:anywhere]">
           <dt className="text-text-muted">Patient ID</dt>
           <dd className="font-mono">{p?.code}</dd>
           <dt className="text-text-muted">Mobile</dt>
@@ -67,7 +68,7 @@ export default async function MePage() {
         <CardHeader eyebrow="Privacy" title="My data" />
         <div className="flex flex-col gap-4 px-5 pb-5 text-sm">
           <p className="text-text-muted">Under India&apos;s Digital Personal Data Protection Act you can get a copy of your data, ask for corrections, or ask us to delete it.</p>
-          <a href="/p/my-data" className="self-start font-semibold text-peacock hover:underline">
+          <a href="/p/my-data" className={buttonClass("secondary", "sm", "self-start")}>
             Download my data (JSON)
           </a>
           <DataRequestForm />
@@ -87,13 +88,13 @@ export default async function MePage() {
       </Card>
 
       <Card className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
-        <Link href="/p/notifications" className="font-semibold text-peacock hover:underline">
+        <Link href="/p/notifications" className={buttonClass("secondary", "sm")}>
           Notifications
         </Link>
-        <Link href="/p/treatments" className="font-semibold text-peacock hover:underline">
+        <Link href="/p/treatments" className={buttonClass("secondary", "sm")}>
           Treatments & prescriptions
         </Link>
-        <Link href="/p/bills" className="font-semibold text-peacock hover:underline">
+        <Link href="/p/bills" className={buttonClass("secondary", "sm")}>
           Bills
         </Link>
         <form action={portalSignOut}>

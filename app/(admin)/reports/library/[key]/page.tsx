@@ -11,6 +11,7 @@ import { reportByKey, type Col, type Row } from "@/lib/reports/library";
 import { RANGE_PRESETS, resolveRange } from "@/lib/reports/range";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDate } from "@/lib/utils";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Report" };
 
@@ -59,9 +60,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
                 <Download className="size-4" aria-hidden /> Excel / CSV
               </a>
             )}
-            <Link href="/reports/library" className="text-sm font-semibold text-peacock hover:underline">
-              ← All reports
-            </Link>
+            <BackLink href="/reports/library">All reports</BackLink>
           </span>
         }
       />

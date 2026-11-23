@@ -6,6 +6,7 @@ import { Bell, ClipboardList, Globe, X } from "lucide-react";
 import { loadNotifications, markNotificationsRead, type NotificationItem } from "@/app/(admin)/notifications/actions";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 const ago = (iso: string) => {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -114,7 +115,7 @@ export function NotificationBell() {
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <p className="font-semibold text-text">Notifications</p>
               {unread > 0 && (
-                <button type="button" onClick={() => markRead(items.filter((i) => !i.read).map((i) => i.id))} className="text-xs font-semibold text-primary hover:underline">
+                <button type="button" onClick={() => markRead(items.filter((i) => !i.read).map((i) => i.id))} className={buttonClass("secondary", "xs")}>
                   Mark all read
                 </button>
               )}
@@ -152,7 +153,7 @@ export function NotificationBell() {
               <p className="font-semibold">{toast.title}</p>
               {toast.body && <p className="mt-0.5 text-sm text-shell/80">{toast.body}</p>}
               {toast.link && (
-                <button type="button" onClick={() => openItem(toast)} className="mt-2 text-sm font-semibold text-ember hover:underline">
+                <button type="button" onClick={() => openItem(toast)} className={buttonClass("secondary", "sm", "mt-2")}>
                   Open booking →
                 </button>
               )}

@@ -298,12 +298,12 @@ export default async function PatientPage({
                 <Pencil className="size-3.5" aria-hidden /> Edit
               </Link>
               {(ctx.isSuperAdmin || can(ctx, "patients", "export")) && (
-                <a href={`/patients/${p.id}/export`} className={buttonClass("ghost", "sm")} title="DPDP: everything held about this patient, as JSON">
+                <a href={`/patients/${p.id}/export`} className={buttonClass("secondary", "sm")} title="Download everything held about this patient (DPDP), as a JSON file">
                   Export data
                 </a>
               )}
               <form action={setPatientActive.bind(null, p.id, !p.is_active)}>
-                <button type="submit" className={buttonClass("ghost", "sm")}>
+                <button type="submit" className={buttonClass(p.is_active ? "danger" : "secondary", "sm")}>
                   {p.is_active ? "Deactivate" : "Reactivate"}
                 </button>
               </form>
@@ -324,24 +324,24 @@ export default async function PatientPage({
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-l-4 border-l-peacock p-4">
+        <Card className="p-4">
           <p className="text-xs text-text-muted">Total appointments</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-peacock">{visitCount ?? 0}</p>
+          <p className="mt-1 font-figure text-2xl tabular-nums text-peacock">{visitCount ?? 0}</p>
         </Card>
         {seeMoney && (
           <>
-            <Card className="border-l-4 border-l-status-completed p-4">
+            <Card className="p-4">
               <p className="text-xs text-text-muted">Total revenue</p>
-              <p className="mt-1 font-display text-2xl tabular-nums text-status-completed">{formatINR(revenue, { compact: true })}</p>
+              <p className="mt-1 font-figure text-2xl tabular-nums text-status-completed">{formatINR(revenue, { compact: true })}</p>
             </Card>
-            <Card className={cn("border-l-4 p-4", unpaid > 0 ? "border-l-status-no-show" : "border-l-border")}>
+            <Card className={cn("p-4", unpaid > 0 && "border-status-no-show/40 bg-status-no-show-tint/40")}>
               <p className="text-xs text-text-muted">Unpaid amount</p>
-              <p className={cn("mt-1 font-display text-2xl tabular-nums", unpaid > 0 ? "text-status-no-show" : "text-text-muted")}>{formatINR(unpaid, { compact: true })}</p>
-              {pendingCount > 0 && <p className="text-xs text-status-no-show">Pending invoices: {pendingCount}</p>}
+              <p className={cn("mt-1 font-figure text-2xl tabular-nums", unpaid > 0 ? "text-status-no-show" : "text-text-muted")}>{formatINR(unpaid, { compact: true })}</p>
+              {pendingCount > 0 && <p className="text-xs text-status-no-show">{pendingCount} unpaid {pendingCount === 1 ? "bill" : "bills"}</p>}
             </Card>
-            <Card className="border-l-4 border-l-ember p-4">
+            <Card className="p-4">
               <p className="text-xs text-text-muted">Wallet balance</p>
-              <p className="mt-1 font-display text-2xl tabular-nums text-ember">{formatINR(walletRow.data?.balance_paise ?? 0, { compact: true })}</p>
+              <p className="mt-1 font-figure text-2xl tabular-nums text-text">{formatINR(walletRow.data?.balance_paise ?? 0, { compact: true })}</p>
             </Card>
           </>
         )}
@@ -741,7 +741,7 @@ export default async function PatientPage({
                         </span>
                         <span className="ml-auto">
                           {s.status === "scheduled" && s.appointment_id ? (
-                            <Link href={`/appointments/${s.appointment_id}`} className="text-xs font-semibold text-peacock hover:underline">
+                            <Link href={`/appointments/${s.appointment_id}`} className={buttonClass("secondary", "xs")}>
                               Open appointment
                             </Link>
                           ) : (

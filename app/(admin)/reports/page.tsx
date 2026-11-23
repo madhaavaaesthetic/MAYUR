@@ -6,6 +6,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, zonedToUtcIso, zonedToday } from "@/lib/time";
 import { cn, formatDate } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Financial summary" };
 
@@ -37,7 +38,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           eyebrow="Reports"
           title="Financial summary"
           actions={
-            <Link href="/reports/library" className="text-sm font-semibold text-peacock hover:underline">
+            <Link href="/reports/library" className={buttonClass("secondary", "sm")}>
               Report library
             </Link>
           }
@@ -124,10 +125,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         eyebrow={`Reports · ${ctx.activeBranch ? ctx.activeBranch.name : "All your branches"}`}
         title="Financial summary"
         actions={
-          <span className="flex gap-4 text-sm font-semibold">
-            <Link href="/reports/library" className="text-peacock hover:underline">Report library</Link>
-            <Link href="/reports/daily" className="text-peacock hover:underline">Daily branch report</Link>
-            <Link href="/reports/monthly" className="text-peacock hover:underline">Monthly MIS</Link>
+          <span className="flex flex-wrap gap-2">
+            <Link href="/reports/library" className={buttonClass("secondary", "sm")}>Report library</Link>
+            <Link href="/reports/daily" className={buttonClass("secondary", "sm")}>Daily branch report</Link>
+            <Link href="/reports/monthly" className={buttonClass("secondary", "sm")}>Monthly summary</Link>
           </span>
         }
       />
@@ -148,7 +149,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <span className="text-xs font-semibold">To</span>
             <input type="date" name="to" defaultValue={to} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2" />
           </label>
-          <button type="submit" className="h-9 rounded-full border border-border bg-surface px-4 font-semibold">
+          <button type="submit" className={buttonClass("secondary", "sm")}>
             Apply
           </button>
         </form>
@@ -166,7 +167,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         ].map((k) => (
           <Card key={k.label} className="p-4">
             <p className="text-xs text-text-muted">{k.label}</p>
-            <p className={cn("mt-1 font-display text-2xl tabular-nums", k.color)}>{formatINR(k.value)}</p>
+            <p className={cn("mt-1 font-figure text-2xl tabular-nums", k.color)}>{formatINR(k.value)}</p>
             <p className="text-xs text-text-muted">{k.sub}</p>
           </Card>
         ))}
@@ -179,7 +180,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <div className="relative size-40 shrink-0 rounded-full" style={{ background: kindTotal ? `conic-gradient(${donut})` : "var(--color-surface-sunken)" }} aria-hidden>
               <div className="absolute inset-6 grid place-items-center rounded-full bg-surface text-center">
                 <span>
-                  <span className="block font-display text-xl tabular-nums">{lines?.length ?? 0}</span>
+                  <span className="block font-figure text-xl tabular-nums">{lines?.length ?? 0}</span>
                   <span className="text-[11px] text-text-muted">lines sold</span>
                 </span>
               </div>

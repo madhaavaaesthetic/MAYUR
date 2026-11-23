@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/card";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { ServiceSopForm } from "./service-sop-form";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Service protocol" };
 
@@ -22,11 +23,7 @@ export default async function ServiceSopPage({ params }: { params: Promise<{ id:
       <PageHeader
         eyebrow="Service · centrally approved protocol"
         title={s.name}
-        actions={
-          <Link href="/catalog" className="text-sm font-semibold text-peacock hover:underline">
-            ← Catalog
-          </Link>
-        }
+        back={<BackLink href="/catalog">Catalog</BackLink>}
       />
       <p className="-mt-3 mb-5 text-sm text-text-muted">
         Approved by the Medical Director and used in every branch (SOP: clinical protocols cannot be modified independently). Preparation is shown when booking; aftercare and the protocol appear on the treatment record.

@@ -9,6 +9,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { PrintButton } from "../../invoice-actions";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Credit note" };
 
@@ -36,9 +37,7 @@ export default async function CreditNotePage({ params }: { params: Promise<{ id:
   return (
     <Card className="mx-auto max-w-3xl p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
       <div className="mb-6 flex justify-between gap-3 print:hidden">
-        <Link href={`/billing/${inv.id}`} className="text-sm font-semibold text-peacock hover:underline">
-          ← Invoice {inv.number}
-        </Link>
+        <BackLink href={`/billing/${inv.id}`}>Invoice {inv.number}</BackLink>
         <PrintButton />
       </div>
       <header className="flex flex-wrap items-start justify-between gap-6 border-b border-border pb-5">

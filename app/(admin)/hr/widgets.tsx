@@ -48,7 +48,7 @@ export function AttendanceCard({ branchId, state }: { branchId: string; state: {
       {!state.checkedIn ? (
         <>
           <p className="text-sm text-text-muted">Report 10 minutes before opening; 5 minutes&apos; grace (staff rules §1).</p>
-          <Button type="button" disabled={pending} onClick={() => run(() => checkIn(branchId))}>
+          <Button type="button" pending={pending} onClick={() => run(() => checkIn(branchId))}>
             Check in
           </Button>
         </>
@@ -77,7 +77,7 @@ export function AttendanceCard({ branchId, state }: { branchId: string; state: {
           <Field label="Handover note" htmlFor="ho" hint="Pending patients, tasks, keys, cash — or 'Nothing pending' (staff rules §11).">
             <Textarea id="ho" rows={2} value={handover} onChange={(e) => setHandover(e.target.value)} maxLength={1000} />
           </Field>
-          <Button type="button" variant="secondary" disabled={pending || !handover.trim()} onClick={() => run(() => checkOut(handover))}>
+          <Button type="button" variant="secondary" pending={pending} disabled={!handover.trim()} onClick={() => run(() => checkOut(handover))}>
             Check out
           </Button>
         </>
@@ -115,7 +115,7 @@ export function LeaveForm() {
       <Field label="Reason" htmlFor="lv-r" required hint="Friday–Sunday leave is only for genuine emergencies; planned leave needs advance notice.">
         <Input id="lv-r" value={v.reason} onChange={(e) => setV((x) => ({ ...x, reason: e.target.value }))} maxLength={500} />
       </Field>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => requestLeave(v), "Sent to your manager.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => requestLeave(v), "Sent to your manager.", () => setV(blank))}>
         Request leave
       </Button>
     </div>
@@ -154,7 +154,7 @@ export function ShiftChangeForm({ staff }: { staff: Opt[] }) {
       <Field label="Reason" htmlFor="sc-re" required>
         <Input id="sc-re" value={v.reason} onChange={(e) => setV((x) => ({ ...x, reason: e.target.value }))} maxLength={300} />
       </Field>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => requestShiftChange(v), "Sent for approval.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => requestShiftChange(v), "Sent for approval.", () => setV(blank))}>
         Request shift change
       </Button>
     </div>
@@ -166,7 +166,7 @@ export function DecisionButtons({ id, type, own }: { id: string; type: "leave" |
   const { error, pending, run } = useRun();
   if (own)
     return (
-      <button type="button" disabled={pending} className="text-xs font-semibold text-text-muted hover:underline" onClick={() => run(() => (type === "leave" ? decideLeave(id, "cancelled", "") : decideShiftChange(id, "cancelled")))}>
+      <button type="button" disabled={pending} className={buttonClass("ghost", "xs")} onClick={() => run(() => (type === "leave" ? decideLeave(id, "cancelled", "") : decideShiftChange(id, "cancelled")))}>
         Cancel request
       </button>
     );
@@ -239,7 +239,7 @@ export function TrainingForm({ staff }: { staff: Opt[] }) {
           </Select>
         </Field>
       </div>
-      <Button type="button" size="sm" className="self-end" disabled={pending || !v.staffId} onClick={() => run(() => recordTraining(v), "Training recorded.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} disabled={!v.staffId} onClick={() => run(() => recordTraining(v), "Training recorded.", () => setV(blank))}>
         Record training
       </Button>
     </div>

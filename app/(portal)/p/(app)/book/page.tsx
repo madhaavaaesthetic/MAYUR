@@ -9,6 +9,7 @@ import { portalDays } from "@/lib/portal-booking";
 import { branchProviders } from "@/lib/scheduling";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Book a visit" };
 
@@ -50,7 +51,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         <h2 className="text-sm font-semibold">{title}</h2>
         {done && <span className="min-w-0 flex-1 truncate text-right text-sm text-text">{done}</span>}
         {done && changeHref && (
-          <Link href={changeHref} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+          <Link href={changeHref} className={buttonClass("secondary", "sm", "shrink-0")}>
             Change
           </Link>
         )}

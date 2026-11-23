@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flag } from "lucide-react";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES, type AppointmentStatus, type AppointmentType } from "@/config/statuses";
 import { minutesLabel } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -67,7 +68,7 @@ export function ApptCard({
     >
       <span className="block truncate font-semibold">
         {a.web && <span className="mr-1 rounded bg-teal px-1 align-[1px] text-[9px] font-bold tracking-wide text-white">WEB</span>}
-        {a.needsApproval && "⚑ "}
+        {a.needsApproval && <Flag className="mr-0.5 inline size-3 align-[-1px] text-status-scheduled" aria-label="Needs approval" />}
         {a.alert && (
           <span className="mr-0.5 font-bold text-status-scheduled" title={a.alert}>
             !

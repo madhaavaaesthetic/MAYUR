@@ -136,7 +136,7 @@ export function ProductForm({ initial, categories, label }: { initial: ProductIn
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveProduct(v), undefined, () => (setOpen(false), !initial.id && setV(EMPTY_PRODUCT)))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => saveProduct(v), undefined, () => (setOpen(false), !initial.id && setV(EMPTY_PRODUCT)))}>
           {pending ? "Saving…" : "Save product"}
         </Button>
       </div>
@@ -155,7 +155,7 @@ export function BranchStockSettings({ productId, branchId, reorder, rack }: { pr
       <Field label="Rack / shelf" htmlFor="bs-k">
         <Input id="bs-k" className="h-9 w-32" value={v.rack} onChange={(e) => setV((x) => ({ ...x, rack: e.target.value }))} />
       </Field>
-      <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => run(() => setBranchStockSettings(productId, branchId, v.reorder, v.rack), "Saved.")}>
+      <Button type="button" size="sm" variant="secondary" pending={pending} onClick={() => run(() => setBranchStockSettings(productId, branchId, v.reorder, v.rack), "Saved.")}>
         Save
       </Button>
       {error && <span className="text-xs text-destructive">{error}</span>}
@@ -198,7 +198,7 @@ export function VendorForm({ initial }: { initial: VendorInput }) {
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveVendor(v), undefined, () => (setOpen(false), !initial.id && setV(EMPTY_VENDOR)))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => saveVendor(v), undefined, () => (setOpen(false), !initial.id && setV(EMPTY_VENDOR)))}>
           {pending ? "Saving…" : "Save vendor"}
         </Button>
       </div>
@@ -263,7 +263,7 @@ export function PurchaseOrderForm({ branchId, vendors, products, initial }: { br
             </button>
           </div>
         ))}
-        <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "", rate: "", gst: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+        <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "", rate: "", gst: "" }])} className={buttonClass("secondary", "sm", "self-start")}>
           <Plus className="size-4" aria-hidden /> Add product
         </button>
       </div>
@@ -271,7 +271,7 @@ export function PurchaseOrderForm({ branchId, vendors, products, initial }: { br
         <span className="text-sm text-text-muted">Estimated total ₹{total.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
         <Button
           type="button"
-          disabled={pending}
+          pending={pending}
           onClick={() =>
             run(
               () =>
@@ -404,7 +404,7 @@ export function ReceiveForm({ branchId, poId, vendorId, vendors, products, initi
         </table>
       </div>
       {!poId && (
-        <button type="button" onClick={() => setRows((x) => [...x, { productId: "", poItemId: null, batchNo: "", expiry: "", qty: "", freeQty: "", cost: "", gst: "", mrp: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+        <button type="button" onClick={() => setRows((x) => [...x, { productId: "", poItemId: null, batchNo: "", expiry: "", qty: "", freeQty: "", cost: "", gst: "", mrp: "" }])} className={buttonClass("secondary", "sm", "self-start")}>
           <Plus className="size-4" aria-hidden /> Add product
         </button>
       )}
@@ -429,7 +429,7 @@ export function ReceiveForm({ branchId, poId, vendorId, vendors, products, initi
       <Button
         type="button"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           run(
             () =>
@@ -511,7 +511,7 @@ export function TransferForm({ branchId, branches, products }: { branchId: strin
           </button>
         </div>
       ))}
-      <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className={buttonClass("secondary", "sm", "self-start")}>
         <Plus className="size-4" aria-hidden /> Add product
       </button>
       <Input aria-label="Note" placeholder="Note" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
@@ -519,7 +519,7 @@ export function TransferForm({ branchId, branches, products }: { branchId: strin
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending || !other || !lines.length}
+        pending={pending} disabled={!other || !lines.length}
         onClick={() =>
           run(
             () => (mode === "request" ? requestTransfer(other, branchId, lines, notes) : dispatchTransfer(null, branchId, other, lines, notes)),
@@ -562,7 +562,7 @@ export function TransferActions({ transfer, lines, requested, canDispatch, canRe
             type="button"
             size="sm"
             className="self-end"
-            disabled={pending}
+            pending={pending}
             onClick={() =>
               run(() =>
                 dispatchTransfer(
@@ -595,13 +595,13 @@ export function TransferActions({ transfer, lines, requested, canDispatch, canRe
               )}
             </div>
           ))}
-          <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => receiveTransfer(transfer.id, lines.map((l) => ({ lineId: l.id, qty: Number(got[l.id]?.qty) || 0, note: got[l.id]?.note ?? "" }))))}>
+          <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => receiveTransfer(transfer.id, lines.map((l) => ({ lineId: l.id, qty: Number(got[l.id]?.qty) || 0, note: got[l.id]?.note ?? "" }))))}>
             Receive
           </Button>
         </div>
       )}
       {transfer.status === "requested" && (
-        <button type="button" disabled={pending} className="self-start text-xs font-semibold text-text-muted hover:underline" onClick={() => run(() => cancelTransfer(transfer.id))}>
+        <button type="button" disabled={pending} className={buttonClass("ghost", "xs", "self-start")} onClick={() => run(() => cancelTransfer(transfer.id))}>
           Cancel request
         </button>
       )}
@@ -695,11 +695,11 @@ export function AdjustForm({ branchId, products, batches, canAdjust }: { branchI
           </button>
         </div>
       ))}
-      <button type="button" onClick={() => setRows((x) => [...x, blank])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setRows((x) => [...x, blank])} className={buttonClass("secondary", "sm", "self-start")}>
         <Plus className="size-4" aria-hidden /> Add line
       </button>
       {(kind === "adjustment" || kind === "stock_take") && <Textarea rows={2} placeholder={kind === "adjustment" ? "Reason (required)" : "Note"} value={reason} onChange={(e) => setReason(e.target.value)} />}
-      <Button type="button" size="sm" className="self-end" disabled={pending || !items.length} onClick={() => run(() => adjustStock(branchId, kind, reason, items), "Saved to the stock register.", () => setRows([blank]))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} disabled={!items.length} onClick={() => run(() => adjustStock(branchId, kind, reason, items), "Saved to the stock register.", () => setRows([blank]))}>
         Save
       </Button>
     </div>
@@ -743,7 +743,7 @@ export function IssueStockForm({ branchId, products, staff, rooms, requestId = n
           </button>
         </div>
       ))}
-      <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className={buttonClass("secondary", "sm", "self-start")}>
         <Plus className="size-4" aria-hidden /> Add product
       </button>
       <Input aria-label="Note" placeholder="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
@@ -751,7 +751,7 @@ export function IssueStockForm({ branchId, products, staff, rooms, requestId = n
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           run(
             () => issueStock({ branchId, lines: rows.map((r) => ({ productId: r.productId, qty: Number(r.qty) })), issuedTo: to, roomId: room, note, requestId }),
@@ -774,7 +774,7 @@ export function StockRequestActions({ id, branchId, products, staff, rooms, requ
     return (
       <div className="mt-2 rounded-[var(--radius-control)] border border-border bg-shell p-3">
         <IssueStockForm branchId={branchId} products={products} staff={staff} rooms={rooms} requestId={id} defaultTo={requesterId} onDone={() => setIssuing(false)} />
-        <button type="button" onClick={() => setIssuing(false)} className="mt-1 text-xs font-semibold text-text-muted hover:underline">
+        <button type="button" onClick={() => setIssuing(false)} className={buttonClass("ghost", "xs", "mt-1")}>
           Cancel
         </button>
       </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Plus, Search, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { GST_SLABS, LINE_KINDS, REVENUE_SOURCES, type LineKind } from "@/config/billing";
@@ -278,7 +278,7 @@ export function InvoiceBuilder(props: {
             <button
               type="button"
               onClick={() => setRows((rs) => [...rs, toRow({ kind: "other", refId: null, description: "", sacCode: null, qty: 1, ratePaise: 0, discount: null, gstPct: 18, mode: "incl", taxable: true, performedBy: null })])}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-peacock hover:underline"
+              className={buttonClass("secondary", "sm")}
             >
               <Plus className="size-4" aria-hidden /> Custom line
             </button>
@@ -309,7 +309,7 @@ export function InvoiceBuilder(props: {
           </dl>
           <div className="mt-4 flex items-baseline justify-between border-t border-border pt-4">
             <span className="font-semibold text-text">Total</span>
-            <span className="font-display text-3xl tabular-nums text-text">{t ? formatINR(t.totalPaise) : "—"}</span>
+            <span className="font-figure text-3xl tabular-nums text-text">{t ? formatINR(t.totalPaise) : "—"}</span>
           </div>
           {(error || (rows.length > 0 && preview.error)) && (
             <div className="mt-4">
@@ -419,7 +419,7 @@ function PatientPicker({ patient, onPick, locked }: { patient: PatientPick | nul
             <span className="font-semibold">{patient.name}</span> <span className="font-mono text-xs text-text-muted">{patient.code}</span>
           </span>
           {!locked && (
-            <button type="button" onClick={() => onPick(null)} className="text-xs font-semibold text-peacock hover:underline">
+            <button type="button" onClick={() => onPick(null)} className={buttonClass("secondary", "xs")}>
               Change
             </button>
           )}

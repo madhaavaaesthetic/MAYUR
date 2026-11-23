@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate } from "@/lib/utils";
 import { NewProfile, PayoutForm, ProfileForm, ProfileStatusButtons, RecalcForm, TargetInput } from "./widgets";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Incentives" };
 
@@ -63,12 +64,12 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
         eyebrow="Incentives"
         title={`Incentives · ${monthLabel}`}
         actions={
-          <span className="flex items-center gap-3 text-sm font-semibold">
-            <Link href={`/commissions?tab=${current.key}&m=${prev}`} className="text-peacock hover:underline">
+          <span className="flex items-center gap-2">
+            <Link href={`/commissions?tab=${current.key}&m=${prev}`} className={buttonClass("secondary", "sm")}>
               ← {shortMonth(prev)}
             </Link>
             {next <= today.slice(0, 7) && (
-              <Link href={`/commissions?tab=${current.key}&m=${next}`} className="text-peacock hover:underline">
+              <Link href={`/commissions?tab=${current.key}&m=${next}`} className={buttonClass("secondary", "sm")}>
                 {shortMonth(next)} →
               </Link>
             )}

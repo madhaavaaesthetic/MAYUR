@@ -10,14 +10,22 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   );
 }
 
-export function CardHeader({ title, eyebrow, actions }: { title: React.ReactNode; eyebrow?: string; actions?: React.ReactNode }) {
+/**
+ * Card title row. `eyebrow` (kept as the prop name for existing call sites) is shown as a plain
+ * description line under the title: it explains the card in ordinary words instead of a shouted label.
+ */
+/** One- or two-word category tags ("History", "Privacy") repeat the title; real descriptions and SOP refs stay. */
+const isCategoryTag = (s?: string) => !!s && s.trim().split(/\s+/).length <= 2 && !/[\d·→(),.;:]/.test(s);
+
+export function CardHeader({ title, eyebrow, description, actions }: { title: React.ReactNode; eyebrow?: string; description?: React.ReactNode; actions?: React.ReactNode }) {
+  const sub = description ?? (isCategoryTag(eyebrow) ? undefined : eyebrow);
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-      <div>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h2 className="text-base font-semibold text-text">{title}</h2>
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border px-5 py-4">
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 className="text-base font-semibold leading-snug text-text text-balance">{title}</h2>
+        {sub && <p className="mt-0.5 text-[13px] leading-snug text-text-muted">{sub}</p>}
       </div>
-      {actions}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -71,12 +79,36 @@ export function EmptyState({ title, children, action }: { title: string; childre
   );
 }
 
-export function PageHeader({ eyebrow, title, actions }: { eyebrow?: string; title: string; actions?: React.ReactNode }) {
+/** Page title. `eyebrow` (where you are, e.g. "Operations · Berhampur") reads as a quiet line under the title. */
+export function PageHeader({
+  eyebrow,
+  description,
+  title,
+  actions,
+  back,
+}: {
+  eyebrow?: string;
+  description?: React.ReactNode;
+  title: string;
+  actions?: React.ReactNode;
+  /** A <BackLink>, shown above the title. */
+  back?: React.ReactNode;
+}) {
+  const sub = description ?? eyebrow;
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="font-display text-[28px] leading-tight text-text">{title}</h1>
+    <>
+      {back && <div className="mb-2">{back}</div>}
+      <PageHeaderRow sub={sub} title={title} actions={actions} />
+    </>
+  );
+}
+
+function PageHeaderRow({ sub, title, actions }: { sub?: React.ReactNode; title: string; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <h1 className="font-display text-[28px] leading-tight text-text text-balance">{title}</h1>
+        {sub && <p className="mt-1 text-sm text-text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

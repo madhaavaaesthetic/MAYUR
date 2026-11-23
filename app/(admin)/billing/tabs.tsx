@@ -5,6 +5,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, zonedToUtcIso } from "@/lib/time";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 const TZ = "Asia/Kolkata";
 
@@ -162,7 +163,7 @@ export async function CollectionTab({ branchIds, from, to }: { branchIds: string
           <span className="text-xs font-semibold">To</span>
           <input type="date" name="to" defaultValue={to} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2" />
         </label>
-        <button type="submit" className="h-9 rounded-full border border-border bg-surface px-4 font-semibold">
+        <button type="submit" className={buttonClass("secondary", "sm")}>
           Show
         </button>
         <span className="ml-auto text-text-muted">
@@ -172,16 +173,16 @@ export async function CollectionTab({ branchIds, from, to }: { branchIds: string
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-4">
           <p className="text-xs text-text-muted">Total collected</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">{formatINR(total)}</p>
+          <p className="mt-1 font-figure text-2xl tabular-nums">{formatINR(total)}</p>
           <p className="text-xs text-text-muted">{rows.length} payments</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-text-muted">Against invoices</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">{formatINR(total - advances)}</p>
+          <p className="mt-1 font-figure text-2xl tabular-nums">{formatINR(total - advances)}</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-text-muted">Advances to wallets</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">{formatINR(advances)}</p>
+          <p className="mt-1 font-figure text-2xl tabular-nums">{formatINR(advances)}</p>
         </Card>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">

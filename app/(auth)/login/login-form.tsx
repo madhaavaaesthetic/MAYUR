@@ -18,7 +18,7 @@ export function LoginForm({ next }: { next?: string }) {
       <Field label="Password" htmlFor="password" required>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
-      <Button type="submit" disabled={pending} className="mt-2 w-full">
+      <Button type="submit" pending={pending} className="mt-2 w-full">
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>

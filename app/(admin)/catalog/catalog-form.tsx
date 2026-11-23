@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/form";
 import type { CatalogState } from "./actions";
 
@@ -87,7 +87,7 @@ export function CatalogForm({
                     {showDuration ? (
                       <Input name={`duration_${r.id}`} type="number" defaultValue={r.duration} disabled={!editable} className="h-9 w-20" aria-label={`${r.name} minutes`} />
                     ) : (
-                      <a href={`/catalog/packages/${r.id}`} className="inline-block pt-2 font-semibold text-peacock hover:underline" title="Edit the session plan">
+                      <a href={`/catalog/packages/${r.id}`} className={buttonClass("secondary", "xs", "mt-2")} title="Edit the session plan">
                         {r.sessions} ›
                       </a>
                     )}
@@ -128,7 +128,7 @@ export function CatalogForm({
         <div className="flex items-center justify-between gap-4 border-t border-border p-4">
           <p className="text-xs text-text-muted">Prices are what the patient pays, including GST. Leave a price empty if the branch doesn&apos;t offer the service.</p>
           {!pending && (state.ok || state.error) && <span className={state.error ? "text-sm text-destructive" : "text-sm font-semibold text-status-completed"}>{state.error ?? state.ok}</span>}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" pending={pending}>
             {pending ? "Saving…" : "Save all"}
           </Button>
         </div>

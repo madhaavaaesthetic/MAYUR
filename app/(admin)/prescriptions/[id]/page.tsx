@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth/staff";
 import type { RxItem } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
 import { PrintButton } from "../../billing/invoice-actions";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Prescription" };
 
@@ -29,9 +30,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex justify-between print:hidden">
         {rx.appointment_id ? (
-          <Link href={`/appointments/${rx.appointment_id}/consult`} className="text-sm font-semibold text-peacock hover:underline">
-            ← Consultation
-          </Link>
+          <BackLink href={`/appointments/${rx.appointment_id}/consult`}>Consultation</BackLink>
         ) : (
           <span />
         )}

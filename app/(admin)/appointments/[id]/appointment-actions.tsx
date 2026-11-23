@@ -82,17 +82,17 @@ export function AppointmentActions({
       {error && <FormMessage>{error}</FormMessage>}
       <div className="flex flex-wrap gap-2">
         {ACTIONS[status].map((a) => (
-          <Button key={a.to} variant={a.variant} size="sm" disabled={pending} onClick={() => run(() => changeStatus(id, a.to))}>
+          <Button key={a.to} variant={a.variant} size="sm" pending={pending} onClick={() => run(() => changeStatus(id, a.to))}>
             {a.label}
           </Button>
         ))}
         {RESCHEDULABLE.includes(status) && (
-          <Button variant="secondary" size="sm" disabled={pending} onClick={() => setPanel(panel === "reschedule" ? "none" : "reschedule")}>
+          <Button variant="secondary" size="sm" pending={pending} onClick={() => setPanel(panel === "reschedule" ? "none" : "reschedule")}>
             Reschedule
           </Button>
         )}
         {CANCELLABLE.includes(status) && (
-          <Button variant="ghost" size="sm" disabled={pending} onClick={() => setPanel(panel === "cancel" ? "none" : "cancel")} className="text-destructive">
+          <Button variant="ghost" size="sm" pending={pending} onClick={() => setPanel(panel === "cancel" ? "none" : "cancel")} className="text-destructive">
             Cancel appointment
           </Button>
         )}
@@ -103,7 +103,7 @@ export function AppointmentActions({
           <Field label="Reason" htmlFor="cancel-reason" className="min-w-60 flex-1">
             <Input id="cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Patient called to cancel" maxLength={300} />
           </Field>
-          <Button variant="destructive" size="sm" disabled={pending || !reason.trim()} onClick={() => run(() => changeStatus(id, "cancelled", reason), () => setPanel("none"))}>
+          <Button variant="destructive" size="sm" pending={pending} disabled={!reason.trim()} onClick={() => run(() => changeStatus(id, "cancelled", reason), () => setPanel("none"))}>
             Confirm cancellation
           </Button>
         </div>
@@ -147,7 +147,7 @@ export function AppointmentActions({
           <Button
             size="sm"
             className="self-end"
-            disabled={pending || !slot}
+            pending={pending} disabled={!slot}
             onClick={() =>
               slot &&
               run(

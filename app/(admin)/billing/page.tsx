@@ -301,7 +301,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: s
   return (
     <Card className="p-4">
       <p className="text-xs text-text-muted">{label}</p>
-      <p className={cn("mt-1 font-display text-2xl tabular-nums", tone === "warn" ? "text-status-scheduled" : "text-text")}>{value}</p>
+      <p className={cn("mt-1 font-figure text-2xl tabular-nums", tone === "warn" ? "text-status-scheduled" : "text-text")}>{value}</p>
       <p className="text-xs text-text-muted">{sub}</p>
     </Card>
   );

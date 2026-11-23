@@ -9,7 +9,7 @@ export const APPOINTMENT_STATUSES = {
   scheduled: { label: "Scheduled", color: "var(--color-status-scheduled)", tint: "var(--color-status-scheduled-tint)" },
   confirmed: { label: "Confirmed", color: "var(--color-status-confirmed)", tint: "var(--color-status-confirmed-tint)" },
   checked_in: { label: "Checked in", color: "var(--color-status-checked-in)", tint: "var(--color-status-checked-in-tint)" },
-  engaged: { label: "Engaged", color: "var(--color-status-engaged)", tint: "var(--color-status-engaged-tint)" },
+  engaged: { label: "In treatment", color: "var(--color-status-engaged)", tint: "var(--color-status-engaged-tint)" },
   completed: { label: "Completed", color: "var(--color-status-completed)", tint: "var(--color-status-completed-tint)" },
   no_show: { label: "No-show", color: "var(--color-status-no-show)", tint: "var(--color-status-no-show-tint)" },
   cancelled: { label: "Cancelled", color: "var(--color-status-cancelled)", tint: "var(--color-status-cancelled-tint)" },

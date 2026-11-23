@@ -6,6 +6,8 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { formatDate } from "@/lib/utils";
+import { BackLink } from "@/components/ui/back-link";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Daily branch report" };
 
@@ -35,11 +37,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
       <PageHeader
         eyebrow={`Daily Branch Performance Report · ${branch.name}`}
         title={formatDate(date)}
-        actions={
-          <Link href="/reports" className="text-sm font-semibold text-peacock hover:underline">
-            ← Reports
-          </Link>
-        }
+        back={<BackLink href="/reports">Reports</BackLink>}
       />
       <Card className="mb-5 flex flex-wrap items-end gap-3 p-4">
         <form action="/reports/daily" className="flex flex-wrap items-end gap-2 text-sm">
@@ -51,7 +49,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
             ))}
           </select>
           <input type="date" name="date" defaultValue={date} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2" />
-          <button type="submit" className="h-9 rounded-full border border-border bg-surface px-4 font-semibold">
+          <button type="submit" className={buttonClass("secondary", "sm")}>
             Show
           </button>
         </form>
@@ -61,7 +59,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
         {tiles.map(([label, value, sub]) => (
           <Card key={label} className="p-4">
             <p className="text-xs text-text-muted">{label}</p>
-            <p className="mt-1 font-display text-2xl tabular-nums text-peacock">{value}</p>
+            <p className="mt-1 font-figure text-2xl tabular-nums text-peacock">{value}</p>
             <p className="text-xs text-text-muted">{sub}</p>
           </Card>
         ))}

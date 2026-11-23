@@ -198,7 +198,7 @@ async function FeedbackTab({ branchId, canSettings }: { branchId: string; canSet
         ].map(([k, v]) => (
           <Card key={k} className="p-4">
             <p className="text-xs text-text-muted">{k}</p>
-            <p className="mt-1 font-display text-2xl text-peacock">{v}</p>
+            <p className="mt-1 font-figure text-2xl text-peacock">{v}</p>
           </Card>
         ))}
       </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Flag } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/card";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES, type AppointmentStatus, type AppointmentType } from "@/config/statuses";
@@ -18,7 +18,7 @@ type View = "day" | "week" | "month" | "list";
 const LEGEND: AppointmentStatus[] = ["tentative", "scheduled", "confirmed", "checked_in", "engaged", "completed", "no_show", "cancelled"];
 
 const statusStyle = (s: AppointmentStatus) => APPOINTMENT_STATUSES[s];
-const ROLE_TAG: Record<string, string> = { doctor: "DOC", therapist: "THP", technician: "TECH", super_admin: "DOC", branch_manager: "MGR" };
+const ROLE_NAME: Record<string, string> = { doctor: "Doctor", therapist: "Therapist", technician: "Technician", super_admin: "Doctor", branch_manager: "Center Head" };
 
 export default async function AppointmentsPage({
   searchParams,
@@ -158,15 +158,15 @@ export default async function AppointmentsPage({
         </div>
         <form action="/appointments" className="flex items-center gap-2">
           <input type="hidden" name="view" value={view} />
-          <input type="date" name="date" defaultValue={date} aria-label="Go to date" className="h-8 rounded-[var(--radius-control)] border border-border bg-shell px-2 text-sm" />
-          <button type="submit" className={buttonClass("ghost", "sm")}>
+          <input type="date" name="date" defaultValue={date} aria-label="Go to date" className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2 text-sm" />
+          <button type="submit" className={buttonClass("secondary", "sm")}>
             Go
           </button>
         </form>
         <form action="/appointments" className="flex items-center gap-2">
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="date" value={date} />
-          <input type="search" name="q" defaultValue={sp.q ?? ""} placeholder="Search patient, ref, doctor…" aria-label="Search appointments" className="h-8 w-52 rounded-[var(--radius-control)] border border-border bg-shell px-2 text-sm" />
+          <input type="search" name="q" defaultValue={sp.q ?? ""} placeholder="Search patient, ref, doctor…" aria-label="Search appointments" className="h-9 w-52 rounded-[var(--radius-control)] border border-border bg-shell px-3 text-sm" />
         </form>
         <p className="font-semibold text-text">{approvalOnly ? "Waiting for approval" : heading}</p>
         <div className="ml-auto flex rounded-full bg-surface-sunken p-1 text-sm">
@@ -255,7 +255,7 @@ async function DayView({ appts, branchId, date, canEdit, canManual }: { appts: A
     ...providers.map((p) => ({
       id: p.id,
       name: p.name,
-      sub: [ROLE_TAG[p.roleKey] ?? p.roleKey.toUpperCase(), p.specialization].filter(Boolean).join(" · "),
+      sub: p.specialization || ROLE_NAME[p.roleKey] || "Staff",
       staffId: p.id,
       items: appts.filter((a) => a.staffId === p.id),
     })),
@@ -344,7 +344,7 @@ function ListView({ appts, showBranch, canApprove }: { appts: Appt[]; showBranch
                 <td className="px-5 py-2.5">
                   <Link href={`/appointments/${a.id}`} className="font-semibold text-text hover:text-primary">
                     {a.web && <span className="mr-1 rounded bg-teal px-1 align-[1px] text-[9px] font-bold tracking-wide text-white">WEB</span>}
-                    {a.needsApproval && "⚑ "}
+                    {a.needsApproval && <Flag className="mr-1 inline size-3.5 align-[-2px] text-status-scheduled" aria-label="Needs approval" />}
                     {a.who}
                   </Link>
                   {a.code && <span className="ml-2 font-mono text-[11px] text-text-faint">{a.code}</span>}

@@ -17,7 +17,7 @@ export function PasswordForm({ action }: { action: (s: PasswordState, f: FormDat
       <Field label="Confirm new password" htmlFor="confirm">
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" />
       </Field>
-      <Button type="submit" disabled={pending} className="self-end">
+      <Button type="submit" pending={pending} className="self-end">
         {pending ? "Saving…" : "Change password"}
       </Button>
     </form>

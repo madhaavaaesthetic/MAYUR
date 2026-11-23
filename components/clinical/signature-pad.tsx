@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { buttonClass } from "@/components/ui/button";
 
 /** Flat stroke list: each stroke is [x0, y0, x1, y1, …] normalised to 0–1 of the pad. */
 export type Strokes = number[][];
@@ -82,7 +83,7 @@ export function SignaturePad({ value, onChange, height = 180 }: { value: Strokes
       />
       <div className="flex justify-between text-xs text-text-muted">
         <span>Sign inside the box with a finger, stylus or mouse.</span>
-        <button type="button" onClick={() => onChange([])} className="font-semibold text-peacock hover:underline">
+        <button type="button" onClick={() => onChange([])} className={buttonClass("ghost", "xs")}>
           Clear
         </button>
       </div>

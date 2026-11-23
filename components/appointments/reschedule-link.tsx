@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { createSelfRescheduleLink } from "@/app/(admin)/appointments/actions";
+import { buttonClass } from "@/components/ui/button";
 
 /** Staff copy a self-reschedule link for the patient (shared by email or shown; no WhatsApp/SMS sending). */
 export function RescheduleLinkButton({ appointmentId }: { appointmentId: string }) {
@@ -21,7 +22,7 @@ export function RescheduleLinkButton({ appointmentId }: { appointmentId: string 
         <button
           type="button"
           disabled={pending}
-          className="self-start text-xs font-semibold text-peacock hover:underline"
+          className={buttonClass("secondary", "xs", "self-start")}
           onClick={() =>
             start(async () => {
               const r = await createSelfRescheduleLink(appointmentId);

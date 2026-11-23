@@ -40,6 +40,31 @@ export function DayBoard({ rows, date, axisStart, span, opens, slotMinutes, brea
   // Fresh server data (after the action's revalidate or a Realtime refresh) replaces optimistic moves.
   useEffect(() => setMoves({}), [rows]);
 
+  // Today only: a "now" line, and open the board scrolled to the current hour (set after mount: no hydration mismatch).
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [nowMin, setNowMin] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+      const today = `${get("year")}-${get("month")}-${get("day")}`;
+      const m = Number(get("hour")) * 60 + Number(get("minute"));
+      setNowMin(today === date && m >= axisStart && m <= axisStart + span ? m : null);
+    };
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, [date, axisStart, span]);
+  useEffect(() => {
+    const board = boardRef.current;
+    const scroller = board?.parentElement;
+    if (!board || !scroller || nowMin == null || scroller.scrollWidth <= scroller.clientWidth) return;
+    const track = board.scrollWidth - 192;
+    scroller.scrollLeft = Math.max(0, 192 + ((nowMin - 60 - axisStart) / span) * track - 192);
+    // only on first placement of the line for this day
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowMin == null, date]);
+
   const pct = (m: number) => `${((m - axisStart) / span) * 100}%`;
   const hours = Array.from({ length: span / 60 + 1 }, (_, i) => axisStart + i * 60);
 
@@ -98,12 +123,13 @@ export function DayBoard({ rows, date, axisStart, span, opens, slotMinutes, brea
           </button>
         </div>
       )}
-      <div className={cn("min-w-[900px]", pending && "cursor-progress")}>
+      {/* 132px per hour keeps a 30-minute booking readable; narrower screens scroll sideways. */}
+      <div ref={boardRef} className={cn(pending && "cursor-progress")} style={{ minWidth: 192 + (span / 60) * 132 }}>
         <div className="flex border-b border-border bg-surface-sunken text-[11px] font-semibold text-text-muted">
           <div className="w-48 shrink-0 px-4 py-2">Provider</div>
           <div className="relative h-8 flex-1">
-            {hours.map((h) => (
-              <span key={h} className="absolute top-2 -translate-x-1/2" style={{ left: pct(h) }}>
+            {hours.map((h, i) => (
+              <span key={h} className={cn("absolute top-2 whitespace-nowrap", i === hours.length - 1 ? "-translate-x-full pr-1" : "-translate-x-1/2")} style={{ left: pct(h) }}>
                 {minutesLabel(h).replace(":00", "")}
               </span>
             ))}
@@ -133,6 +159,9 @@ export function DayBoard({ rows, date, axisStart, span, opens, slotMinutes, brea
               {hours.map((h) => (
                 <span key={h} className="absolute inset-y-0 w-px bg-border/70" style={{ left: pct(h) }} aria-hidden />
               ))}
+              {nowMin != null && (
+                <span className="pointer-events-none absolute inset-y-0 z-[5] w-0.5 bg-destructive/70" style={{ left: pct(nowMin) }} aria-hidden />
+              )}
               {breaks.map((b) => (
                 <span
                   key={b.start}

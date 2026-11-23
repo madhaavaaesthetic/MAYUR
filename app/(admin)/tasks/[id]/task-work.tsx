@@ -63,7 +63,7 @@ export function TaskWork({
         <Card>
           <CardHeader eyebrow={status === "open" ? "Not started" : "In progress"} title="What you did" actions={
             status === "open" && (
-              <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => start(async () => setError((await startTask(taskId)).error ?? null))}>
+              <Button type="button" size="sm" variant="secondary" pending={pending} onClick={() => start(async () => setError((await startTask(taskId)).error ?? null))}>
                 Start task
               </Button>
             )
@@ -134,7 +134,7 @@ export function TaskWork({
             <Button
               type="button"
               className="self-end"
-              disabled={pending}
+              pending={pending}
               onClick={() =>
                 start(async () => {
                   setError(null);
@@ -188,7 +188,7 @@ export function TaskWork({
             Reassign
           </button>
           <span className="ml-auto">
-            <ReasonAction label="Cancel task" question="Why cancel this task?" confirmLabel="Cancel task" run={(r) => cancelTask(taskId, r)} className="text-sm font-semibold text-destructive hover:underline" />
+            <ReasonAction label="Cancel task" question="Why cancel this task?" confirmLabel="Cancel task" run={(r) => cancelTask(taskId, r)} className={buttonClass("danger", "sm")} />
           </span>
           {!canWork && error && <span className="w-full text-destructive">{error}</span>}
         </Card>

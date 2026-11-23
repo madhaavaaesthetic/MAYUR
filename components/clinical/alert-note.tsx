@@ -31,7 +31,7 @@ export function AlertNote({ patientId, note, canEdit }: { patientId: string; not
         >
           Save
         </button>
-        <button type="button" onClick={() => setEditing(false)} className="text-sm font-semibold text-text-muted hover:underline">
+        <button type="button" onClick={() => setEditing(false)} className={buttonClass("ghost", "sm")}>
           Cancel
         </button>
         {error && <span className="w-full text-xs text-destructive">{error}</span>}
@@ -40,7 +40,7 @@ export function AlertNote({ patientId, note, canEdit }: { patientId: string; not
   }
   if (!note) {
     return canEdit ? (
-      <button type="button" onClick={() => setEditing(true)} className="mb-4 text-sm font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setEditing(true)} className={buttonClass("secondary", "sm", "mb-4")}>
         + Add a note to show before every appointment
       </button>
     ) : null;

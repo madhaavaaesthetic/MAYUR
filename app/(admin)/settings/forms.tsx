@@ -52,7 +52,7 @@ export function BranchDetailsForm({ action, initial }: { action: Action; initial
         </div>
       </div>
       <Status state={state} />
-      <Button type="submit" disabled={pending} className="self-end">
+      <Button type="submit" pending={pending} className="self-end">
         {pending ? "Saving…" : "Save details"}
       </Button>
     </form>
@@ -120,7 +120,7 @@ export function HoursForm({ action, initial }: { action: Action; initial: DayHou
       </div>
       <p className="text-xs text-text-muted">Leave both break fields empty for no break that day.</p>
       <Status state={state} />
-      <Button type="submit" disabled={pending} className="self-end">
+      <Button type="submit" pending={pending} className="self-end">
         {pending ? "Saving…" : "Save hours"}
       </Button>
     </form>
@@ -133,13 +133,13 @@ export function NewBranchForm({ action }: { action: Action }) {
     <form action={formAction} className="flex flex-col gap-3 p-5" noValidate>
       <Status state={state} />
       <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
-        <Field label="Code" htmlFor="new-code" hint="e.g. PUN">
-          <Input id="new-code" name="code" maxLength={6} className="uppercase" />
+        <Field label="Code" htmlFor="new-code">
+          <Input id="new-code" name="code" maxLength={6} className="uppercase placeholder:normal-case" placeholder="e.g. PUN" />
         </Field>
         <Field label="Branch name" htmlFor="new-name">
-          <Input id="new-name" name="name" />
+          <Input id="new-name" name="name" placeholder="e.g. Pune Camp" />
         </Field>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {pending ? "Adding…" : "Add branch"}
         </Button>
       </div>
@@ -199,7 +199,7 @@ export function BookingRulesForm({ action, initial, flags }: { action: Action; i
         </label>
       </div>
       <Status state={state} />
-      <Button type="submit" disabled={pending} className="self-end">
+      <Button type="submit" pending={pending} className="self-end">
         {pending ? "Saving…" : "Save rules"}
       </Button>
     </form>

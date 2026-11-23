@@ -258,7 +258,7 @@ export function ConsultForm({
           ))}
           {canWrite && (
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" onClick={() => setRx((x) => [...x, { ...EMPTY_RX }])} className="inline-flex items-center gap-1.5 text-sm font-semibold text-peacock hover:underline">
+              <button type="button" onClick={() => setRx((x) => [...x, { ...EMPTY_RX }])} className={buttonClass("secondary", "sm")}>
                 <Plus className="size-4" aria-hidden /> Add medicine
               </button>
               {tplOpen ? (
@@ -272,7 +272,7 @@ export function ConsultForm({
                   <button
                     type="button"
                     disabled={!tplName.trim()}
-                    className="font-semibold text-peacock hover:underline disabled:opacity-50"
+                    className={buttonClass("secondary", "xs")}
                     onClick={() => {
                       const name = tplName.trim();
                       const shared = canShareTemplates && tplShared;
@@ -291,12 +291,12 @@ export function ConsultForm({
                   >
                     Save template
                   </button>
-                  <button type="button" className="text-text-muted hover:underline" onClick={() => setTplOpen(false)}>
+                  <button type="button" className={buttonClass("ghost", "xs")} onClick={() => setTplOpen(false)}>
                     Cancel
                   </button>
                 </span>
               ) : (
-                <button type="button" className="text-sm font-semibold text-text-muted hover:underline" onClick={() => setTplOpen(true)}>
+                <button type="button" className={buttonClass("ghost", "sm")} onClick={() => setTplOpen(true)}>
                   Save as template
                 </button>
               )}

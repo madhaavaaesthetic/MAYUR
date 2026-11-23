@@ -9,6 +9,7 @@ import { packageProgress, type SessionStatus } from "@/lib/packages";
 import { fmtWhen, portalSettings, requirePatient } from "@/lib/portal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPhone } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "My clinic" };
 
@@ -85,12 +86,12 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
                 {next.doctor ? ` · ${next.doctor}` : ""}
                 {next.ref ? ` · ${next.ref}` : ""}
               </p>
-              <Link href="/p/visits" className="mt-2 inline-block text-sm font-semibold text-peacock hover:underline">
+              <Link href="/p/visits" className={buttonClass("secondary", "sm", "mt-2")}>
                 Reschedule or cancel
               </Link>
             </>
           ) : (
-            <Link href="/p/book" className="font-semibold text-peacock hover:underline">
+            <Link href="/p/book" className={buttonClass("primary", "sm")}>
               Book a visit online
             </Link>
           )}
@@ -111,7 +112,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
 
       {(packages ?? []).length > 0 && (
         <Card>
-          <CardHeader eyebrow="Treatments" title="My packages" actions={<Link href="/p/treatments" className="text-sm font-semibold text-peacock hover:underline">All</Link>} />
+          <CardHeader eyebrow="Treatments" title="My packages" actions={<Link href="/p/treatments" className={buttonClass("secondary", "sm")}>All</Link>} />
           <ul className="divide-y divide-border">
             {(packages ?? []).map((pk) => {
               const sessions = (pk.package_instance_sessions ?? []) as { seq: number; name: string; planned_date: string | null; status: SessionStatus }[];
@@ -135,7 +136,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
       )}
 
       <Card>
-        <CardHeader eyebrow="Updates" title="Latest" actions={<Link href="/p/notifications" className="text-sm font-semibold text-peacock hover:underline">All</Link>} />
+        <CardHeader eyebrow="Updates" title="Latest" actions={<Link href="/p/notifications" className={buttonClass("secondary", "sm")}>All</Link>} />
         {(notes ?? []).length ? (
           <ul className="divide-y divide-border">
             {(notes ?? []).map((n) => (

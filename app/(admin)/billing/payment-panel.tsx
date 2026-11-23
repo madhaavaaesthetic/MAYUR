@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input, Select } from "@/components/ui/form";
 import { MANUAL_METHODS, PAYMENT_METHODS, type PaymentMethod } from "@/config/billing";
 import { formatINR, paiseToRupeesInput, rupeesToPaise } from "@/lib/money";
@@ -113,7 +113,7 @@ export function PaymentPanel({
       <button
         type="button"
         onClick={() => setSplits((xs) => [...xs, { key: ++n, method: "upi", amount: left && left > 0 ? paiseToRupeesInput(left) : "", txnRef: "" }])}
-        className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-peacock hover:underline"
+        className={buttonClass("secondary", "sm", "self-start")}
       >
         <Plus className="size-4" aria-hidden /> Split with another method
       </button>
@@ -123,7 +123,7 @@ export function PaymentPanel({
           Paying <span className="font-semibold tabular-nums text-text">{formatINR(total)}</span>
           {left != null && left > 0 && <> · {formatINR(left)} will stay due</>}
         </span>
-        <Button type="button" onClick={submit} disabled={pending || total <= 0}>
+        <Button type="button" onClick={submit} pending={pending} disabled={total <= 0}>
           {pending ? "Saving…" : invoiceId ? "Record payment" : "Add to wallet"}
         </Button>
       </div>

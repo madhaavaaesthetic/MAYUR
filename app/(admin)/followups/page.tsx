@@ -5,6 +5,7 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Follow-ups" };
 
@@ -190,7 +191,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: Pr
         eyebrow={`Follow-ups · ${ctx.activeBranch?.name ?? "all my branches"}`}
         title="What needs chasing"
         actions={
-          <Link href={mine ? "/followups" : "/followups?mine=1"} className="text-sm font-semibold text-peacock hover:underline">
+          <Link href={mine ? "/followups" : "/followups?mine=1"} className={buttonClass("secondary", "sm")}>
             {mine ? "Show everyone's" : "Only mine"}
           </Link>
         }

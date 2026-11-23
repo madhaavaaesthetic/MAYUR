@@ -201,7 +201,7 @@ export function SessionActions({
         >
           {pending ? "Saving…" : "Save"}
         </button>
-        <button type="button" onClick={() => setMode("idle")} className="text-xs font-semibold text-text-muted hover:underline">
+        <button type="button" onClick={() => setMode("idle")} className={buttonClass("ghost", "xs")}>
           Cancel
         </button>
         {msg && <span className="w-full text-right text-xs text-destructive">{msg}</span>}
@@ -233,7 +233,7 @@ export function SessionActions({
 export function PackageStatusActions({ instanceId, status, canEdit, canDiscontinue }: { instanceId: string; status: string; canEdit: boolean; canDiscontinue: boolean }) {
   const act = (to: "paused" | "active" | "discontinued") => async (reason: string) => setPackageStatus(instanceId, to, reason);
   if (status === "completed" || status === "discontinued") return null;
-  const link = (tone: string) => `text-xs font-semibold hover:underline ${tone}`;
+  const link = (tone: string) => buttonClass(tone === "text-destructive" ? "danger" : tone === "text-peacock" ? "secondary" : "ghost", "xs");
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs">
       {canEdit && status === "active" && <ReasonAction label="Pause" question="Why pause this package?" confirmLabel="Pause package" run={act("paused")} className={link("text-text-muted")} align="start" />}

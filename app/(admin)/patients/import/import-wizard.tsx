@@ -190,7 +190,7 @@ export function ImportWizard({ branches, defaultBranchId }: { branches: { id: st
           </div>
           <div className="flex items-center justify-between gap-4 border-t border-border p-4">
             <p className="text-xs text-text-muted">Rows with problems are skipped. Fix them in the file and import again; already-imported mobiles are skipped automatically.</p>
-            <Button onClick={runImport} disabled={pending || stats.ok === 0}>
+            <Button onClick={runImport} pending={pending} disabled={stats.ok === 0}>
               {pending ? "Importing…" : `Import ${stats.ok} patient${stats.ok === 1 ? "" : "s"}`}
             </Button>
           </div>

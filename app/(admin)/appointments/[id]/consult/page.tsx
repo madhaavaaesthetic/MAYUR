@@ -12,6 +12,8 @@ import { MedicalHistoryCard } from "@/components/clinical/medical-history";
 import type { MedicalHistory } from "@/config/sop";
 import { ConsultForm } from "./consult-form";
 import { EnquiryForm } from "../../../enquiries/widgets";
+import { BackLink } from "@/components/ui/back-link";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -68,17 +70,13 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
       <PageHeader
         eyebrow={`Consultation · ${a.ref}`}
         title={patient.full_name}
+        back={<BackLink href={`/appointments/${a.id}`}>Appointment</BackLink>}
         actions={
-          <span className="flex items-center gap-4">
-            {can(ctx, "clinical", "create") && (
-              <Link href={`/patients/${a.patient_id}/plans/new${consult?.id ? `?consultation=${consult.id}` : ""}`} className="text-sm font-semibold text-peacock hover:underline">
-                Treatment plan (face markup)
-              </Link>
-            )}
-            <Link href={`/appointments/${a.id}`} className="text-sm font-semibold text-peacock hover:underline">
-              ← Appointment
+          can(ctx, "clinical", "create") && (
+            <Link href={`/patients/${a.patient_id}/plans/new${consult?.id ? `?consultation=${consult.id}` : ""}`} className={buttonClass("secondary", "sm")}>
+              Treatment plan (face markup)
             </Link>
-          </span>
+          )
         }
       />
       <p className="-mt-3 mb-5 text-sm text-text-muted">

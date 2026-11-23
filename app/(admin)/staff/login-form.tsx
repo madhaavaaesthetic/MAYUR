@@ -38,7 +38,7 @@ export function CreateLoginForm({
       <Field label="Login email" htmlFor="login-email" hint="A temporary password is generated and shown once.">
         <Input id="login-email" name="email" type="email" defaultValue={defaultEmail} />
       </Field>
-      <Button type="submit" disabled={pending} className="self-start">
+      <Button type="submit" pending={pending} className="self-start">
         {pending ? "Creating…" : "Create login"}
       </Button>
     </form>

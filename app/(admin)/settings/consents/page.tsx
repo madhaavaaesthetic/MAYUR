@@ -6,6 +6,8 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { ConsentEditor, ConsentRowActions } from "./editor";
+import { BackLink } from "@/components/ui/back-link";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Consent forms" };
 
@@ -31,11 +33,7 @@ export default async function ConsentFormsPage({ searchParams }: { searchParams:
       <PageHeader
         eyebrow="Settings"
         title="Consent forms"
-        actions={
-          <Link href="/settings" className="text-sm font-semibold text-peacock hover:underline">
-            ← Settings
-          </Link>
-        }
+        back={<BackLink href="/settings">Settings</BackLink>}
       />
       <p className="-mt-3 mb-5 max-w-3xl text-sm text-text-muted">
         Write each form as a draft, then publish it. Published text can&apos;t be changed: start a new version and publish that, and the old one is archived. Every signature records the exact version the patient agreed to.
@@ -62,7 +60,7 @@ export default async function ConsentFormsPage({ searchParams }: { searchParams:
           actions={
             editable &&
             !isNew && (
-              <Link href="/settings/consents?new=1" className="text-sm font-semibold text-peacock hover:underline">
+              <Link href="/settings/consents?new=1" className={buttonClass("secondary", "sm")}>
                 + New form
               </Link>
             )

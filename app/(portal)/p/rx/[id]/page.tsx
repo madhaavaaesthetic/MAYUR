@@ -6,6 +6,7 @@ import { PrintButton } from "@/app/(admin)/billing/invoice-actions";
 import { isPatientClaims } from "@/lib/auth/portal";
 import type { RxItem } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Prescription" };
 export const dynamic = "force-dynamic";
@@ -40,9 +41,7 @@ export default async function PortalRxPage({ params }: { params: Promise<{ id: s
     <div className="min-h-screen bg-shell px-4 py-6 print:bg-white print:p-0">
       <div className="mx-auto max-w-3xl">
         <div className="mb-4 flex justify-between print:hidden">
-          <Link href="/p" className="text-sm font-semibold text-peacock hover:underline">
-            ← My record
-          </Link>
+          <BackLink href="/p">My record</BackLink>
           <PrintButton />
         </div>
         <div className="rounded-[var(--radius-card)] bg-white p-6 shadow-[var(--shadow-card)] print:p-0 print:shadow-none">

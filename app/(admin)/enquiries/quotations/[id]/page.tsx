@@ -11,6 +11,7 @@ import { formatDate, formatPhone } from "@/lib/utils";
 import { PrintButton } from "../../../billing/invoice-actions";
 import { quoteCatalog } from "../../data";
 import { QuotationBuilder, QuoteStatusActions } from "../../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Quotation" };
 
@@ -49,9 +50,7 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
     <div className="grid gap-5 xl:grid-cols-[1fr_360px] print:block">
       <Card className="p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <Link href={q.enquiry_id ? `/enquiries/${q.enquiry_id}` : "/enquiries"} className="text-sm font-semibold text-peacock hover:underline">
-            ← {q.enquiry_id ? "Enquiry" : "Enquiries"}
-          </Link>
+          <BackLink href={q.enquiry_id ? `/enquiries/${q.enquiry_id}` : "/enquiries"}>{q.enquiry_id ? "Enquiry" : "Enquiries"}</BackLink>
           <PrintButton />
         </div>
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">

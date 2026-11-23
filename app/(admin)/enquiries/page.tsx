@@ -65,7 +65,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
         title="Enquiry pipeline"
         actions={
           <span className="flex items-center gap-4">
-            <Link href="/reports/library" className="text-sm font-semibold text-peacock hover:underline">
+            <Link href="/reports/library" className={buttonClass("secondary", "sm")}>
               Reports
             </Link>
             {can(ctx, "enquiries", "create") && (
@@ -97,7 +97,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
         {current.key !== "new" && current.key !== "all" && (
-          <Link href={`/enquiries?tab=${current.key}${mine ? "" : "&mine=1"}`} className="ml-auto self-center whitespace-nowrap px-3 text-xs font-semibold text-peacock hover:underline">
+          <Link href={`/enquiries?tab=${current.key}${mine ? "" : "&mine=1"}`} className={buttonClass("secondary", "xs", "ml-auto self-center")}>
             {mine ? "Show everyone's" : "Only mine"}
           </Link>
         )}

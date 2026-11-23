@@ -182,7 +182,7 @@ export function TreatmentRecordForm({
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => setParams((x) => [...x, { label: "", value: "" }])} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-peacock hover:underline">
+            <button type="button" onClick={() => setParams((x) => [...x, { label: "", value: "" }])} className={buttonClass("secondary", "sm", "mt-2")}>
               <Plus className="size-4" aria-hidden /> Add setting
             </button>
           </div>
@@ -235,7 +235,7 @@ export function TreatmentRecordForm({
               );
             })}
           {!noProducts && (
-            <button type="button" onClick={() => setLines((x) => [...x, { productId: "", qty: "1" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+            <button type="button" onClick={() => setLines((x) => [...x, { productId: "", qty: "1" }])} className={buttonClass("secondary", "sm", "self-start")}>
               <Plus className="size-4" aria-hidden /> Add product
             </button>
           )}
@@ -296,7 +296,7 @@ export function TreatmentRecordForm({
       </Card>
 
       <div className="flex justify-end">
-        <Button type="button" disabled={pending} onClick={submit}>
+        <Button type="button" pending={pending} onClick={submit}>
           {pending ? "Saving…" : "Save treatment record"}
         </Button>
       </div>

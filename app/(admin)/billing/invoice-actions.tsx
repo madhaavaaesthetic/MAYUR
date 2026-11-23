@@ -46,7 +46,7 @@ export function ReversePaymentButton({ paymentId }: { paymentId: string }) {
       label="Reverse"
       question="Why is this payment being reversed?" placeholder="wrong amount, bounced, refunded…" confirmLabel="Reverse payment"
       run={(r) => reversePayment(paymentId, r)}
-      className="text-xs font-semibold text-destructive hover:underline"
+      className={buttonClass("danger", "xs")}
     />
   );
 }

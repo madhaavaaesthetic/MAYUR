@@ -5,6 +5,7 @@ import { CancelVisitButton, RateVisit } from "@/components/portal/widgets";
 import { fmtWhen, hoursUntil, portalSettings, requirePatient } from "@/lib/portal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { MyRecord } from "../page";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "My visits" };
 
@@ -37,7 +38,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       {sp.cancelled && <div role="status" className="rounded-[var(--radius-control)] bg-shell px-4 py-3 text-sm text-text">Visit cancelled. Book again any time.</div>}
       {sp.moved && <div role="status" className="rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-3 text-sm text-status-completed">Your visit has been moved.</div>}
       <Card>
-        <CardHeader eyebrow="Appointments" title="Upcoming" actions={<Link href="/p/book" className="text-sm font-semibold text-peacock hover:underline">Book</Link>} />
+        <CardHeader eyebrow="Appointments" title="Upcoming" actions={<Link href="/p/book" className={buttonClass("secondary", "sm")}>Book</Link>} />
         {upcoming.length ? (
           <ul className="divide-y divide-border">
             {upcoming.map((v) => {
@@ -66,7 +67,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-4">
                     {canMove && (
-                      <Link href={`/p/visits/${v.id}/reschedule`} className="text-xs font-semibold text-peacock hover:underline">
+                      <Link href={`/p/visits/${v.id}/reschedule`} className={buttonClass("secondary", "xs")}>
                         Reschedule
                       </Link>
                     )}
@@ -78,12 +79,12 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
             })}
           </ul>
         ) : (
-          <p className="px-5 pb-4 text-sm text-text-muted">
-            No upcoming visits.{" "}
-            <Link href="/p/book" className="font-semibold text-peacock hover:underline">
-              Book one
+          <div className="flex flex-wrap items-center gap-3 px-5 pb-5 text-sm text-text-muted">
+            No upcoming visits.
+            <Link href="/p/book" className={buttonClass("primary", "sm")}>
+              Book a visit
             </Link>
-          </p>
+          </div>
         )}
       </Card>
       <Card>
@@ -117,7 +118,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
                         <RateVisit appointmentId={v.id} />
                       </div>
                     ) : (
-                      <Link href={`/p/visits?rate=${v.id}#${v.id}`} className="mt-2 inline-block text-xs font-semibold text-peacock hover:underline">
+                      <Link href={`/p/visits?rate=${v.id}#${v.id}`} className={buttonClass("secondary", "xs", "mt-2")}>
                         Rate this visit
                       </Link>
                     ))}

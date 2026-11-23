@@ -53,7 +53,7 @@ export async function OnlineOrdersTab({ branchId, canBill }: { branchId: string;
           </div>
         )}
         {o.invoice_id && (
-          <Link href={`/billing/${o.invoice_id}`} className="mt-1 inline-block text-xs font-semibold text-peacock hover:underline">
+          <Link href={`/billing/${o.invoice_id}`} className={buttonClass("secondary", "xs", "mt-1")}>
             Invoice
           </Link>
         )}

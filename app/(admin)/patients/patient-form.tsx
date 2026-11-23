@@ -205,7 +205,7 @@ export function PatientForm({
         <Link href={cancelHref} className={buttonClass("secondary")}>
           Cancel
         </Link>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </div>

@@ -263,10 +263,10 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           {payments && payments.length > 0 ? (
             <ul className="divide-y divide-border">
               {payments.map((p) => (
-                <li key={p.id} className={cn("px-5 py-3 text-sm", p.status === "reversed" && "opacity-60")}>
+                <li key={p.id} className={cn("px-5 py-3 text-sm", p.status === "reversed" && "bg-surface-sunken/60")}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-mono text-xs text-text-muted">{p.receipt_number}</span>
-                    <span className={cn("font-semibold tabular-nums", p.status === "reversed" && "line-through")}>{formatINR(p.amount_paise)}</span>
+                    <span className={cn("font-semibold tabular-nums", p.status === "reversed" && "text-text-muted line-through decoration-1")}>{formatINR(p.amount_paise)}</span>
                   </div>
                   <p className="mt-0.5 text-xs text-text-muted">
                     {formatDateTime(p.received_at)}

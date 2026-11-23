@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/form";
 import { erasePatient, resolveDataRequest } from "./actions";
 
@@ -38,16 +38,16 @@ export function RequestActions({ id, kind, status, patientId }: { id: string; ki
       <div className="flex flex-wrap items-center gap-2">
         <Input aria-label="Note to the patient" placeholder="Note to the patient (what was done / why declined)" value={note} onChange={(e) => setNote(e.target.value)} className="h-8 min-w-64 flex-1 text-xs" maxLength={1000} />
         {status === "pending" && (
-          <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => run(() => resolveDataRequest(id, "in_progress", note))}>
+          <Button type="button" size="sm" variant="secondary" pending={pending} onClick={() => run(() => resolveDataRequest(id, "in_progress", note))}>
             Acknowledge
           </Button>
         )}
         {kind !== "erasure" && (
-          <Button type="button" size="sm" disabled={pending} onClick={() => run(() => resolveDataRequest(id, "done", note))}>
+          <Button type="button" size="sm" pending={pending} onClick={() => run(() => resolveDataRequest(id, "done", note))}>
             Mark done
           </Button>
         )}
-        <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => run(() => resolveDataRequest(id, "rejected", note))}>
+        <Button type="button" size="sm" variant="ghost" pending={pending} onClick={() => run(() => resolveDataRequest(id, "rejected", note))}>
           Decline
         </Button>
         {kind === "erasure" && !erase && (
@@ -64,10 +64,10 @@ export function RequestActions({ id, kind, status, patientId }: { id: string; ki
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Input aria-label="Type the patient number to confirm" placeholder="Type the patient number" value={code} onChange={(e) => setCode(e.target.value)} className="h-8 w-48 text-xs" />
-            <Button type="button" size="sm" variant="destructive" disabled={pending || !code || note.trim().length < 5} onClick={() => run(() => erasePatient(patientId, id, note || "Patient request", code))}>
+            <Button type="button" size="sm" variant="destructive" pending={pending} disabled={!code || note.trim().length < 5} onClick={() => run(() => erasePatient(patientId, id, note || "Patient request", code))}>
               Erase permanently
             </Button>
-            <button type="button" className="text-text-muted" onClick={() => setErase(false)}>
+            <button type="button" className={buttonClass("ghost", "xs")} onClick={() => setErase(false)}>
               Cancel
             </button>
           </div>

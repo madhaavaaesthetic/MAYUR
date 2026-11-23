@@ -44,7 +44,7 @@ export function ServiceSopForm({ serviceId, canEdit, equipmentKinds, initial }: 
         <Button
           type="button"
           className="self-end"
-          disabled={pending}
+          pending={pending}
           onClick={() =>
             start(async () => {
               const res = await saveServiceSop(serviceId, v);

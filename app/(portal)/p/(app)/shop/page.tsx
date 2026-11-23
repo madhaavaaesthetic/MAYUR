@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Package, ShoppingCart } from "lucide-react";
+import { Heart, Package, ShoppingCart } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FavoriteButton } from "@/components/portal/widgets";
 import { formatINR } from "@/lib/money";
 import { portalSettings, requirePatient } from "@/lib/portal";
 import { shopCatalog } from "@/lib/shop";
 import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Shop" };
 
@@ -23,19 +24,19 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const term = (sp.q ?? "").trim().toLowerCase();
   const list = all.filter((p) => (!sp.c || p.category === sp.c) && (!term || p.name.toLowerCase().includes(term)) && (sp.fav !== "1" || favs.has(p.id)));
   const home = me.patient.registered_branch_id;
-  const chip = (active: boolean) => cn("whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold", active ? "bg-primary text-white" : "bg-surface text-text border border-border");
+  const chip = (active: boolean) => cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors", active ? "bg-primary text-white" : "bg-surface text-text border border-border hover:border-primary/40");
 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl">Shop</h1>
-        <span className="flex items-center gap-4 text-sm font-semibold">
-          <Link href="/p/shop/orders" className="text-peacock hover:underline">
+        <span className="flex items-center gap-2">
+          <Link href="/p/shop/orders" className={buttonClass("secondary", "sm")}>
             My orders
           </Link>
-          <Link href="/p/shop/cart" className="relative inline-flex items-center gap-1 text-peacock hover:underline">
-            <ShoppingCart className="size-5" aria-hidden /> Cart
-            {inCart > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] text-white">{inCart}</span>}
+          <Link href="/p/shop/cart" className={buttonClass("primary", "sm")} aria-label={inCart > 0 ? `Cart, ${inCart} items` : "Cart"}>
+            <ShoppingCart aria-hidden /> Cart
+            {inCart > 0 && <span className="rounded-full bg-white px-1.5 text-[11px] text-primary">{inCart}</span>}
           </Link>
         </span>
       </div>
@@ -48,7 +49,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           All
         </Link>
         <Link href="/p/shop?fav=1" className={chip(sp.fav === "1")}>
-          ♥ Favourites
+          <Heart className="size-3.5" aria-hidden /> Favourites
         </Link>
         {cats.map((c) => (
           <Link key={c} href={`/p/shop?c=${encodeURIComponent(c)}`} className={chip(sp.c === c)}>

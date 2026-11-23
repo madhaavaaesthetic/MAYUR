@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { BranchStockSettings, ProductForm } from "../../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -32,11 +33,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <PageHeader
         eyebrow={`${(p.product_categories as { name: string } | null)?.name ?? "Product"} · ${branch.name}`}
         title={[p.name, p.strength].filter(Boolean).join(" ")}
-        actions={
-          <Link href="/pharmacy?tab=products" className="text-sm font-semibold text-peacock hover:underline">
-            ← Products
-          </Link>
-        }
+        back={<BackLink href="/pharmacy?tab=products">Products</BackLink>}
       />
       <Card className="mb-5 p-5">
         <div className="flex flex-wrap items-start gap-4 text-sm">

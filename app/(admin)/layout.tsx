@@ -62,6 +62,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             activeBranchId={ctx.activeBranch?.id ?? null}
             allowAll={ctx.isSuperAdmin}
             user={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel }}
+            visible={visible}
           />
         </div>
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{gate ?? children}</main>

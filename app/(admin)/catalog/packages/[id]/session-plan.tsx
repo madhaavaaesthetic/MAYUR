@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormMessage, Input } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
@@ -95,12 +95,12 @@ export function SessionPlan({ packageId, services, initial, canEdit }: { package
       {msg && <FormMessage tone={msg.tone}>{msg.text}</FormMessage>}
       {canEdit && (
         <div className="flex flex-wrap justify-between gap-2">
-          <button type="button" onClick={() => (setRows((r) => [...r, { name: `Session ${r.length + 1}`, gapDays: r.at(-1)?.gapDays || 21, serviceIds: r.at(-1)?.serviceIds ?? [] }]), setOpen(rows.length))} className="inline-flex items-center gap-1.5 text-sm font-semibold text-peacock hover:underline">
+          <button type="button" onClick={() => (setRows((r) => [...r, { name: `Session ${r.length + 1}`, gapDays: r.at(-1)?.gapDays || 21, serviceIds: r.at(-1)?.serviceIds ?? [] }]), setOpen(rows.length))} className={buttonClass("secondary", "sm")}>
             <Plus className="size-4" aria-hidden /> Add session
           </button>
           <Button
             type="button"
-            disabled={pending}
+            pending={pending}
             onClick={() =>
               start(async () => {
                 const res = await savePackagePlan(packageId, rows);

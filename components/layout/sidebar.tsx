@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
@@ -13,6 +14,7 @@ import {
   IdCard,
   Inbox,
   LayoutDashboard,
+  Menu,
   MessageCircle,
   Pill,
   Receipt,
@@ -22,7 +24,9 @@ import {
   Sparkles,
   UserCog,
   Users,
+  X,
 } from "lucide-react";
+import { iconButtonClass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export type NavKey =
@@ -66,58 +70,96 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "audit", label: "Audit log", href: "/audit", icon: ScrollText },
 ];
 
-export function Sidebar({ visible }: { visible: NavKey[] }) {
+/** Menu items the signed-in role can open. Shared by the desktop sidebar and the phone drawer. */
+function NavList({ visible, onNavigate }: { visible: NavKey[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   const allowed = new Set(visible);
+  return (
+    <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
+      <ul className="flex flex-col gap-0.5">
+        {ITEMS.filter((item) => allowed.has(item.key) && !item.soon).map((item) => {
+          const Icon = item.icon;
+          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <li key={item.key}>
+              <Link
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm transition-colors duration-150 md:py-2",
+                  active ? "bg-sidebar-hover font-semibold text-white" : "hover:bg-sidebar-hover hover:text-white",
+                )}
+              >
+                {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-sidebar-active" aria-hidden />}
+                <Icon className={cn("size-5", active && "text-sidebar-active")} aria-hidden />
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
 
+function Logo({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Link href="/dashboard" onClick={onNavigate} className="flex items-center rounded-xl bg-white px-3 py-2">
+      <Image src="/logo.png" alt="MAYUR" width={1812} height={868} className="h-auto w-full" priority />
+    </Link>
+  );
+}
+
+export function Sidebar({ visible }: { visible: NavKey[] }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col bg-sidebar text-sidebar-text md:flex">
       <div className="px-5 pb-4 pt-5">
-        <Link href="/dashboard" className="flex items-center rounded-xl bg-white px-3 py-2">
-          <Image src="/logo.png" alt="MAYUR" width={1812} height={868} className="h-auto w-full" priority />
-        </Link>
+        <Logo />
       </div>
-
-      <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
-        <ul className="flex flex-col gap-0.5">
-          {ITEMS.filter((item) => allowed.has(item.key)).map((item) => {
-            const Icon = item.icon;
-            const active = !item.soon && (pathname === item.href || pathname.startsWith(`${item.href}/`));
-            if (item.soon) {
-              return (
-                <li key={item.key}>
-                  <span
-                    className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm text-sidebar-text/45"
-                    title={`Arrives in milestone ${item.soon}`}
-                  >
-                    <Icon className="size-5" aria-hidden />
-                    <span className="flex-1">{item.label}</span>
-                    <span className="rounded-full border border-sidebar-text/20 px-1.5 text-[10px] font-semibold uppercase tracking-wider">
-                      Soon
-                    </span>
-                  </span>
-                </li>
-              );
-            }
-            return (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-colors duration-150",
-                    active ? "bg-sidebar-hover font-semibold text-white" : "hover:bg-sidebar-hover hover:text-white",
-                  )}
-                >
-                  {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-sidebar-active" aria-hidden />}
-                  <Icon className={cn("size-5", active && "text-sidebar-active")} aria-hidden />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <NavList visible={visible} />
     </aside>
+  );
+}
+
+/** Phones and small tablets (below md): a menu button that opens the same navigation as a drawer. */
+export function MobileNav({ visible }: { visible: NavKey[] }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={iconButtonClass("default", "size-10 md:hidden")} aria-label="Open menu" aria-expanded={open}>
+        <Menu className="!size-5" aria-hidden />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button type="button" className="absolute inset-0 bg-night/50 backdrop-blur-[2px]" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-[min(19rem,85vw)] animate-[drawer-in_220ms_var(--ease-expo)] flex-col bg-sidebar text-sidebar-text shadow-[var(--shadow-pop)]">
+            <div className="flex items-center gap-3 px-5 pb-4 pt-5">
+              <div className="flex-1">
+                <Logo onNavigate={() => setOpen(false)} />
+              </div>
+              <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="inline-flex size-10 items-center justify-center rounded-full text-sidebar-text hover:bg-sidebar-hover" aria-label="Close menu">
+                <X className="size-5" aria-hidden />
+              </button>
+            </div>
+            <NavList visible={visible} onNavigate={() => setOpen(false)} />
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

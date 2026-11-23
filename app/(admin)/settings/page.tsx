@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPhone, formatTime } from "@/lib/utils";
 import { createBranch, saveBookingRules } from "./actions";
 import { BookingRulesForm, NewBranchForm } from "./forms";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -42,11 +43,11 @@ export default async function SettingsPage() {
         actions={
           <span className="flex gap-4">
             {ctx.isSuperAdmin && (
-              <Link href="/settings/data-requests" className="text-sm font-semibold text-peacock hover:underline">
+              <Link href="/settings/data-requests" className={buttonClass("secondary", "sm")}>
                 Data requests (DPDP) →
               </Link>
             )}
-            <Link href="/settings/consents" className="text-sm font-semibold text-peacock hover:underline">
+            <Link href="/settings/consents" className={buttonClass("secondary", "sm")}>
               Consent forms →
             </Link>
           </span>

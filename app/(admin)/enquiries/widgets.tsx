@@ -141,7 +141,7 @@ export function EnquiryForm({
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           run(
             () =>
@@ -231,7 +231,7 @@ export function EnquiryUpdate({
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() => run(() => updateEnquiry(id, { ...v, counsellorId: v.counsellorId || null, nextFollowUp: v.nextFollowUp || null }), "Saved.")}
       >
         Save changes
@@ -263,7 +263,7 @@ export function ActivityForm({ id, open }: { id: string; open: boolean }) {
             <Input type="date" value={next} onChange={(e) => setNext(e.target.value)} className="w-40" />
           </label>
         )}
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => logActivity(id, kind, text, next || null), undefined, () => (setText(""), setNext("")))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => logActivity(id, kind, text, next || null), undefined, () => (setText(""), setNext("")))}>
           Log
         </Button>
       </div>
@@ -285,7 +285,7 @@ export function LinkPatient({ id, candidates }: { id: string; candidates: Opt[] 
           </option>
         ))}
       </Select>
-      <Button type="button" size="sm" variant="secondary" disabled={pending || !p} onClick={() => run(() => linkPatient(id, p))}>
+      <Button type="button" size="sm" variant="secondary" pending={pending} disabled={!p} onClick={() => run(() => linkPatient(id, p))}>
         Link this patient
       </Button>
     </div>
@@ -480,7 +480,7 @@ export function QuotationBuilder({
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           run(
             () => saveQuotation(quotationId, !!quotationId && !editable, { branchId, enquiryId, patientId, title, validTill, notes, items: items() }),
@@ -499,7 +499,7 @@ export function QuoteStatusActions({ id, status }: { id: string; status: string 
   const { error, pending, run } = useRun();
   if (status === "superseded" || status === "converted") return null;
   const btn = (s: "sent" | "accepted" | "rejected", label: string, variant: "primary" | "secondary" | "destructive" = "secondary") => (
-    <Button key={s} type="button" size="sm" variant={variant} disabled={pending || status === s} onClick={() => run(() => setQuotationStatus(id, s))}>
+    <Button key={s} type="button" size="sm" variant={variant} pending={pending} disabled={status === s} onClick={() => run(() => setQuotationStatus(id, s))}>
       {label}
     </Button>
   );

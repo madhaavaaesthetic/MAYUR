@@ -8,6 +8,7 @@ import { formatINR } from "@/lib/money";
 import { requirePatient } from "@/lib/portal";
 import { shopCatalog } from "@/lib/shop";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -26,9 +27,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const max = Math.max(0, ...Object.values(p.stock));
   return (
     <>
-      <Link href="/p/shop" className="text-sm font-semibold text-peacock hover:underline">
-        ← Shop
-      </Link>
+      <BackLink href="/p/shop">Shop</BackLink>
       <Card className="overflow-hidden">
         <div className="flex aspect-[4/3] items-center justify-center bg-shell">
           {p.image ? (

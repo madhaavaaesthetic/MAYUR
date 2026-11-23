@@ -6,6 +6,7 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { TransferActions } from "../../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Stock transfer" };
 
@@ -32,11 +33,7 @@ export default async function TransferPage({ params }: { params: Promise<{ id: s
       <PageHeader
         eyebrow={`Stock transfer · ${name(t.from)} → ${name(t.to)}`}
         title={t.number}
-        actions={
-          <Link href="/pharmacy?tab=transfers" className="text-sm font-semibold text-peacock hover:underline">
-            ← Transfers
-          </Link>
-        }
+        back={<BackLink href="/pharmacy?tab=transfers">Transfers</BackLink>}
       />
       <Card className="mb-5 flex flex-wrap items-center gap-3 p-5 text-sm">
         <Badge tone={t.status === "received" ? "success" : t.status === "dispatched" ? "info" : t.status === "cancelled" ? "neutral" : "warning"}>{t.status === "dispatched" ? "in transit" : t.status}</Badge>

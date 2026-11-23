@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CalendarDays, CalendarPlus, Heart, Home, Minus, Plus, ShoppingBag, Star, UserRound } from "lucide-react";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button, buttonClass, iconButtonClass } from "@/components/ui/button";
 import { FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ export function ProfileSwitcher({ profiles, active }: { profiles: { id: string; 
     >
       {profiles.map((p) => (
         <option key={p.id} value={p.id}>
-          {p.relation === "self" ? `Me · ${p.name}` : `${p.name} (${p.relation})`}
+          {p.relation === "self" ? `Me (${p.name.split(" ")[0]})` : `${p.name.split(" ")[0]} · ${p.relation}`}
         </option>
       ))}
     </Select>
@@ -87,7 +87,7 @@ export function PwaSupport() {
   }, []);
   if (!prompt) return null;
   return (
-    <button type="button" onClick={() => prompt.prompt().finally(() => setPrompt(null))} className="text-xs font-semibold text-peacock hover:underline">
+    <button type="button" onClick={() => prompt.prompt().finally(() => setPrompt(null))} className={buttonClass("secondary", "xs")}>
       Install app
     </button>
   );
@@ -96,7 +96,7 @@ export function PwaSupport() {
 export function MarkAllRead() {
   const { pending, run } = useRun();
   return (
-    <button type="button" disabled={pending} onClick={() => run(() => markAllRead())} className="text-sm font-semibold text-peacock hover:underline">
+    <button type="button" disabled={pending} onClick={() => run(() => markAllRead())} className={buttonClass("secondary", "sm")}>
       Mark all read
     </button>
   );
@@ -123,7 +123,7 @@ export function RequestForm() {
         maxLength={1000}
         placeholder={kind === "family" ? "Their name, relation and mobile number" : kind === "profile" ? "What should we change?" : "How can we help?"}
       />
-      <Button type="button" size="sm" className="self-end" disabled={pending || text.trim().length < 3} onClick={() => run(() => sendRequest(kind, text), () => setText(""))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} disabled={text.trim().length < 3} onClick={() => run(() => sendRequest(kind, text), () => setText(""))}>
         Send to the clinic
       </Button>
     </div>
@@ -212,7 +212,7 @@ export function SlotPicker({
       {mode === "book" && (
         <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Anything the doctor should know? (optional)" />
       )}
-      <Button type="button" disabled={pending || slot == null} onClick={submit}>
+      <Button type="button" pending={pending} disabled={slot == null} onClick={submit}>
         {pending
           ? mode === "book"
             ? "Booking…"
@@ -239,15 +239,15 @@ export function CancelVisitButton({ id, token }: { id?: string; token?: string }
       {sure ? (
         <span className="flex items-center gap-2 text-xs">
           Cancel this visit?
-          <button type="button" disabled={pending} className="font-semibold text-destructive" onClick={() => run(() => (token ? publicCancel(token) : cancelVisit(id!)), (r) => !r.error && !token && router.replace("/p/visits?cancelled=1"))}>
+          <button type="button" disabled={pending} className={buttonClass("danger", "xs")} onClick={() => run(() => (token ? publicCancel(token) : cancelVisit(id!)), (r) => !r.error && !token && router.replace("/p/visits?cancelled=1"))}>
             {pending ? "Cancelling…" : "Yes, cancel"}
           </button>
-          <button type="button" className="text-text-muted" onClick={() => setSure(false)}>
+          <button type="button" className={buttonClass("ghost", "xs")} onClick={() => setSure(false)}>
             Keep it
           </button>
         </span>
       ) : (
-        <button type="button" className="text-xs font-semibold text-destructive hover:underline" onClick={() => setSure(true)}>
+        <button type="button" className={buttonClass("danger", "xs")} onClick={() => setSure(true)}>
           Cancel visit
         </button>
       )}
@@ -287,7 +287,7 @@ export function RateVisit({ appointmentId }: { appointmentId: string }) {
         <input type="checkbox" checked={rec === true} onChange={(e) => setRec(e.target.checked)} /> I would recommend the clinic
       </label>
       <Textarea rows={2} value={comments} onChange={(e) => setComments(e.target.value)} maxLength={1000} placeholder="Tell us more (optional)" />
-      <Button type="button" size="sm" className="self-start" disabled={pending || !rating} onClick={() => run(() => rateVisit({ appointmentId, rating, wouldRecommend: rec, comments }), (r) => setReview(r.reviewUrl ?? null))}>
+      <Button type="button" size="sm" className="self-start" pending={pending} disabled={!rating} onClick={() => run(() => rateVisit({ appointmentId, rating, wouldRecommend: rec, comments }), (r) => setReview(r.reviewUrl ?? null))}>
         Send feedback
       </Button>
     </div>
@@ -313,7 +313,7 @@ export function AddToCart({ productId, inCart, max }: { productId: string; inCar
             <Plus className="size-4" aria-hidden />
           </button>
         </div>
-        <Button type="button" disabled={pending} onClick={() => run(() => setCartQty(productId, qty))}>
+        <Button type="button" pending={pending} onClick={() => run(() => setCartQty(productId, qty))}>
           {inCart ? "Update cart" : "Add to cart"}
         </Button>
       </div>
@@ -344,7 +344,7 @@ export function NotifyMeButton({ productId, branchId }: { productId: string; bra
   if (ok) return <p className="text-sm text-status-completed">{ok}</p>;
   return (
     <div>
-      <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => run(() => notifyMe(productId, branchId))}>
+      <Button type="button" variant="secondary" size="sm" pending={pending} onClick={() => run(() => notifyMe(productId, branchId))}>
         Notify me when available
       </Button>
       {error && <FormMessage>{error}</FormMessage>}
@@ -365,7 +365,7 @@ export function CartQty({ productId, qty }: { productId: string; qty: number }) 
           <Plus className="size-3.5" aria-hidden />
         </button>
       </div>
-      <button type="button" disabled={pending} className="text-xs text-text-muted hover:text-destructive" onClick={() => run(() => setCartQty(productId, 0))}>
+      <button type="button" disabled={pending} className={iconButtonClass("danger")} onClick={() => run(() => setCartQty(productId, 0))}>
         Remove
       </button>
     </div>
@@ -437,7 +437,7 @@ export function Checkout({ subtotal, branches, defaultBranch, online }: { subtot
         <dd className="text-right font-semibold">{formatINR(total)}</dd>
       </dl>
       <p className="-mt-2 text-xs text-text-muted">Prices include GST. Collect at the clinic; a GST invoice is given at pickup.</p>
-      <Button type="button" disabled={pending} onClick={() => run(() => placeOrder(branch, applied?.code ?? "", mode, notes), (r) => r.id && !r.url && router.push(`/p/shop/orders?placed=${r.id}`))}>
+      <Button type="button" pending={pending} onClick={() => run(() => placeOrder(branch, applied?.code ?? "", mode, notes), (r) => r.id && !r.url && router.push(`/p/shop/orders?placed=${r.id}`))}>
         {mode === "online" ? `Place order & pay ${formatINR(total)}` : "Place order"}
       </Button>
     </div>
@@ -451,7 +451,7 @@ export function OrderActions({ id, canPay, canCancel }: { id: string; canPay: bo
   return (
     <span className="flex flex-wrap items-center gap-3">
       {canPay && (
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => payOrder(id))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => payOrder(id))}>
           Pay now
         </Button>
       )}
@@ -459,15 +459,15 @@ export function OrderActions({ id, canPay, canCancel }: { id: string; canPay: bo
         (sure ? (
           <span className="flex items-center gap-2 text-xs">
             Cancel this order?
-            <button type="button" disabled={pending} className="font-semibold text-destructive" onClick={() => run(() => cancelOrder(id), (r) => !r.error && router.replace("/p/shop/orders"))}>
+            <button type="button" disabled={pending} className={buttonClass("danger", "xs")} onClick={() => run(() => cancelOrder(id), (r) => !r.error && router.replace("/p/shop/orders"))}>
               {pending ? "Cancelling…" : "Yes, cancel"}
             </button>
-            <button type="button" className="text-text-muted" onClick={() => setSure(false)}>
+            <button type="button" className={buttonClass("ghost", "xs")} onClick={() => setSure(false)}>
               Keep it
             </button>
           </span>
         ) : (
-          <button type="button" className="text-xs font-semibold text-destructive hover:underline" onClick={() => setSure(true)}>
+          <button type="button" className={buttonClass("danger", "xs")} onClick={() => setSure(true)}>
             Cancel order
           </button>
         ))}
@@ -528,7 +528,7 @@ export function DataRequestForm() {
         </p>
       )}
       <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} placeholder={kind === "correction" ? "What is wrong and what it should be" : "Reason (optional details)"} />
-      <Button type="button" size="sm" variant="secondary" className="self-end" disabled={pending || notes.trim().length < 5} onClick={() => run(() => requestMyData(kind, notes), () => setNotes(""))}>
+      <Button type="button" size="sm" variant="secondary" className="self-end" pending={pending} disabled={notes.trim().length < 5} onClick={() => run(() => requestMyData(kind, notes), () => setNotes(""))}>
         Send request
       </Button>
     </div>

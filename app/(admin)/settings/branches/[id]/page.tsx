@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { X } from "lucide-react";
-import { buttonClass } from "@/components/ui/button";
+import { buttonClass, iconButtonClass } from "@/components/ui/button";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/form";
 import { can, requirePermission } from "@/lib/auth/staff";
@@ -133,7 +133,7 @@ export default async function BranchSettingsPage({ params }: { params: Promise<{
                     </span>
                     {editable && (
                       <form action={removeHoliday.bind(null, branch.id, h.id)}>
-                        <button type="submit" className="rounded-full p-1.5 text-text-muted hover:bg-blush/50 hover:text-text" title="Remove">
+                        <button type="submit" className={iconButtonClass()} title="Remove">
                           <X className="size-4" aria-hidden />
                           <span className="sr-only">Remove {h.label}</span>
                         </button>

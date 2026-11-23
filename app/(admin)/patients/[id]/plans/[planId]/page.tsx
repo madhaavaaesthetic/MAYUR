@@ -6,6 +6,7 @@ import type { Mark } from "@/components/clinical/markup-canvas";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { PlanEditor, type CatalogOption, type PhotoOption } from "./plan-editor";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Treatment plan" };
 
@@ -54,11 +55,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <PageHeader
         eyebrow={isNew ? "New treatment plan" : "Treatment plan"}
         title={patient.full_name}
-        actions={
-          <Link href={`/patients/${patient.id}?tab=clinical`} className="text-sm font-semibold text-peacock hover:underline">
-            ← Patient
-          </Link>
-        }
+        back={<BackLink href={`/patients/${patient.id}?tab=clinical`}>Patient</BackLink>}
       />
       <PlanEditor
         planId={plan?.id ?? null}

@@ -108,11 +108,11 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
               <thead className="bg-surface-sunken text-left">
                 <tr className="eyebrow !text-[11px]">
                   <th className="px-5 py-3 font-semibold">Patient</th>
-                  <th className="px-5 py-3 font-semibold">Code</th>
+                  <th className="hidden px-5 py-3 font-semibold sm:table-cell">Code</th>
                   <th className="px-5 py-3 font-semibold">Mobile</th>
-                  <th className="px-5 py-3 font-semibold">Age / gender</th>
-                  <th className="px-5 py-3 font-semibold">Branch</th>
-                  <th className="px-5 py-3 font-semibold">Registered</th>
+                  <th className="hidden px-5 py-3 font-semibold md:table-cell">Age / gender</th>
+                  <th className="hidden px-5 py-3 font-semibold lg:table-cell">Branch</th>
+                  <th className="hidden px-5 py-3 font-semibold lg:table-cell">Registered</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -130,14 +130,15 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
                             Inactive
                           </Badge>
                         )}
+                        <span className="mt-0.5 block font-mono text-xs text-text-muted sm:hidden">{p.code}</span>
                       </td>
-                      <td className="px-5 py-3 font-mono text-xs text-text-muted">{p.code}</td>
-                      <td className="px-5 py-3 tabular-nums">{formatPhone(p.phone)}</td>
-                      <td className="px-5 py-3 text-text-muted">
+                      <td className="hidden whitespace-nowrap px-5 py-3 font-mono text-xs text-text-muted sm:table-cell">{p.code}</td>
+                      <td className="whitespace-nowrap px-5 py-3 tabular-nums">{formatPhone(p.phone)}</td>
+                      <td className="hidden px-5 py-3 text-text-muted md:table-cell">
                         {[age !== null ? `${age} y` : null, p.gender ? p.gender[0]!.toUpperCase() + p.gender.slice(1) : null].filter(Boolean).join(" · ") || "—"}
                       </td>
-                      <td className="px-5 py-3">{branch?.code ?? "—"}</td>
-                      <td className="px-5 py-3 text-text-muted">{formatDate(p.created_at)}</td>
+                      <td className="hidden px-5 py-3 lg:table-cell">{branch?.code ?? "—"}</td>
+                      <td className="hidden whitespace-nowrap px-5 py-3 text-text-muted lg:table-cell">{formatDate(p.created_at)}</td>
                     </tr>
                   );
                 })}

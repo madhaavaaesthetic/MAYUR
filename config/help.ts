@@ -169,7 +169,7 @@ export const GUIDES: Guide[] = [
         steps: [
           "Billing → Daily financial closure for each branch; differences need a note.",
           "Reports → Report library: collections by mode, GST summary (rate-wise) for the CA, dues ageing, credit notes, wallet liability. Download as Excel/CSV.",
-          "Reports → Monthly MIS at month end.",
+          "Reports → Monthly summary (MIS) at month end.",
         ],
       },
       {

@@ -5,8 +5,10 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
+import { BackLink } from "@/components/ui/back-link";
+import { buttonClass } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Monthly MIS" };
+export const metadata: Metadata = { title: "Monthly summary" };
 
 /** Monthly MIS (SOP 13.2): revenue, service performance, conversion, inventory, finance, HR, patient experience, audit actions. */
 export default async function MonthlyMisPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
@@ -78,18 +80,14 @@ export default async function MonthlyMisPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader
-        eyebrow={`Monthly MIS · ${ctx.activeBranch ? ctx.activeBranch.name : "All your branches"}`}
+        eyebrow={`Monthly summary (MIS) · ${ctx.activeBranch ? ctx.activeBranch.name : "All your branches"}`}
         title={new Date(`${from}T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
-        actions={
-          <Link href="/reports" className="text-sm font-semibold text-peacock hover:underline">
-            ← Reports
-          </Link>
-        }
+        back={<BackLink href="/reports">Reports</BackLink>}
       />
       <Card className="mb-5 p-4">
         <form action="/reports/monthly" className="flex items-end gap-2 text-sm">
           <input type="month" name="month" defaultValue={month} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2" />
-          <button type="submit" className="h-9 rounded-full border border-border bg-surface px-4 font-semibold">
+          <button type="submit" className={buttonClass("secondary", "sm")}>
             Show
           </button>
         </form>

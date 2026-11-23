@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { AttendanceCard, ConductNoteForm, DecisionButtons, LeaveForm, ManagerSelect, ShiftChangeForm, StaffChecklistControls, TrainingForm } from "./widgets";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "HR & attendance" };
 
@@ -304,7 +305,7 @@ async function SopRegister({ me, seeAll }: { me: string; seeAll: boolean }) {
                 </span>
               </span>
               {href.get(d.id) && (
-                <a href={href.get(d.id)!} target="_blank" rel="noreferrer" className="text-sm font-semibold text-peacock hover:underline">
+                <a href={href.get(d.id)!} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
                   Open
                 </a>
               )}
@@ -360,11 +361,11 @@ async function MonthlyReport({ month }: { month: string }) {
             <form action="/hr" className="flex gap-2">
               <input type="hidden" name="tab" value="report" />
               <input type="month" name="month" defaultValue={month} className="h-9 rounded-[var(--radius-control)] border border-border bg-shell px-2 text-sm" />
-              <button type="submit" className="rounded-full border border-border px-3 text-sm font-semibold">
+              <button type="submit" className={buttonClass("secondary", "sm")}>
                 Show
               </button>
             </form>
-            <a href={`/hr/export?month=${month}`} className="text-sm font-semibold text-peacock hover:underline">
+            <a href={`/hr/export?month=${month}`} className={buttonClass("secondary", "sm")}>
               Export CSV
             </a>
           </span>

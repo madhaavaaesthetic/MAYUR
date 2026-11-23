@@ -7,6 +7,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { PurchaseOrderActions, PurchaseOrderForm, ReceiveForm, type ProductOpt } from "../../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Purchase order" };
 
@@ -36,11 +37,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
       <PageHeader
         eyebrow={`Purchase order · ${(po.vendors as { name: string } | null)?.name ?? ""}`}
         title={po.number}
-        actions={
-          <Link href="/pharmacy?tab=purchases" className="text-sm font-semibold text-peacock hover:underline">
-            ← Purchases
-          </Link>
-        }
+        back={<BackLink href="/pharmacy?tab=purchases">Purchases</BackLink>}
       />
       <Card className="mb-5 flex flex-wrap items-center gap-4 p-5 text-sm">
         <Badge tone={po.status === "closed" ? "success" : po.status === "cancelled" ? "danger" : "info"}>{po.status}</Badge>

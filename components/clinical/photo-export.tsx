@@ -156,7 +156,7 @@ export function PhotoExport({ photo, clinicName }: { photo: GalleryPhoto; clinic
                 ))}
               </div>
               {boxes.length > 0 && (
-                <button type="button" onClick={() => setBoxes([])} className="mt-1.5 text-xs font-semibold text-peacock hover:underline">
+                <button type="button" onClick={() => setBoxes([])} className={buttonClass("secondary", "xs", "mt-1.5")}>
                   Clear {boxes.length} area{boxes.length === 1 ? "" : "s"}
                 </button>
               )}

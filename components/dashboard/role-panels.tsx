@@ -5,6 +5,7 @@ import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, zonedToUtcIso, zonedToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 
 const TZ = "Asia/Kolkata";
 
@@ -12,7 +13,7 @@ function Tile({ label, value, hint, href, warn }: { label: string; value: string
   const body = (
     <>
       <p className="eyebrow">{label}</p>
-      <p className={cn("mt-2 font-display text-[26px] leading-none tabular-nums", warn ? "text-status-no-show" : "text-text")}>{value}</p>
+      <p className={cn("mt-2 font-figure text-[21px] leading-none tabular-nums sm:text-[26px]", warn ? "text-status-no-show" : "text-text")}>{value}</p>
       {hint && <p className="mt-1 text-xs text-text-muted">{hint}</p>}
     </>
   );
@@ -90,7 +91,7 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
       {billing && (
         <section>
           <h2 className="mb-2 text-sm font-semibold text-text-muted">Money · billed / collected / pending</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Tile label="Billed today" value={formatINR(billedToday)} href="/billing" />
             <Tile label="Collected today" value={formatINR(collectedToday)} href="/billing" />
             <Tile label="Billed this month" value={formatINR(billedMtd)} href="/reports" />
@@ -102,7 +103,7 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-text-muted">My work today</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {(myAppts.data ?? []).length > 0 && <Tile label="My appointments" value={(myAppts.data ?? []).length} hint={`${(myAppts.data ?? []).filter((a) => a.status === "completed").length} done`} href="/appointments" />}
           <Tile label="My open tasks" value={tasks.length} hint={`${tasks.filter((t) => t.due_at && t.due_at < new Date().toISOString()).length} overdue`} href="/tasks" warn={tasks.some((t) => t.due_at && t.due_at < new Date().toISOString())} />
           {enq && mineEnq.length > 0 && <Tile label="My open enquiries" value={mineEnq.length} hint={`${mineEnq.filter((e) => e.next_follow_up && e.next_follow_up <= today).length} to follow up`} href="/enquiries?mine=1" />}
@@ -115,7 +116,7 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
 
       {manager && load.size > 0 && (
         <Card>
-          <CardHeader title="Provider load today" eyebrow="Appointments per person (utilisation)" actions={<Link href="/reports/library/appt-doctor-util" className="text-sm font-semibold text-primary hover:underline">Utilisation report</Link>} />
+          <CardHeader title="Provider load today" eyebrow="Appointments per person (utilisation)" actions={<Link href="/reports/library/appt-doctor-util" className={buttonClass("secondary", "sm")}>Utilisation report</Link>} />
           <ul className="grid gap-x-6 divide-y divide-border px-5 sm:grid-cols-2 sm:divide-y-0">
             {[...load].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => (
               <li key={k} className="flex items-center gap-3 py-2 text-sm">
@@ -134,7 +135,7 @@ export async function RolePanels({ ctx }: { ctx: StaffContext }) {
 
       {compare && billing && (
         <Card>
-          <CardHeader title="Branches this month" eyebrow="Super admin · cross-branch comparison" actions={<Link href="/reports/library/x-branch" className="text-sm font-semibold text-primary hover:underline">Full comparison</Link>} />
+          <CardHeader title="Branches this month" eyebrow="Super admin · cross-branch comparison" actions={<Link href="/reports/library/x-branch" className={buttonClass("secondary", "sm")}>Full comparison</Link>} />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-text-muted">

@@ -6,6 +6,7 @@ import { SlotPicker } from "@/components/portal/widgets";
 import { fmtWhen, hoursUntil, portalSettings, requirePatient } from "@/lib/portal";
 import { portalDays } from "@/lib/portal-booking";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Reschedule" };
 
@@ -28,9 +29,7 @@ export default async function ReschedulePage({ params }: { params: Promise<{ id:
   const w = fmtWhen(a.starts_at);
   return (
     <>
-      <Link href="/p/visits" className="text-sm font-semibold text-peacock hover:underline">
-        ← My visits
-      </Link>
+      <BackLink href="/p/visits">My visits</BackLink>
       <Card className="p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Now booked for</p>
         <p className="mt-1 text-lg font-semibold">

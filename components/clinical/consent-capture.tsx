@@ -97,7 +97,7 @@ export function ConsentCapture({
                   type="button"
                   size="sm"
                   variant="secondary"
-                  disabled={pending}
+                  pending={pending}
                   onClick={() =>
                     start(async () => {
                       setError(null);

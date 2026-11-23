@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/form";
 import { formatINR, paiseToRupeesInput, rupeesToPaise } from "@/lib/money";
 import { createCreditNote } from "./actions";
@@ -18,7 +18,7 @@ export function CreditNoteForm({ invoiceId, creditablePaise, balancePaise }: { i
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "sm")}>
         Issue credit note…
       </button>
     );
@@ -53,7 +53,7 @@ export function CreditNoteForm({ invoiceId, creditablePaise, balancePaise }: { i
         <Button
           type="button"
           size="sm"
-          disabled={pending || !valid || !reason.trim()}
+          pending={pending} disabled={!valid || !reason.trim()}
           onClick={() =>
             start(async () => {
               setError(null);

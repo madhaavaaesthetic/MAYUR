@@ -95,7 +95,7 @@ export function IncidentForm({ branchId, patients, machines }: { branchId: strin
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() => run(() => reportIncident({ ...v, branchId, patientId: v.patientId || null, equipmentId: v.equipmentId || null }), "Incident recorded; the Center Head (and doctors for clinical incidents) are notified.", () => setV(blank))}
       >
         Record incident
@@ -191,7 +191,7 @@ export function ComplaintForm({ branchId, patients }: { branchId: string; patien
       <Field label="Complaint" htmlFor="cp-d" required hint="Write it in the patient's words. Don't promise outcomes — clinical complaints go to a doctor.">
         <Textarea id="cp-d" rows={3} value={v.description} onChange={(e) => set({ description: e.target.value })} maxLength={2000} />
       </Field>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => registerComplaint({ ...v, branchId, patientId: v.patientId || null }), "Complaint registered; the Center Head is informed.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => registerComplaint({ ...v, branchId, patientId: v.patientId || null }), "Complaint registered; the Center Head is informed.", () => setV(blank))}>
         Register complaint
       </Button>
     </div>
@@ -260,7 +260,7 @@ export function ReviewPrompt({ feedbackId, url, patientName }: { feedbackId: str
         >
           {copied ? "Link copied" : "Copy link"}
         </button>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => markReviewRequested(feedbackId), "Noted: review requested.")}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => markReviewRequested(feedbackId), "Noted: review requested.")}>
           I asked for a review
         </Button>
       </div>
@@ -288,7 +288,7 @@ export function ReviewSettingsForm({ branchId, url, minRating }: { branchId: str
           </Select>
         </Field>
       </div>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => saveReviewSettings(branchId, u, m), "Saved.")}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => saveReviewSettings(branchId, u, m), "Saved.")}>
         Save
       </Button>
     </div>
@@ -323,7 +323,7 @@ export function FeedbackForm({ branchId, patientId, appointmentId, review }: { b
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending || !v.rating}
+        pending={pending} disabled={!v.rating}
         onClick={() =>
           run(
             () => recordFeedback({ branchId, patientId, appointmentId, rating: v.rating!, staffRating: v.staff, hygieneRating: v.hygiene, waitRating: v.wait, wouldRecommend: v.recommend, comments: v.comments }),

@@ -5,6 +5,8 @@ import { useRef } from "react";
 import { Building2, CircleHelp, LogOut, Search } from "lucide-react";
 import { Avatar } from "@/components/ui/card";
 import { LiveRefresh } from "./live-refresh";
+import { MobileNav, type NavKey } from "./sidebar";
+import { iconButtonClass } from "@/components/ui/button";
 import { NotificationBell } from "./notification-bell";
 import { switchBranch } from "@/app/(admin)/actions";
 import { signOut } from "@/app/(auth)/login/actions";
@@ -16,17 +18,23 @@ export function Topbar({
   activeBranchId,
   allowAll,
   user,
+  visible,
 }: {
   branches: Branch[];
   activeBranchId: string | null;
   allowAll: boolean;
   user: { name: string; role: string };
+  visible: NavKey[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
-    <header className="glass sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-border !border-x-0 !border-t-0 px-4 md:px-8">
-      <form action="/patients" className="relative w-full max-w-md" role="search">
+    <header className="glass sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border !border-x-0 !border-t-0 px-3 sm:gap-4 md:px-8">
+      <MobileNav visible={visible} />
+      <Link href="/patients" className={iconButtonClass("default", "size-10 sm:hidden")} aria-label="Search patients">
+        <Search aria-hidden />
+      </Link>
+      <form action="/patients" className="relative hidden min-w-0 flex-1 sm:block md:max-w-md" role="search">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
         <label htmlFor="global-search" className="sr-only">
           Search patients
@@ -34,12 +42,12 @@ export function Topbar({
         <input
           id="global-search"
           name="q"
-          placeholder="Search name, phone, MAY- patient no. or MA- booking ref"
+          placeholder="Search patient name, phone, patient no. or booking ref"
           className="h-10 w-full rounded-full border border-border bg-surface-sunken pl-10 pr-4 text-sm placeholder:text-text-faint focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
       </form>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
         <LiveRefresh branchId={activeBranchId} />
         <form ref={formRef} action={switchBranch} className="relative">
           <Building2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
@@ -51,7 +59,7 @@ export function Topbar({
             name="branch"
             defaultValue={activeBranchId ?? "all"}
             onChange={() => formRef.current?.requestSubmit()}
-            className="h-10 appearance-none rounded-full border border-border bg-surface pl-9 pr-8 text-sm font-semibold text-text focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="h-10 max-w-[8.5rem] appearance-none truncate rounded-full border border-border bg-surface pl-9 pr-3 text-sm font-semibold text-text focus:outline-none focus:ring-2 focus:ring-accent/40 sm:max-w-none sm:pr-8"
           >
             {allowAll && <option value="all">All branches</option>}
             {branches.map((b) => (
@@ -62,7 +70,7 @@ export function Topbar({
           </select>
         </form>
 
-        <Link href="/help" className="rounded-full p-2 text-text-muted hover:bg-blush/40 hover:text-text" title="Help" aria-label="Help">
+        <Link href="/help" className="hidden rounded-full p-2 text-text-muted hover:bg-blush/40 hover:text-text sm:inline-flex" title="Help" aria-label="Help">
           <CircleHelp className="size-[18px]" aria-hidden />
         </Link>
         <NotificationBell />

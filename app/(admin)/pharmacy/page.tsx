@@ -264,7 +264,7 @@ async function PurchasesTab({ branchId, products, canCreate, receive }: { branch
           <CardHeader
             title={receive ? "Receive stock without an order" : "New purchase order"}
             actions={
-              <Link href={`/pharmacy?tab=purchases${receive ? "" : "&receive=1"}`} className="text-sm font-semibold text-peacock hover:underline">
+              <Link href={`/pharmacy?tab=purchases${receive ? "" : "&receive=1"}`} className={buttonClass("secondary", "sm")}>
                 {receive ? "Raise an order instead" : "Receive stock without an order"}
               </Link>
             }
@@ -292,7 +292,7 @@ async function PurchasesTab({ branchId, products, canCreate, receive }: { branch
         </ul>
       </Card>
       <Card>
-        <CardHeader title="Recent receipts (GRN)" />
+        <CardHeader title="Stock received" eyebrow="Goods receipt notes (GRN) for this branch" />
         <ul className="divide-y divide-border">
           {(grns ?? []).map((g) => (
             <li key={g.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">

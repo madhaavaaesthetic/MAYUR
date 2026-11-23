@@ -9,6 +9,7 @@
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "@vinext/cloudflare": "1.3.4",
+    "boneyard-js": "1.10.0",
     "clsx": "2.1.1",
     "date-fns": "4.4.0",
     "lucide-react": "1.73.0",
@@ -40,7 +41,8 @@
     "build": "vite build",
     "start": "vite preview",
     "deploy": "vinext-cloudflare deploy",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "bones": "boneyard-js build http://localhost:3000/dev/bones http://localhost:3000/dev/bones/portal --force"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

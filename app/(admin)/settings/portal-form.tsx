@@ -33,7 +33,7 @@ export function PortalSettingsForm({ initial }: { initial: { rescheduleHours: nu
       <Button
         type="button"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           start(async () => {
             const r = await savePortalSettings(v);

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { quoteCatalog } from "../data";
 import { ActivityForm, EnquiryUpdate, LinkPatient, QuotationBuilder } from "../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Enquiry" };
 
@@ -56,11 +57,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
       <PageHeader
         eyebrow={`Enquiry · ${ENQUIRY_SOURCES[e.source as keyof typeof ENQUIRY_SOURCES] ?? e.source} · ${formatDateTime(e.created_at)}`}
         title={e.name}
-        actions={
-          <Link href="/enquiries" className="text-sm font-semibold text-peacock hover:underline">
-            ← Enquiries
-          </Link>
-        }
+        back={<BackLink href="/enquiries">Enquiries</BackLink>}
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">

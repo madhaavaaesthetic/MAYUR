@@ -185,7 +185,7 @@ export function ProfileForm({
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           run(
             () =>
@@ -231,7 +231,7 @@ export function ProfileStatusButtons({ id, status }: { id: string; status: strin
   return (
     <span className="flex flex-wrap items-center gap-2">
       {next.map((n) => (
-        <Button key={n.s} type="button" size="sm" variant={n.s === "active" ? "primary" : "secondary"} disabled={pending} onClick={() => run(() => setProfileStatus(id, n.s))}>
+        <Button key={n.s} type="button" size="sm" variant={n.s === "active" ? "primary" : "secondary"} pending={pending} onClick={() => run(() => setProfileStatus(id, n.s))}>
           {n.label}
         </Button>
       ))}
@@ -255,7 +255,7 @@ export function RecalcForm({ defaultFrom, defaultTo }: { defaultFrom: string; de
         <Field label="To" htmlFor="rc-t">
           <Input id="rc-t" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </Field>
-        <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => run(() => recalculate(from, to), (r) => `${r.count ?? 0} new entries added.`)}>
+        <Button type="button" size="sm" variant="secondary" pending={pending} onClick={() => run(() => recalculate(from, to), (r) => `${r.count ?? 0} new entries added.`)}>
           Apply active profiles to this period
         </Button>
       </div>
@@ -295,7 +295,7 @@ export function PayoutForm({ staffId, payablePaise, defaultTo }: { staffId: stri
         <Field label="Reference" htmlFor={`po-r-${staffId}`}>
           <Input id={`po-r-${staffId}`} value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} placeholder="e.g. Nov salary" />
         </Field>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => recordPayout(staffId, to, method, ref, ""), "Payout recorded.")}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => recordPayout(staffId, to, method, ref, ""), "Payout recorded.")}>
           Record payout
         </Button>
       </div>
@@ -308,8 +308,8 @@ export function TargetInput({ staffId, month, metric, initialPaise }: { staffId:
   const { error, ok, pending, run } = useRun();
   return (
     <span className="flex items-center gap-1.5">
-      <Input aria-label="Target ₹" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} className="h-8 w-28 text-sm" placeholder="₹" />
-      <Button type="button" size="sm" variant="ghost" disabled={pending || v === ""} onClick={() => run(() => saveTarget(staffId, month, metric, rupeesToPaise(v) ?? -1), "✓")}>
+      <Input aria-label="Target ₹" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} className="h-9 w-28 text-sm" placeholder="₹" />
+      <Button type="button" size="sm" variant="secondary" pending={pending} disabled={v === ""} onClick={() => run(() => saveTarget(staffId, month, metric, rupeesToPaise(v) ?? -1), "Saved")}>
         Set
       </Button>
       {ok && <span className="text-xs text-status-completed">{ok}</span>}

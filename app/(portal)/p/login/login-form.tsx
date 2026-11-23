@@ -30,7 +30,7 @@ export function PortalLoginForm() {
             autoFocus
           />
         </Field>
-        <Button type="submit" name="intent" value="verify" disabled={pending} className="mt-1 w-full">
+        <Button type="submit" name="intent" value="verify" pending={pending} className="mt-1 w-full">
           {pending ? "Checking…" : "Verify & open my record"}
         </Button>
         <div className="flex items-center justify-between text-sm">
@@ -60,7 +60,7 @@ export function PortalLoginForm() {
           autoFocus
         />
       </Field>
-      <Button type="submit" name="intent" value="send" disabled={pending} className="mt-1 w-full">
+      <Button type="submit" name="intent" value="send" pending={pending} className="mt-1 w-full">
         {pending ? "Sending…" : "Send code by SMS"}
       </Button>
       <p className="text-xs text-text-muted">Use the mobile number you gave at the clinic&apos;s reception.</p>

@@ -33,11 +33,11 @@ export default async function BillsPage() {
       <div className="grid grid-cols-2 gap-3">
         <Card className="p-4">
           <p className="text-xs text-text-muted">Outstanding</p>
-          <p className={`mt-1 font-display text-2xl tabular-nums ${due > 0 ? "text-destructive" : ""}`}>{formatINR(due)}</p>
+          <p className={`mt-1 font-figure text-2xl tabular-nums ${due > 0 ? "text-destructive" : ""}`}>{formatINR(due)}</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-text-muted">Wallet / advance</p>
-          <p className="mt-1 font-display text-2xl tabular-nums">{formatINR(record?.wallet_paise ?? 0)}</p>
+          <p className="mt-1 font-figure text-2xl tabular-nums">{formatINR(record?.wallet_paise ?? 0)}</p>
         </Card>
       </div>
       <Card>

@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 function Kpi({ label, value, tint }: { label: string; value: number | string; tint: string }) {
   return (
-    <div className={`rounded-[var(--radius-card)] border border-border p-5 ${tint}`}>
+    <div className={`rounded-[var(--radius-card)] border border-border p-3.5 sm:p-5 ${tint}`}>
       <p className="eyebrow">{label}</p>
-      <p className="mt-2 font-display text-[28px] leading-none text-text tabular-nums">{value}</p>
+      <p className="mt-2 font-figure text-[22px] leading-none text-text tabular-nums sm:text-[28px]">{value}</p>
     </div>
   );
 }
@@ -104,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       )}
 
       {canSeePatients && (
-        <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <div className="mb-6 grid grid-cols-3 gap-3 sm:gap-4">
           <Kpi label="Patients" value={patientCount ?? 0} tint="bg-blush/60" />
           <Kpi label="Registered today" value={todayCount ?? 0} tint="bg-[#E3EEF9]" />
           <Kpi label="Appointments today" value={todayAppts.length} tint="bg-status-completed-tint" />
@@ -120,7 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               title="Today"
               eyebrow={`${todayAppts.length} appointment${todayAppts.length === 1 ? "" : "s"}`}
               actions={
-                <Link href="/appointments" className="text-sm font-semibold text-primary hover:underline">
+                <Link href="/appointments" className={buttonClass("secondary", "sm")}>
                   Open calendar
                 </Link>
               }
@@ -156,7 +156,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <CardHeader
               title="Recently registered"
               actions={
-                <Link href="/patients" className="text-sm font-semibold text-primary hover:underline">
+                <Link href="/patients" className={buttonClass("secondary", "sm")}>
                   All patients
                 </Link>
               }

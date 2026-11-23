@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { CONSENT_KINDS, CONSENT_LANGS, PHOTO_CONSENT_TEMPLATE, type ConsentKind, type ConsentLang } from "@/config/consents";
 import { archiveConsent, newConsentVersion, publishConsent, saveConsentDraft } from "../../consents/actions";
@@ -75,10 +75,10 @@ export function ConsentEditor({ services, initial }: { services: { id: string; n
         <Link href="/settings/consents" className="inline-flex h-10 items-center px-4 text-sm font-semibold text-text-muted hover:text-text">
           Cancel
         </Link>
-        <Button type="button" variant="secondary" disabled={pending} onClick={() => save(false)}>
+        <Button type="button" variant="secondary" pending={pending} onClick={() => save(false)}>
           Save draft
         </Button>
-        <Button type="button" disabled={pending} onClick={() => save(true)}>
+        <Button type="button" pending={pending} onClick={() => save(true)}>
           {pending ? "Saving…" : "Save & publish"}
         </Button>
       </div>
@@ -99,7 +99,7 @@ export function ConsentRowActions({ id, status }: { id: string; status: "draft" 
       router.refresh();
     });
   };
-  const btn = "text-sm font-semibold text-peacock hover:underline disabled:opacity-50";
+  const btn = buttonClass("secondary", "sm");
   return (
     <span className="flex items-center gap-3">
       {error && <span className="text-xs text-destructive">{error}</span>}
@@ -119,7 +119,7 @@ export function ConsentRowActions({ id, status }: { id: string; status: "draft" 
         </button>
       )}
       {status === "published" && (
-        <button type="button" disabled={pending} className="text-sm font-semibold text-destructive hover:underline disabled:opacity-50" onClick={() => run(() => archiveConsent(id), "Withdraw this form? Patients won't be asked to sign it any more. For photo consent, this also switches the photo gate off.")}>
+        <button type="button" disabled={pending} className={buttonClass("danger", "sm")} onClick={() => run(() => archiveConsent(id), "Withdraw this form? Patients won't be asked to sign it any more. For photo consent, this also switches the photo gate off.")}>
           Withdraw
         </button>
       )}

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/card";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { SessionPlan } from "./session-plan";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Package sessions" };
 
@@ -27,11 +28,7 @@ export default async function PackagePlanPage({ params }: { params: Promise<{ id
       <PageHeader
         eyebrow="Package session plan"
         title={pkg.name}
-        actions={
-          <Link href="/catalog?view=packages" className="text-sm font-semibold text-peacock hover:underline">
-            ← Packages
-          </Link>
-        }
+        back={<BackLink href="/catalog?view=packages">Packages</BackLink>}
       />
       <p className="-mt-3 mb-5 text-sm text-text-muted">
         Sessions are planned from these gap days when the package is sold. Moving one session later shifts the rest automatically.

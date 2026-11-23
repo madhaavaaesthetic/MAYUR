@@ -6,6 +6,7 @@ import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { formatINR } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePatient } from "@/lib/portal";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "My orders" };
 
@@ -34,9 +35,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <>
       {sp.placed && <div role="status" className="rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-3 text-sm text-status-completed">Order placed. We&apos;ll tell you when it&apos;s ready to collect.</div>}
       {sp.paid && <div role="status" className="rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-3 text-sm text-peacock-deep">Thank you! We&apos;re confirming your payment; this page updates in a moment.</div>}
-      <Link href="/p/shop" className="text-sm font-semibold text-peacock hover:underline">
-        ← Shop
-      </Link>
+      <BackLink href="/p/shop">Shop</BackLink>
       <Card>
         <CardHeader eyebrow="Shop" title="My orders" />
         {(orders ?? []).length ? (

@@ -6,6 +6,8 @@ import { requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import { RequestActions } from "./widgets";
+import { BackLink } from "@/components/ui/back-link";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Data requests" };
 
@@ -37,7 +39,7 @@ export default async function DataRequestsPage() {
           </Link>
           <span className="text-text-muted">· {formatDateTime(r.requested_at)}</span>
           {open.includes(r) && days >= 20 && <Badge tone="warning">{days} days old</Badge>}
-          <a href={`/patients/${r.patient_id}/export`} className="ml-auto text-xs font-semibold text-peacock hover:underline">
+          <a href={`/patients/${r.patient_id}/export`} className={buttonClass("secondary", "xs", "ml-auto")}>
             Download their data
           </a>
         </div>
@@ -48,7 +50,7 @@ export default async function DataRequestsPage() {
   };
   return (
     <>
-      <PageHeader eyebrow="Settings · privacy" title="Data requests (DPDP)" actions={<Link href="/settings" className="text-sm font-semibold text-peacock hover:underline">← Settings</Link>} />
+      <PageHeader eyebrow="Settings · privacy" title="Data requests (DPDP)" back={<BackLink href="/settings">Settings</BackLink>} />
       <p className="-mt-3 mb-5 max-w-3xl text-sm text-text-muted">
         Patients ask from the portal (Me → My data) or at reception. Answer within 30 days. Copies of data can also be downloaded from any patient profile. Erasure keeps bills and clinical records (legal
         retention) but removes everything that identifies the person.

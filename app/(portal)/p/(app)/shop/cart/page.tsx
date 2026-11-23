@@ -7,6 +7,8 @@ import { formatINR } from "@/lib/money";
 import { requirePatient } from "@/lib/portal";
 import { shopCatalog } from "@/lib/shop";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { BackLink } from "@/components/ui/back-link";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Cart" };
 
@@ -22,9 +24,7 @@ export default async function CartPage() {
   const home = me.patient.registered_branch_id;
   return (
     <>
-      <Link href="/p/shop" className="text-sm font-semibold text-peacock hover:underline">
-        ← Keep shopping
-      </Link>
+      <BackLink href="/p/shop">Keep shopping</BackLink>
       <Card>
         <CardHeader eyebrow="Shop" title="My cart" />
         {lines.length ? (
@@ -43,12 +43,12 @@ export default async function CartPage() {
             ))}
           </ul>
         ) : (
-          <p className="px-5 pb-5 text-sm text-text-muted">
-            Your cart is empty.{" "}
-            <Link href="/p/shop" className="font-semibold text-peacock hover:underline">
+          <div className="flex flex-wrap items-center gap-3 px-5 pb-5 text-sm text-text-muted">
+            Your cart is empty.
+            <Link href="/p/shop" className={buttonClass("primary", "sm")}>
               Browse products
             </Link>
-          </p>
+          </div>
         )}
       </Card>
       {lines.length > 0 && (

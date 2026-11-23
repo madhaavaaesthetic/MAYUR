@@ -280,7 +280,7 @@ export function PlanEditor({
                 </div>
               ))}
               {!ro && (
-                <button type="button" onClick={() => update({ params: [...current.params, { label: "", value: "" }] })} className="inline-flex items-center gap-1 self-start text-xs font-semibold text-peacock hover:underline">
+                <button type="button" onClick={() => update({ params: [...current.params, { label: "", value: "" }] })} className={buttonClass("secondary", "xs", "self-start")}>
                   <Plus className="size-3.5" aria-hidden /> Add parameter
                 </button>
               )}
@@ -354,7 +354,7 @@ export function PlanEditor({
 
         {(error || notice) && <FormMessage tone={error ? "error" : "success"}>{error ?? notice}</FormMessage>}
         {canWrite && (
-          <Button type="button" onClick={save} disabled={pending}>
+          <Button type="button" onClick={save} pending={pending}>
             {pending ? "Saving…" : "Save plan"}
           </Button>
         )}

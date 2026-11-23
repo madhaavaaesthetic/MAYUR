@@ -70,11 +70,16 @@ export function ChecklistCard({ branchId, kind, title, items, signedOff, canSign
         {signedOff ? (
           <span className="text-xs font-semibold text-status-completed">Signed off · {signedOff}</span>
         ) : (
-          canSignOff && (
-            <Button type="button" size="sm" disabled={pending || anySaving || doneCount < items.length} onClick={() => run(() => signOffChecklist(branchId, kind))} title={doneCount < items.length ? "Tick every item first" : undefined}>
+          canSignOff &&
+          (doneCount < items.length ? (
+            <span className="text-xs text-text-muted">
+              {items.length - doneCount} left to tick, then sign off
+            </span>
+          ) : (
+            <Button type="button" size="sm" pending={pending} disabled={anySaving} onClick={() => run(() => signOffChecklist(branchId, kind))}>
               Sign off
             </Button>
-          )
+          ))
         )}
       </div>
       {(error || tickError) && (
@@ -90,8 +95,8 @@ export function ChecklistCard({ branchId, kind, title, items, signedOff, canSign
               <label className="flex cursor-pointer items-start gap-3 px-4 py-2.5 hover:bg-shell">
                 <input type="checkbox" className="mt-1" checked={done} disabled={!!signedOff || saving[i.templateId]} onChange={(e) => tick(i, e.target.checked)} aria-label={i.label} />
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block text-sm", done ? "text-text-muted line-through" : "text-text")}>{i.label}</span>
-                  <span className="block text-xs text-text-faint">
+                  <span className={cn("block text-sm", done ? "text-text-muted" : "text-text")}>{i.label}</span>
+                  <span className="block text-xs text-text-muted">
                     {i.responsible}
                     {done && i.doneBy && local[i.templateId] === undefined ? ` · done by ${i.doneBy}` : ""}
                   </span>
@@ -169,7 +174,7 @@ export function EquipmentCheckForm({ equipmentId, done }: { equipmentId: string;
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => recordEquipmentCheck(equipmentId, items as Parameters<typeof recordEquipmentCheck>[1], note), undefined, () => setOpen(false))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => recordEquipmentCheck(equipmentId, items as Parameters<typeof recordEquipmentCheck>[1], note), undefined, () => setOpen(false))}>
           {pending ? "Saving…" : "Save check"}
         </Button>
       </div>
@@ -214,7 +219,7 @@ export function MachineForm({ branchId, equipmentId = null, initial = EMPTY_MACH
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveMachine(branchId, equipmentId, v), undefined, () => (setOpen(false), !equipmentId && setV(EMPTY_MACHINE)))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => saveMachine(branchId, equipmentId, v), undefined, () => (setOpen(false), !equipmentId && setV(EMPTY_MACHINE)))}>
           {pending ? "Saving…" : "Save"}
         </Button>
       </div>
@@ -259,7 +264,7 @@ export function EquipmentEventForm({ equipmentId, canApprove, outOfService = fal
       <Field label="Details" htmlFor="ev-detail" required>
         <Textarea id="ev-detail" rows={3} value={v.detail} onChange={(e) => setV((x) => ({ ...x, detail: e.target.value }))} maxLength={1000} />
       </Field>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => addEquipmentEvent(equipmentId, v), "Saved to the equipment register.", () => setV((x) => ({ ...x, detail: "", costRupees: "" })))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => addEquipmentEvent(equipmentId, v), "Saved to the equipment register.", () => setV((x) => ({ ...x, detail: "", costRupees: "" })))}>
         {pending ? "Saving…" : "Add to register"}
       </Button>
     </div>
@@ -299,7 +304,7 @@ export function SterilisationForm({ branchId }: { branchId: string }) {
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={v.indicatorOk} onChange={(e) => setV((x) => ({ ...x, indicatorOk: e.target.checked }))} /> Indicator / strip passed
       </label>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => addSterilisationCycle(branchId, v), "Cycle recorded.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => addSterilisationCycle(branchId, v), "Cycle recorded.", () => setV(blank))}>
         Record cycle
       </Button>
     </div>
@@ -340,7 +345,7 @@ export function WasteForm({ branchId, today }: { branchId: string; today: string
           <Input id="bw-m" value={v.manifestNo} onChange={(e) => setV((x) => ({ ...x, manifestNo: e.target.value }))} maxLength={60} />
         </Field>
       </div>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => addWasteLog(branchId, v), "Entry recorded.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => addWasteLog(branchId, v), "Entry recorded.", () => setV(blank))}>
         Record waste
       </Button>
     </div>
@@ -384,7 +389,7 @@ export function IssueForm({ branchId, machines }: { branchId: string; machines: 
       <Field label="Details" htmlFor="is-d" required>
         <Textarea id="is-d" rows={3} value={v.description} onChange={(e) => setV((x) => ({ ...x, description: e.target.value }))} maxLength={1000} />
       </Field>
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => reportIssue(branchId, v), "Sent to the Center Head.", () => setV(blank))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => reportIssue(branchId, v), "Sent to the Center Head.", () => setV(blank))}>
         Send report
       </Button>
     </div>
@@ -429,11 +434,11 @@ export function StockRequestForm({ branchId }: { branchId: string }) {
           </button>
         </div>
       ))}
-      <button type="button" onClick={() => setRows((x) => [...x, { name: "", qty: "", note: "" }])} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setRows((x) => [...x, { name: "", qty: "", note: "" }])} className={buttonClass("secondary", "sm", "self-start")}>
         <Plus className="size-4" aria-hidden /> Add item
       </button>
       <Input aria-label="Why it's needed" placeholder="Why it's needed (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
-      <Button type="button" size="sm" className="self-end" disabled={pending} onClick={() => run(() => requestStock(branchId, rows, notes), "Sent to the inventory in-charge.", () => (setRows([{ name: "", qty: "", note: "" }]), setNotes("")))}>
+      <Button type="button" size="sm" className="self-end" pending={pending} onClick={() => run(() => requestStock(branchId, rows, notes), "Sent to the inventory in-charge.", () => (setRows([{ name: "", qty: "", note: "" }]), setNotes("")))}>
         Send request
       </Button>
     </div>
@@ -447,7 +452,7 @@ export function EmergencyContactForm({ branchId, initial }: { branchId: string; 
   const { error, pending, run } = useAction();
   if (!open)
     return (
-      <button type="button" className="text-xs font-semibold text-primary hover:underline" onClick={() => setOpen(true)}>
+      <button type="button" className={buttonClass("secondary", "xs")} onClick={() => setOpen(true)}>
         Edit
       </button>
     );
@@ -463,7 +468,7 @@ export function EmergencyContactForm({ branchId, initial }: { branchId: string; 
       </Select>
       <Input aria-label="Name" placeholder="Name" className="h-9 w-48" value={v.label} onChange={(e) => setV((x) => ({ ...x, label: e.target.value }))} />
       <Input aria-label="Number" placeholder="Number" inputMode="tel" className="h-9 w-40" value={v.phone} onChange={(e) => setV((x) => ({ ...x, phone: e.target.value }))} />
-      <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveEmergencyContact(branchId, v), undefined, () => (initial ? setOpen(false) : setV(blank)))}>
+      <Button type="button" size="sm" pending={pending} onClick={() => run(() => saveEmergencyContact(branchId, v), undefined, () => (initial ? setOpen(false) : setV(blank)))}>
         {pending ? "Saving…" : initial ? "Save" : "Add contact"}
       </Button>
       {initial && (

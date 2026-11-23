@@ -6,6 +6,7 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
+import { buttonClass } from "@/components/ui/button";
 import {
   ChecklistCard,
   EmergencyContactForm,
@@ -148,7 +149,7 @@ async function EquipmentTab({ branchId, today, approver, machines }: { branchId:
                   <>
                     <Badge tone="danger">Out of service</Badge>
                     {approver && (
-                      <Link href={`/operations/equipment/${m.id}`} className="text-sm font-semibold text-primary hover:underline">
+                      <Link href={`/operations/equipment/${m.id}`} className={buttonClass("secondary", "sm")}>
                         Mark repaired →
                       </Link>
                     )}
@@ -243,7 +244,7 @@ async function IssuesTab({ branchId, approver, machines }: { branchId: string; a
                 <span className="font-semibold capitalize">{i.kind}</span>
                 {(i.equipment as { name: string } | null)?.name && <span className="text-text-muted">· {(i.equipment as { name: string }).name}</span>}
                 {approver && (i.equipment as { status: string } | null)?.status === "out_of_service" && (
-                  <Link href={`/operations/equipment/${(i.equipment as { id: string }).id}`} className="ml-auto text-xs font-semibold text-primary hover:underline">
+                  <Link href={`/operations/equipment/${(i.equipment as { id: string }).id}`} className={buttonClass("secondary", "xs", "ml-auto")}>
                     Machine out of service · mark repaired →
                   </Link>
                 )}

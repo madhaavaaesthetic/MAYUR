@@ -168,7 +168,7 @@ export function AssignTask({
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button type="button" size="sm" onClick={submit} disabled={pending}>
+        <Button type="button" size="sm" onClick={submit} pending={pending}>
           {pending ? "Sending…" : "Send task"}
         </Button>
       </div>

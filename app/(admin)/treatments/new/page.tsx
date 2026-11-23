@@ -8,6 +8,7 @@ import { TreatmentRecordForm, type TxService } from "@/components/clinical/treat
 import type { MedicalHistory } from "@/config/sop";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Record treatment" };
 
@@ -106,11 +107,7 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
       <PageHeader
         eyebrow={`Treatment record · ${patient.full_name} (${patient.code})`}
         title={title}
-        actions={
-          <Link href={back} className="text-sm font-semibold text-peacock hover:underline">
-            ← Back
-          </Link>
-        }
+        back={<BackLink href={back}>Back</BackLink>}
       />
       <div className="mb-5">
         <MedicalHistoryCard patientId={patient.id} history={(patient.medical_history ?? null) as MedicalHistory | null} declaredAt={patient.medical_history_declared_at} reviewedAt={patient.medical_history_reviewed_at} canEdit={false} compact />

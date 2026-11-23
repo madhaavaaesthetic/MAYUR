@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { AuditRunner } from "../../widgets";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Audit" };
 
@@ -24,11 +25,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
       <PageHeader
         eyebrow={`${(a.branches as { name: string } | null)?.name ?? ""} · ${formatDate(a.audit_date)} · ${(a.staff_profiles as { full_name: string } | null)?.full_name ?? ""}`}
         title={t?.title ?? "Audit"}
-        actions={
-          <Link href="/quality?tab=audits" className="text-sm font-semibold text-peacock hover:underline">
-            ← Audits
-          </Link>
-        }
+        back={<BackLink href="/quality?tab=audits">Audits</BackLink>}
       />
       <Card className="p-5">
         {a.status === "completed" ? (

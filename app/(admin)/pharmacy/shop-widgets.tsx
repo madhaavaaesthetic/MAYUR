@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass, iconButtonClass } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { paiseToRupeesInput, rupeesToPaise } from "@/lib/money";
 import type { PromoValues } from "@/lib/promo-values";
@@ -44,11 +44,11 @@ export function ShopItemEditor({
   if (!open)
     return (
       <span className="flex items-center gap-3">
-        <button type="button" className="text-xs font-semibold text-peacock hover:underline" onClick={() => setOpen(true)}>
+        <button type="button" className={buttonClass("secondary", "xs")} onClick={() => setOpen(true)}>
           {initial.published ? "Edit" : "Publish"}
         </button>
         {initial.published && (
-          <button type="button" disabled={pending} className="text-xs text-text-muted hover:underline" onClick={() => run(() => saveShopItem(productId, { ...initial, visible: !initial.visible }))}>
+          <button type="button" disabled={pending} className={buttonClass("ghost", "xs")} onClick={() => run(() => saveShopItem(productId, { ...initial, visible: !initial.visible }))}>
             {initial.visible ? "Hide" : "Show"}
           </button>
         )}
@@ -78,7 +78,7 @@ export function ShopItemEditor({
           type="button"
           size="sm"
           variant="secondary"
-          disabled={pending}
+          pending={pending}
           onClick={() => {
             const f = file.current?.files?.[0];
             if (!f) return;
@@ -93,7 +93,7 @@ export function ShopItemEditor({
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Close
         </Button>
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => saveShopItem(productId, v))}>
+        <Button type="button" size="sm" pending={pending} onClick={() => run(() => saveShopItem(productId, v))}>
           Save
         </Button>
       </div>
@@ -150,7 +150,7 @@ export function PromoForm({ id, initial }: { id: string | null; initial: PromoVa
         type="button"
         size="sm"
         className="self-end"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           run(() =>
             savePromo(id, {
@@ -178,7 +178,7 @@ export function PromoForm({ id, initial }: { id: string | null; initial: PromoVa
 export function PromoToggle({ id, active }: { id: string; active: boolean }) {
   const { pending, run } = useRun();
   return (
-    <button type="button" disabled={pending} onClick={() => run(() => setPromoActive(id, !active))} className="text-xs font-semibold text-peacock hover:underline">
+    <button type="button" disabled={pending} onClick={() => run(() => setPromoActive(id, !active))} className={buttonClass("secondary", "xs")}>
       {active ? "Turn off" : "Turn on"}
     </button>
   );
@@ -193,7 +193,7 @@ export function OrderStaffActions({ id, status, payMode }: { id: string; status:
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
         {canReady && (
-          <Button type="button" size="sm" disabled={pending} onClick={() => run(() => setOrderStatus(id, "ready", ""))}>
+          <Button type="button" size="sm" pending={pending} onClick={() => run(() => setOrderStatus(id, "ready", ""))}>
             Packed · mark ready
           </Button>
         )}
@@ -201,12 +201,12 @@ export function OrderStaffActions({ id, status, payMode }: { id: string; status:
           (cancelling ? (
             <>
               <Input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} className="h-8 w-48 text-xs" maxLength={300} />
-              <Button type="button" size="sm" variant="destructive" disabled={pending || reason.trim().length < 3} onClick={() => run(() => setOrderStatus(id, "cancelled", reason))}>
+              <Button type="button" size="sm" variant="destructive" pending={pending} disabled={reason.trim().length < 3} onClick={() => run(() => setOrderStatus(id, "cancelled", reason))}>
                 Cancel order
               </Button>
             </>
           ) : (
-            <button type="button" className="text-xs text-text-muted hover:text-destructive" onClick={() => setCancelling(true)}>
+            <button type="button" className={iconButtonClass("danger")} onClick={() => setCancelling(true)}>
               Cancel…
             </button>
           ))}

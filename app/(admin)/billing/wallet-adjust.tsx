@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input, Select } from "@/components/ui/form";
 import { rupeesToPaise } from "@/lib/money";
 import { adjustWallet } from "./actions";
@@ -17,7 +17,7 @@ export function WalletAdjust({ patientId }: { patientId: string }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold text-peacock hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "xs")}>
         Adjust wallet…
       </button>
     );
