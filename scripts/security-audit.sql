@@ -43,3 +43,18 @@ where n.nspname = 'public' and c.relkind = 'v' and not coalesce(c.reloptions::te
 
 -- 8. Public storage buckets (expect only shop-images).
 select 'public_bucket' as check, id from storage.buckets where public;
+
+-- 9. NULL-unsafe permission checks (expect none). For a caller who is not staff, app.staff_id(),
+--    app.staff_business_id() and app.patient_id() are NULL; `if x <> app.staff_id() then raise` and
+--    `if not (a = app.patient_id() or …) then raise` are then NULL and do NOT raise. Use
+--    `is distinct from`, `coalesce(…, false)` or an explicit `app.staff_id() is null` guard instead.
+select 'null_unsafe_check' as check, n.nspname || '.' || p.proname as fn, left(m[1], 160) as condition
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+cross join lateral regexp_matches(pg_get_functiondef(p.oid),
+  '((?:if|elsif|when) [^;]*?(?:(?:<>|!=)\s*\(?\s*(?:select\s+)?app\.(?:staff_id|staff_business_id|patient_id|portal_self_id|staff_role)\(\)|app\.(?:staff_id|staff_business_id|patient_id|portal_self_id|staff_role)\(\)\s*(?:<>|!=)|not\s*\([^;]*?app\.(?:staff_id|staff_business_id|patient_id|portal_self_id|staff_role)\(\))[^;]*?then)',
+  'gi') as m
+where n.nspname in ('public', 'app') and p.prokind = 'f';
+
+-- 10. Supabase Auth: public sign-up should be OFF (all logins are created server-side). Check in the
+--     dashboard (Authentication → Sign In / Providers → "Allow new users to sign up") or
+--     GET <project>/auth/v1/settings → "disable_signup": true.

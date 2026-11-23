@@ -59,3 +59,33 @@ New surfaces and how they are protected:
 - EMI RPCs: `billing_gate` per branch; waiving and closing need `billing.approve`; patients can only read their own plans.
 
 Dashboard toggles still to switch on (client): Auth → leaked-password protection.
+
+## Third pass: attacker's view (23 Nov 2026)
+
+Method: act as (a) an anonymous visitor with the public key, (b) a stranger who registered through
+Supabase Auth's public sign-up (which is ON), (c) a signed-in portal patient. Every test ran inside a
+transaction that was rolled back.
+
+Results:
+- Anonymous: no table readable, no database function callable.
+- Stranger / patient, direct table access: no rows visible in any table; inserts and updates refused.
+- **Critical, fixed (migration 065):** seven database functions had permission checks that NULL slipped
+  through. For a non-staff caller `app.staff_id()` etc. are NULL, and `if not (NULL or false)` /
+  `if x <> NULL` never raise. Proven before the fix, as a stranger: export any patient's full medical
+  record (`patient_data_export`), cancel or reassign care tasks, approve or cancel staff leave and shift
+  changes. Also: staff without HR rights could approve leave for colleagues with no reporting manager.
+  All conditions now treat "unknown" as "refused"; the same attacks return 42501 afterwards, and normal
+  use (patient exporting their own record, admin cancelling a task) still works.
+  `scripts/security-audit.sql` check 9 now catches this pattern in any future function.
+- Fixed: portal / reschedule-link moves were not limited to the booking window (could move a visit
+  months ahead); filter-syntax characters stripped from the family-link lookup and the enquiry → patient match.
+- Checked OK: all 165 server actions establish the caller before acting (the 4 public ones are sign-in,
+  sign-out, portal sign-in and sign-up); all route handlers authenticate (staff session, API key compared
+  in constant time, Razorpay signature); every service-key query in the portal is scoped to the active
+  profile; self-reschedule tokens are 192-bit, hashed, expiring.
+
+**Client to do (Supabase dashboard):**
+1. Authentication → Sign In / Providers → turn OFF "Allow new users to sign up". MAYUR creates all staff
+   and patient logins on the server, so nothing breaks; it removes the "stranger" attacker class entirely.
+2. Authentication → turn ON leaked-password protection.
+3. Optional: Cloudflare WAF rate-limit rule on POST to `/login`, `/p/login`, `/p/join`.

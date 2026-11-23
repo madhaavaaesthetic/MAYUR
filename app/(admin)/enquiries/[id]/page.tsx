@@ -39,7 +39,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
           .from("patients")
           .select("id, code, full_name, phone")
           .eq("is_active", true)
-          .or(e.phone ? `phone.eq.${e.phone},full_name.ilike.${e.name.replace(/[^\p{L} ]/gu, "")}` : `full_name.ilike.${e.name.replace(/[^\p{L} ]/gu, "")}`)
+          .or(e.phone ? `phone.eq.${e.phone.replace(/[^+\d]/g, "")},full_name.ilike.${e.name.replace(/[^\p{L} ]/gu, "")}` : `full_name.ilike.${e.name.replace(/[^\p{L} ]/gu, "")}`)
           .limit(5)
           .then((r) => (r.data ?? []).map((p) => ({ id: p.id, name: `${p.full_name} (${p.code})${p.phone ? ` · ${formatPhone(p.phone)}` : ""}` }))),
     quoteCatalog(e.branch_id),

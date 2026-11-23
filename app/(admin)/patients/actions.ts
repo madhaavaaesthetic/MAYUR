@@ -117,7 +117,8 @@ export async function linkFamily(patientId: string, relativeLookup: string, rela
   const { data: rows } = await supabase
     .from("patients")
     .select("id, code, full_name")
-    .or(phone ? `code.eq.${lookup.toUpperCase()},phone.eq.${phone}` : `code.eq.${lookup.toUpperCase()}`)
+    // Patient numbers are letters, digits and hyphens; anything else could add PostgREST filter conditions.
+    .or(phone ? `code.eq.${lookup.toUpperCase().replace(/[^A-Z0-9-]/g, "")},phone.eq.${phone}` : `code.eq.${lookup.toUpperCase().replace(/[^A-Z0-9-]/g, "")}`)
     .limit(2);
   const relative = rows?.[0];
   if (!relative) return { error: "No patient with that number. Register them first." };

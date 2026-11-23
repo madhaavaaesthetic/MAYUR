@@ -8,6 +8,12 @@ import { zonedToUtcIso } from "@/lib/time";
 export async function moveAppointment(a: { id: string; branch_id: string; staff_id: string | null; starts_at: string; ends_at: string }, date: string, start: number): Promise<{ error?: string; ok?: string }> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(start)) return { error: "Choose a time." };
   const db = createAdminClient();
+  // Same window the slot picker offers (today … booking days-ahead, max 14), so a hand-made request can't go further.
+  const { getBookingSettings } = await import("@/lib/scheduling");
+  const { addDays, zonedToday } = await import("@/lib/time");
+  const [settings, { data: br }] = await Promise.all([getBookingSettings(db), db.from("branches").select("timezone").eq("id", a.branch_id).single()]);
+  const today = zonedToday(br?.timezone ?? "Asia/Kolkata");
+  if (date < today || date > addDays(today, Math.max(1, Math.min(14, settings.daysAhead || 14)) - 1)) return { error: "Pick a day from the list." };
   const duration = Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60_000);
   const { timezone, days } = await availability({ branchId: a.branch_id, from: date, days: 1, durationMinutes: duration, staffId: a.staff_id, excludeAppointmentId: a.id }, db);
   if (days[0]?.slots.find((s) => s.start === start)?.status !== "open") return { error: "That time was just taken. Please pick another." };
