@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PortalLoginForm } from "./login-form";
 import { MadhaavLogo, PoweredByMayur } from "@/components/brand/madhaav";
 

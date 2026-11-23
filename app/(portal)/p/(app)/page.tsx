@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CalendarPlus, FileSignature, FileText, HeartPulse, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
 import { pendingConsents } from "@/lib/portal-consents";
 import { LiveRefresh } from "@/components/layout/live-refresh";

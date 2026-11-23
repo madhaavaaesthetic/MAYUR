@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { MadhaavLogo, PoweredByMayur } from "@/components/brand/madhaav";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { JoinWizard } from "./join-wizard";

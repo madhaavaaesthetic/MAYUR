@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/card";
 import { CONSENT_KINDS, CONSENT_LANGS, type ConsentKind, type ConsentLang } from "@/config/consents";
 import { can, requirePermission } from "@/lib/auth/staff";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { CancelVisitButton, RateVisit } from "@/components/portal/widgets";
 import { fmtWhen, hoursUntil, portalSettings, requirePatient } from "@/lib/portal";

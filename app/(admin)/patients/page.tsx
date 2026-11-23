@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { redirect } from "next/navigation";
 import { Search, UserPlus } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";

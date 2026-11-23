@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DocumentFooter, MadhaavLetterhead } from "@/components/brand/madhaav";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/staff";

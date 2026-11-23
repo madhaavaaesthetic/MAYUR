@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/config/billing";
 import { formatINR } from "@/lib/money";

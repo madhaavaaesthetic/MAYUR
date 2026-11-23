@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useMemo, useState, useTransition } from "react";
 import { Upload } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";

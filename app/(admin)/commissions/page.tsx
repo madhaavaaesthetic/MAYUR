@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/card";
 import { COMMISSION_SOURCES, PAYOUT_METHODS, PROFILE_STATUSES, type Tier } from "@/config/commissions";
 import { can, requireStaff } from "@/lib/auth/staff";

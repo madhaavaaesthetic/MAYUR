@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { LogOut } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { DataRequestForm, ProfileSwitcher, RequestForm } from "@/components/portal/widgets";

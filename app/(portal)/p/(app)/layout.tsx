@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Bell } from "lucide-react";
 import { BottomNav, ProfileSwitcher, PwaSupport } from "@/components/portal/widgets";
 import { portalSettings, requirePatient } from "@/lib/portal";

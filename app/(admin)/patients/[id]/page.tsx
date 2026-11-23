@@ -1,6 +1,6 @@
 import { FamilyEditor, type FamilyLink } from "@/components/patients/family";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";

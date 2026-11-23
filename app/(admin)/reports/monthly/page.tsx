@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/card";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";

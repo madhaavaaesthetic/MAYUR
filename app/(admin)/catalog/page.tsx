@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Card, CardHeader, PageHeader } from "@/components/ui/card";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";

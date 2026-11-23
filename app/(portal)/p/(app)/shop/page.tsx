@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Heart, Package, ShoppingCart } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FavoriteButton } from "@/components/portal/widgets";

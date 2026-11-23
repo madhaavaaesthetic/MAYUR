@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound, redirect } from "next/navigation";
 import { RxSheet } from "@/components/clinical/rx-sheet";
 import { PrintButton } from "@/app/(admin)/billing/invoice-actions";

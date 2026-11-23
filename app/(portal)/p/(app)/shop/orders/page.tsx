@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { OrderActions } from "@/components/portal/widgets";
 import { razorpayConfigured } from "@/lib/integrations/razorpay";

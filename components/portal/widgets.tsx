@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CalendarDays, CalendarPlus, Heart, Home, Minus, Plus, ShoppingBag, Star, UserRound } from "lucide-react";
 import { Button, buttonClass, iconButtonClass } from "@/components/ui/button";

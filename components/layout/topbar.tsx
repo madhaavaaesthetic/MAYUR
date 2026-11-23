@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRef } from "react";
 import { Building2, CircleHelp, LogOut, Search } from "lucide-react";
 import { Avatar } from "@/components/ui/card";

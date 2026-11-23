@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { X } from "lucide-react";
 import { buttonClass, iconButtonClass } from "@/components/ui/button";

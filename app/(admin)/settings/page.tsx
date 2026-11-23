@@ -1,6 +1,6 @@
 import { PortalSettingsForm } from "./portal-form";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Clock, MapPin, Phone } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/staff";

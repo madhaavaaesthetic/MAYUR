@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/card";
 import { TASK_KINDS, TASK_ROLES, TASK_STATUSES, type TaskKind, type TaskStatus } from "@/config/tasks";
 import { requireStaff } from "@/lib/auth/staff";

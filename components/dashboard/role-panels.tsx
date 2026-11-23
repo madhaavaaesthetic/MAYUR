@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { can, type StaffContext } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { formatINR } from "@/lib/money";

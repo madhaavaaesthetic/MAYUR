@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CheckCircle2 } from "lucide-react";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";

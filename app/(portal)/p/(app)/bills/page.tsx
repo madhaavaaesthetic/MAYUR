@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronRight } from "lucide-react";
 import { EMI_INSTALMENT_STATUS, type EmiInstalmentStatus } from "@/config/billing";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
