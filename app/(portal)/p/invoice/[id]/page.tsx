@@ -10,7 +10,7 @@ import { PayBillButton } from "../../pay-button";
 import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { formatINR } from "@/lib/money";
 
-export const metadata: Metadata = { title: "Invoice · Madhaav Aesthetic", robots: { index: false } };
+export const metadata: Metadata = { title: "Invoice", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 /**

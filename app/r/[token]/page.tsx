@@ -5,7 +5,7 @@ import { CancelVisitButton, SlotPicker } from "@/components/portal/widgets";
 import { fmtWhen } from "@/lib/portal";
 import { portalDays, resolveLinkToken } from "@/lib/portal-booking";
 
-export const metadata: Metadata = { title: "Change your visit", robots: { index: false } };
+export const metadata: Metadata = { title: { absolute: "Change your visit · Madhaav Aesthetic" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 /** Self-reschedule link (sent by the clinic): move or cancel one visit without signing in. */

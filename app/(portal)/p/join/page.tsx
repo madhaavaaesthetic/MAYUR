@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { JoinWizard } from "./join-wizard";
 
 export const metadata: Metadata = {
-  title: "Create your account · Madhaav Aesthetic",
+  title: "Create your account",
   manifest: "/p/manifest.webmanifest",
   icons: { icon: "/p/icon-192.png", apple: "/p/icon-192.png" },
 };

@@ -4,7 +4,7 @@ import { PortalLoginForm } from "./login-form";
 import { MadhaavLogo, PoweredByMayur } from "@/components/brand/madhaav";
 
 export const metadata: Metadata = {
-  title: "Sign in · Madhaav Aesthetic",
+  title: "Sign in",
   manifest: "/p/manifest.webmanifest",
   icons: { icon: "/p/icon-192.png", apple: "/p/icon-192.png" },
 };
