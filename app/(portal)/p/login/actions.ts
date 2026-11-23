@@ -91,7 +91,7 @@ async function send(identifier: string, channel: OtpChannel): Promise<PortalLogi
   if (error || !row) return { step: "identify", ...base, error: "Something went wrong. Please try again." };
 
   await setOtpCookie(row.id);
-  return { step: "code", ...base, masked: maskPhone(phone), notice: `If this number is registered with the clinic, a ${OTP_LENGTH}-digit code is on its way by SMS.` };
+  return { step: "code", ...base, masked: maskPhone(phone), notice: `If this number is registered with the clinic, a ${OTP_LENGTH}-digit code is on its way by SMS. No code? Create your account from the sign-in page.` };
 }
 
 async function verify(state: PortalLoginState, code: string): Promise<PortalLoginState> {

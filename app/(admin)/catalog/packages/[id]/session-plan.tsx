@@ -74,7 +74,7 @@ export function SessionPlan({ packageId, services, initial, canEdit }: { package
                     {services
                       .filter((x) => x.category === cat)
                       .map((x) => (
-                        <label key={x.id} className={cn("flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-sm", s.serviceIds.includes(x.id) ? "border-primary bg-[#E3EEF9]" : "border-border")}>
+                        <label key={x.id} className={cn("flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-sm", s.serviceIds.includes(x.id) ? "border-primary bg-primary-tint" : "border-border")}>
                           <input
                             type="checkbox"
                             disabled={!canEdit}

@@ -126,7 +126,7 @@ export function NotificationBell() {
               <ul className="max-h-[420px] divide-y divide-border overflow-y-auto">
                 {items.map((i) => (
                   <li key={i.id}>
-                    <button type="button" onClick={() => openItem(i)} className={cn("flex w-full gap-3 px-4 py-3 text-left hover:bg-shell", !i.read && "bg-[#E3EEF9]/60")}>
+                    <button type="button" onClick={() => openItem(i)} className={cn("flex w-full gap-3 px-4 py-3 text-left hover:bg-shell", !i.read && "bg-primary-tint/60")}>
                       {i.id.startsWith("s:") ? <ClipboardList className="mt-0.5 size-4 shrink-0 text-peacock" aria-hidden /> : <Globe className="mt-0.5 size-4 shrink-0 text-teal" aria-hidden />}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">

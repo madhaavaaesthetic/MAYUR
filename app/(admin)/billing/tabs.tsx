@@ -193,3 +193,99 @@ export async function CollectionTab({ branchIds, from, to }: { branchIds: string
     </div>
   );
 }
+
+/** EMI plans: every active plan in reach with its next instalment; overdue first. Closed plans from the last 90 days follow. */
+export async function EmiTab({ branchIds, showBranch }: { branchIds: string[]; showBranch: boolean }) {
+  const supabase = await createClient();
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+  const { data } = await supabase
+    .from("emi_plans")
+    .select("id, invoice_id, provider, reference_no, financed_paise, emi_paise, tenure_months, status, created_at, invoices(number), patients(id, full_name, code, phone), branches(code), emi_installments(seq, due_date, amount_paise, status)")
+    .in("branch_id", branchIds)
+    .neq("status", "cancelled")
+    .order("created_at", { ascending: false })
+    .limit(300);
+  const rows = (data ?? []).map((p) => {
+    const inst = [...((p.emi_installments ?? []) as { seq: number; due_date: string; amount_paise: number; status: string }[])].sort((a, b) => a.seq - b.seq);
+    const open = inst.filter((i) => i.status === "due" || i.status === "missed");
+    const overdue = open.filter((i) => i.due_date < today);
+    const settled = inst.length - open.length;
+    return { p, next: open[0] ?? null, overdue, settled, total: inst.length, outstanding: open.reduce((s, i) => s + i.amount_paise, 0) };
+  });
+  rows.sort((a, b) => (b.overdue.length > 0 ? 1 : 0) - (a.overdue.length > 0 ? 1 : 0) || (a.next?.due_date ?? "9999").localeCompare(b.next?.due_date ?? "9999"));
+  const active = rows.filter((r) => r.p.status === "active");
+  const overdueCount = active.filter((r) => r.overdue.length > 0).length;
+  const outstanding = active.reduce((s, r) => s + r.outstanding, 0);
+  return (
+    <Card>
+      <CardHeader
+        title={`${active.length} active EMI plan${active.length === 1 ? "" : "s"}`}
+        eyebrow={`${formatINR(outstanding)} still to be repaid to providers${overdueCount ? ` · ${overdueCount} with an overdue instalment` : ""}`}
+      />
+      {rows.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead className="bg-surface-sunken text-left">
+              <tr className="eyebrow !text-[11px]">
+                <th className="px-5 py-3">Patient</th>
+                {showBranch && <th className="px-5 py-3">Branch</th>}
+                <th className="px-5 py-3">Provider · loan no.</th>
+                <th className="px-5 py-3">Invoice</th>
+                <th className="px-5 py-3">Next instalment</th>
+                <th className="px-5 py-3">Progress</th>
+                <th className="px-5 py-3 text-right">Outstanding</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map(({ p, next, overdue, settled, total, outstanding: left }) => {
+                const pt = p.patients as { id: string; full_name: string; code: string } | null;
+                return (
+                  <tr key={p.id} className={p.status === "active" ? "hover:bg-shell" : "opacity-60"}>
+                    <td className="px-5 py-2.5">
+                      {pt ? (
+                        <Link href={`/patients/${pt.id}?tab=billing`} className="hover:underline">
+                          {pt.full_name}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}{" "}
+                      <span className="font-mono text-[11px] text-text-faint">{pt?.code}</span>
+                    </td>
+                    {showBranch && <td className="px-5 py-2.5">{(p.branches as { code: string } | null)?.code}</td>}
+                    <td className="px-5 py-2.5">
+                      {p.provider} <span className="font-mono text-xs text-text-muted">{p.reference_no}</span>
+                    </td>
+                    <td className="px-5 py-2.5">
+                      <Link href={`/billing/${p.invoice_id}`} className="font-mono text-xs text-peacock-deep hover:underline">
+                        {(p.invoices as { number: string } | null)?.number ?? "Open"}
+                      </Link>
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-2.5">
+                      {p.status !== "active" ? (
+                        <Badge tone="neutral">Closed</Badge>
+                      ) : next ? (
+                        <span className="flex items-center gap-2">
+                          <span className="tabular-nums">{formatDate(next.due_date)}</span>
+                          <span className="tabular-nums text-text-muted">{formatINR(next.amount_paise)}</span>
+                          {overdue.length > 0 && <Badge tone="danger">{overdue.length} overdue</Badge>}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-5 py-2.5 tabular-nums text-text-muted">
+                      {settled}/{total}
+                    </td>
+                    <td className="px-5 py-2.5 text-right tabular-nums">{formatINR(left)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState title="No EMI plans">Record a payment with the EMI method on an invoice to set one up.</EmptyState>
+      )}
+    </Card>
+  );
+}

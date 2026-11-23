@@ -139,7 +139,7 @@ export function ConsultForm({
                           disabled={ro}
                           aria-pressed={arr.includes(o)}
                           onClick={() => setField(f.key, arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o])}
-                          className={cn("rounded-full border px-2.5 py-0.5 text-xs", arr.includes(o) ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border bg-surface text-text-muted")}
+                          className={cn("rounded-full border px-2.5 py-0.5 text-xs", arr.includes(o) ? "border-primary bg-primary-tint text-peacock-deep" : "border-border bg-surface text-text-muted")}
                         >
                           {o}
                         </button>
@@ -174,7 +174,7 @@ export function ConsultForm({
               {diagnosis.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {diagnosis.map((d) => (
-                    <span key={d} className="inline-flex items-center gap-1 rounded-full bg-[#E3EEF9] px-2.5 py-0.5 text-xs text-peacock-deep">
+                    <span key={d} className="inline-flex items-center gap-1 rounded-full bg-primary-tint px-2.5 py-0.5 text-xs text-peacock-deep">
                       {d}
                       {!ro && (
                         <button type="button" onClick={() => setDiagnosis((x) => x.filter((y) => y !== d))} aria-label={`Remove ${d}`}>

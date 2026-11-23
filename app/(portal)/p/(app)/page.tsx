@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarPlus, FileText, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
+import { CalendarPlus, FileSignature, FileText, HeartPulse, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
+import { pendingConsents } from "@/lib/portal-consents";
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { RateVisit } from "@/components/portal/widgets";
@@ -12,6 +13,7 @@ import { formatPhone } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "My clinic" };
+const dd = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 export type MyRecord = {
   patient: { code: string; full_name: string; phone: string | null; email: string | null; date_of_birth: string | null; registered_branch: string; business: string };
@@ -22,8 +24,8 @@ export type MyRecord = {
 const ACTIVE = new Set(["scheduled", "confirmed", "checked_in", "engaged"]);
 
 /** Portal home: what's next, what's due, a visit to rate, latest updates. */
-export default async function PortalHome({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
-  const { paid } = await searchParams;
+export default async function PortalHome({ searchParams }: { searchParams: Promise<{ paid?: string; welcome?: string }> }) {
+  const { paid, welcome } = await searchParams;
   const me = await requirePatient();
   const [{ data }, { data: packages }, { data: notes }, settings] = await Promise.all([
     me.supabase.rpc("portal_my_record"),
@@ -42,13 +44,37 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   const askRating = lastDone && !rated && now - new Date(lastDone.starts_at).getTime() < 14 * 86400000;
   const paidBill = paid ? invoices.find((b) => b.id === paid) : null;
   const w = next ? fmtWhen(next.starts_at, next.timezone ?? undefined) : null;
+  // EMI instalment due in the next 7 days (or already overdue) for the active profile.
+  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const weekOut = new Date(now + 7 * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const { data: emiDue } = await createAdminClient()
+    .from("emi_installments")
+    .select("id, seq, due_date, amount_paise, emi_plans!inner(provider, reference_no, tenure_months, status, patient_id)")
+    .eq("emi_plans.patient_id", me.patientId)
+    .eq("emi_plans.status", "active")
+    .in("status", ["due", "missed"])
+    .lte("due_date", weekOut)
+    .order("due_date")
+    .limit(1)
+    .maybeSingle();
+  const emiPlan = emiDue?.emi_plans as { provider: string; reference_no: string; tenure_months: number } | null | undefined;
+  const [{ data: health }, consents] = await Promise.all([
+    createAdminClient().from("patients").select("medical_history_declared_at").eq("id", me.patientId).single(),
+    pendingConsents(me.patientId, me.patient.business_id),
+  ]);
+  const toSign = consents.filter((c) => !c.optional).length;
 
   return (
     <>
       <LiveRefresh branchId={null} />
       {paid && (
-        <div role="status" className={`rounded-[var(--radius-control)] px-4 py-3 text-sm ${paidBill && paidBill.balance_paise <= 0 ? "bg-status-completed-tint text-status-completed" : "bg-[#E3EEF9] text-peacock-deep"}`}>
+        <div role="status" className={`rounded-[var(--radius-control)] px-4 py-3 text-sm ${paidBill && paidBill.balance_paise <= 0 ? "bg-status-completed-tint text-status-completed" : "bg-primary-tint text-peacock-deep"}`}>
           {paidBill && paidBill.balance_paise <= 0 ? `Payment received for bill ${paidBill.number}. Thank you!` : "Thank you! We're confirming your payment with the bank. This page updates by itself."}
+        </div>
+      )}
+      {welcome === "back" && (
+        <div role="status" className="rounded-[var(--radius-control)] bg-primary-tint px-4 py-3 text-sm">
+          You already have an account with us, so we signed you in. Welcome back!
         </div>
       )}
       <section className="bg-peacock-gradient rounded-[var(--radius-card)] p-5 text-white">
@@ -74,6 +100,48 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </div>
+
+      {(!health?.medical_history_declared_at || toSign > 0) && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {!health?.medical_history_declared_at && (
+            <Link href="/p/me/health" className="flex items-start gap-3 rounded-[var(--radius-card)] border border-primary/30 bg-primary-tint px-4 py-3 text-sm hover:border-primary">
+              <HeartPulse className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+              <span>
+                <span className="block font-semibold">Add your health details</span>
+                <span className="text-text-muted">Conditions, allergies and medicines, so the doctor can treat you safely.</span>
+              </span>
+            </Link>
+          )}
+          {toSign > 0 && (
+            <Link href="/p/consents" className="flex items-start gap-3 rounded-[var(--radius-card)] border border-primary/30 bg-primary-tint px-4 py-3 text-sm hover:border-primary">
+              <FileSignature className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+              <span>
+                <span className="block font-semibold">
+                  {toSign} consent form{toSign === 1 ? "" : "s"} to sign
+                </span>
+                <span className="text-text-muted">Read and sign before your visit to save time at the clinic.</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+
+      {emiDue && emiPlan && (
+        <Link
+          href="/p/bills"
+          className={`flex items-start justify-between gap-3 rounded-[var(--radius-card)] border px-4 py-3 text-sm ${emiDue.due_date < today ? "border-destructive/40 bg-destructive/10" : "border-primary/30 bg-primary-tint"}`}
+        >
+          <span>
+            <span className="block font-semibold">
+              {emiDue.due_date < today ? "EMI instalment overdue" : emiDue.due_date === today ? "EMI instalment due today" : `EMI instalment due ${dd(emiDue.due_date)}`}
+            </span>
+            <span className="text-text-muted">
+              {formatINR(emiDue.amount_paise)} · instalment {emiDue.seq} of {emiPlan.tenure_months} · {emiPlan.provider} loan {emiPlan.reference_no}
+            </span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-primary">Details</span>
+        </Link>
+      )}
 
       <Card>
         <CardHeader eyebrow="Next visit" title={next && w ? `${w.day} · ${w.time}` : "Nothing booked"} actions={next ? <Badge tone={next.status === "confirmed" ? "info" : "warning"}>{next.status === "confirmed" ? "Confirmed" : next.status === "scheduled" ? "Booked" : "At the clinic"}</Badge> : undefined} />

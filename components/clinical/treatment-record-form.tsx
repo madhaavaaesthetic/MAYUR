@@ -198,7 +198,7 @@ export function TreatmentRecordForm({
                         type="button"
                         aria-pressed={parts.has(b.id)}
                         onClick={() => setParts((s) => { const n = new Set(s); if (n.has(b.id)) n.delete(b.id); else n.add(b.id); return n; })}
-                        className={cn("rounded-full border px-2.5 py-0.5 text-xs", b.id === parent.id && "font-semibold", parts.has(b.id) ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border bg-surface text-text-muted")}
+                        className={cn("rounded-full border px-2.5 py-0.5 text-xs", b.id === parent.id && "font-semibold", parts.has(b.id) ? "border-primary bg-primary-tint text-peacock-deep" : "border-border bg-surface text-text-muted")}
                       >
                         {b.name}
                       </button>

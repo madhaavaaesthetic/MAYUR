@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { MadhaavLogo, PoweredByMayur } from "@/components/brand/madhaav";
 import { Card } from "@/components/ui/card";
 import { CancelVisitButton, SlotPicker } from "@/components/portal/widgets";
 import { fmtWhen } from "@/lib/portal";
@@ -17,9 +17,9 @@ export default async function SelfReschedulePage({ params }: { params: Promise<{
   const days = live ? await portalDays({ branchId: a.branch_id, durationMinutes: Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60000), staffId: a.staff_id, excludeAppointmentId: a.id }) : [];
   const w = a ? fmtWhen(a.starts_at, branch?.timezone) : null;
   return (
-    <main className="min-h-screen bg-shell px-4 py-8">
+    <main className="theme-madhaav min-h-screen bg-shell px-4 py-8 text-text">
       <div className="mx-auto flex max-w-lg flex-col gap-5">
-        <Image src="/logo.png" alt="MAYUR" width={1812} height={868} priority className="h-auto w-32" />
+        <MadhaavLogo priority className="w-40" />
         {!live || !a || !w ? (
           <Card className="p-6 text-sm">This link has expired or the visit can no longer be changed online. Please call the clinic.</Card>
         ) : (

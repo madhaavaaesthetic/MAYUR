@@ -2,8 +2,10 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 
 const csv = (v: unknown) => {
-  const s = v == null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = v == null ? "" : String(v);
+  // Spreadsheet apps run cells that start with = + - @ (or tab / CR) as formulas: show them as text.
+  if (/^[=+\-@\t\r]/.test(s) && typeof v !== "number") s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** Attendance for a month as CSV, one row per staff per day — the input for salary calculation (Admin/HR SOP). */

@@ -219,7 +219,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader eyebrow="Billing" title="New invoice" />
-      {orderNote && <p className="-mt-3 mb-4 rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-2 text-sm text-peacock-deep">Shop order · {orderNote}</p>}
+      {orderNote && <p className="-mt-3 mb-4 rounded-[var(--radius-control)] bg-primary-tint px-4 py-2 text-sm text-peacock-deep">Shop order · {orderNote}</p>}
       <InvoiceBuilder
         branches={ctx.branches}
         initialBranchId={branchIds.includes(branchId) ? branchId : branchIds[0]!}

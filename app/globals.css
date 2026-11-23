@@ -41,6 +41,7 @@
   --color-text-faint: #5f748a;
   --color-primary: #0a4db3;
   --color-primary-hover: #083b8c;
+  --color-primary-tint: #e3eef9;
   --color-accent: #12a39a;
   --color-info: #0e8a9c;
   --color-destructive: #b42318;
@@ -89,6 +90,49 @@
 
 :root {
   color-scheme: light;
+  --brand-gradient: linear-gradient(120deg, #0a4db3, #0e8a9c 45%, #24a95a 80%, #8cc63f);
+}
+
+/*
+ * Madhaav Aesthetic — what patients see (portal, public reschedule page, invoices, prescriptions,
+ * quotations, credit notes). Palette from the clinic website and logo: ember orange, vermilion, deep
+ * cocoa on warm cream. Contrast checked: text 13:1, muted 5.4:1, white on vermilion buttons 5.3:1.
+ * MAYUR (the staff app) keeps its own blue; only these surfaces change.
+ */
+.theme-madhaav {
+  --color-primary: #c8321f;
+  --color-primary-hover: #a61e22;
+  --color-primary-tint: #fbe6dc;
+  --color-peacock: #c8321f;
+  --color-peacock-deep: #a61e22;
+  --color-accent: #f26a21;
+  --color-ember: #f26a21;
+  --color-teal: #c8321f;
+  --color-info: #a8401c;
+  --color-canvas: #fbf7f3;
+  --color-shell: #fbf7f3;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f6eee7;
+  --color-cream: #f6eee7;
+  --color-border: #ead9ca;
+  --color-border-strong: #d9bfa9;
+  --color-sand: #ead9ca;
+  --color-blush: #f4d9ca;
+  --color-text: #3a1d18;
+  --color-cocoa: #3a1d18;
+  --color-text-muted: #7c5243;
+  --color-clay: #7c5243;
+  --color-text-faint: #8a5a4a;
+  --shadow-card: 0 1px 2px rgb(58 29 24 / 0.06), 0 8px 24px -16px rgb(58 29 24 / 0.28);
+  --shadow-pop: 0 24px 60px -28px rgb(58 29 24 / 0.42);
+  /* Vermilion → crimson with an ember glow; white text on it stays above 4.5:1. */
+  --brand-gradient: radial-gradient(circle at 88% 12%, rgb(242 106 33 / 0.55), transparent 55%), linear-gradient(125deg, #d2401f 0%, #b8291c 55%, #7d1916 100%);
+  background-color: var(--color-canvas);
+  color: var(--color-text);
+}
+.theme-madhaav ::selection {
+  background: #f9d3c0;
+  color: #3a1d18;
 }
 
 html {
@@ -175,7 +219,7 @@ a {
 }
 
 @utility bg-peacock-gradient {
-  background-image: linear-gradient(120deg, #0a4db3, #0e8a9c 45%, #24a95a 80%, #8cc63f);
+  background-image: var(--brand-gradient);
 }
 
 @media (prefers-reduced-motion: reduce) {

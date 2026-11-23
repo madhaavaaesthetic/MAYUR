@@ -106,7 +106,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {canSeePatients && (
         <div className="mb-6 grid grid-cols-3 gap-3 sm:gap-4">
           <Kpi label="Patients" value={patientCount ?? 0} tint="bg-blush/60" />
-          <Kpi label="Registered today" value={todayCount ?? 0} tint="bg-[#E3EEF9]" />
+          <Kpi label="Registered today" value={todayCount ?? 0} tint="bg-primary-tint" />
           <Kpi label="Appointments today" value={todayAppts.length} tint="bg-status-completed-tint" />
         </div>
       )}

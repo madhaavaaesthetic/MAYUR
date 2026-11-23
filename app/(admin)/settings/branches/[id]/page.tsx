@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { X } from "lucide-react";
 import { buttonClass, iconButtonClass } from "@/components/ui/button";
@@ -58,6 +59,15 @@ export default async function BranchSettingsPage({ params }: { params: Promise<{
       <PageHeader eyebrow={`Branch ${branch.code}`} title={branch.name} />
 
       <div className="flex flex-col gap-6">
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div className="text-sm">
+            <p className="font-semibold text-text">Patient sign-up QR</p>
+            <p className="text-text-muted">Print and keep at reception. Walk-ins scan it, create their account, fill their health history and book on their own phone.</p>
+          </div>
+          <Link href={`/settings/branches/${branch.id}/poster`} className={buttonClass("secondary", "sm")}>
+            Open printable poster
+          </Link>
+        </Card>
         <Card>
           <CardHeader title="Details" />
           {editable ? (

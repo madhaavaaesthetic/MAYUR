@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   primary: "bg-primary text-white shadow-[0_1px_2px_rgb(10_42_94/0.18)] hover:bg-primary-hover",
-  secondary: "bg-surface text-primary border border-border hover:border-primary/40 hover:bg-[#EEF4FC]",
+  secondary: "bg-surface text-primary border border-border hover:border-primary/40 hover:bg-primary-tint/60",
   ghost: "text-text-muted hover:bg-surface-sunken hover:text-text",
   destructive: "bg-destructive text-white hover:bg-crimson/90",
   /** Outline danger: cancel / remove / void when the action is not the main one. */

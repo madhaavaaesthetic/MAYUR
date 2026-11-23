@@ -178,7 +178,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
               )}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted">
-              <span className="rounded-full bg-[#E3EEF9] px-2.5 py-0.5 font-mono text-xs font-semibold text-peacock-deep" title="Booking reference (the number given to the patient)">
+              <span className="rounded-full bg-primary-tint px-2.5 py-0.5 font-mono text-xs font-semibold text-peacock-deep" title="Booking reference (the number given to the patient)">
                 {a.ref}
               </span>
               {patient && <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 font-mono text-xs text-text" title="Patient number">{patient.code}</span>}

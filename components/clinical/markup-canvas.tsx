@@ -163,7 +163,7 @@ export function MarkupCanvas({
               title={t.label}
               aria-pressed={tool === t.tool}
               onClick={() => setTool(t.tool)}
-              className={cn("rounded-[var(--radius-control)] border p-2", tool === t.tool ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border bg-surface text-text-muted")}
+              className={cn("rounded-[var(--radius-control)] border p-2", tool === t.tool ? "border-primary bg-primary-tint text-peacock-deep" : "border-border bg-surface text-text-muted")}
             >
               <t.icon className="size-4" aria-hidden />
               <span className="sr-only">{t.label}</span>

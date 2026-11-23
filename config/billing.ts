@@ -9,11 +9,27 @@ export const PAYMENT_METHODS = {
   bank: "Bank / NEFT",
   wallet: "Wallet",
   razorpay: "Razorpay (online)",
+  emi: "EMI",
   other: "Other",
 } as const;
 export type PaymentMethod = keyof typeof PAYMENT_METHODS;
 /** Methods staff can pick by hand (Razorpay arrives through its webhook). */
-export const MANUAL_METHODS: PaymentMethod[] = ["cash", "upi", "card", "bank", "wallet", "other"];
+export const MANUAL_METHODS: PaymentMethod[] = ["cash", "upi", "card", "emi", "bank", "wallet", "other"];
+
+/** EMI financing partners. Savein is the clinic's provider; others can be typed in. */
+export const EMI_PROVIDERS = ["Savein", "Bajaj Finserv", "Other"] as const;
+export const EMI_TENURES = [3, 6, 9, 12, 18, 24] as const;
+export const EMI_INSTALMENT_STATUS = {
+  due: { label: "Due", tone: "warning" },
+  paid: { label: "Paid", tone: "success" },
+  missed: { label: "Missed", tone: "danger" },
+  waived: { label: "Waived", tone: "neutral" },
+} as const;
+export type EmiInstalmentStatus = keyof typeof EMI_INSTALMENT_STATUS;
+
+/** Printed on every invoice that uses EMI, and shown before staff confirm it. */
+export const EMI_TERMS =
+  "EMI chosen: the financed amount is repaid to the EMI provider in the monthly instalments shown above. Once the EMI option is chosen, the full remaining balance must be paid, whether or not all the treatment sessions are taken.";
 
 export const INVOICE_STATUSES = {
   unpaid: { label: "Unpaid", tone: "danger" },

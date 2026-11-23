@@ -38,7 +38,7 @@ export default async function PortalRxPage({ params }: { params: Promise<{ id: s
   };
 
   return (
-    <div className="min-h-screen bg-shell px-4 py-6 print:bg-white print:p-0">
+    <div className="theme-madhaav min-h-screen bg-shell px-4 py-6 text-text print:bg-white print:p-0">
       <div className="mx-auto max-w-3xl">
         <div className="mb-4 flex justify-between print:hidden">
           <BackLink href="/p">My record</BackLink>

@@ -34,7 +34,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       {sp.placed && <div role="status" className="rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-3 text-sm text-status-completed">Order placed. We&apos;ll tell you when it&apos;s ready to collect.</div>}
-      {sp.paid && <div role="status" className="rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-3 text-sm text-peacock-deep">Thank you! We&apos;re confirming your payment; this page updates in a moment.</div>}
+      {sp.paid && <div role="status" className="rounded-[var(--radius-control)] bg-primary-tint px-4 py-3 text-sm text-peacock-deep">Thank you! We&apos;re confirming your payment; this page updates in a moment.</div>}
       <BackLink href="/p/shop">Shop</BackLink>
       <Card>
         <CardHeader eyebrow="Shop" title="My orders" />

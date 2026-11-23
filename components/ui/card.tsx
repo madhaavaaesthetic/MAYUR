@@ -41,7 +41,7 @@ export function Badge({
 }) {
   const tones = {
     neutral: "bg-surface-sunken text-text-muted",
-    info: "bg-[#E3EEF9] text-peacock-deep",
+    info: "bg-primary-tint text-peacock-deep",
     success: "bg-status-completed-tint text-status-completed",
     warning: "bg-status-scheduled-tint text-status-scheduled",
     danger: "bg-status-no-show-tint text-status-no-show",

@@ -12,6 +12,7 @@ import { PrintButton } from "../../../billing/invoice-actions";
 import { quoteCatalog } from "../../data";
 import { QuotationBuilder, QuoteStatusActions } from "../../widgets";
 import { BackLink } from "@/components/ui/back-link";
+import { DocumentFooter, MadhaavLetterhead } from "@/components/brand/madhaav";
 
 export const metadata: Metadata = { title: "Quotation" };
 
@@ -48,20 +49,20 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_360px] print:block">
-      <Card className="p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
+      <Card className="theme-madhaav p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <BackLink href={q.enquiry_id ? `/enquiries/${q.enquiry_id}` : "/enquiries"}>{q.enquiry_id ? "Enquiry" : "Enquiries"}</BackLink>
           <PrintButton />
         </div>
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
-          <div>
-            <p className="text-lg font-semibold">{biz?.name ?? biz?.legal_name}</p>
-            <p className="text-sm text-text-muted">{branch?.name}</p>
-            {addr && <p className="max-w-xs text-xs text-text-muted">{addr}</p>}
-            {branch?.phone && <p className="text-xs text-text-muted">{formatPhone(branch.phone)}</p>}
-          </div>
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-primary/70 pb-4">
+          <MadhaavLetterhead
+            legalName={biz?.legal_name || biz?.name || "Madhaav Aesthetic"}
+            branchName={branch?.name}
+            address={addr}
+            contact={branch?.phone ? formatPhone(branch.phone) : null}
+          />
           <div className="text-right text-sm">
-            <p className="text-xs font-semibold uppercase tracking-widest text-text-muted">Quotation</p>
+            <p className="font-display text-2xl text-primary">Quotation</p>
             <p className="font-semibold">
               {q.number} · v{q.version}
             </p>
@@ -70,7 +71,7 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
           </div>
         </header>
         <div className="mt-4 text-sm">
-          <p className="text-xs uppercase tracking-wide text-text-muted">Prepared for</p>
+          <p className="eyebrow">Prepared for</p>
           <p className="font-semibold">{patient ? `${patient.full_name} (${patient.code})` : enquiry?.name}</p>
           <p className="text-text-muted">{formatPhone(patient?.phone ?? enquiry?.phone ?? null)}</p>
         </div>
@@ -115,11 +116,16 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
           <dd className="border-t border-border pt-1 text-right font-semibold">{formatINR(q.total_paise)}</dd>
         </dl>
         {q.notes && <p className="mt-5 whitespace-pre-wrap text-sm">{q.notes}</p>}
-        <p className="mt-6 text-xs text-text-muted">
-          Prices include GST where applicable; the final invoice shows the tax breakup. Treatment is subject to the doctor&apos;s assessment and informed consent. This quotation is
-          valid until {formatDate(q.valid_till)}.{branch?.gstin ? ` GSTIN ${branch.gstin}.` : ""}
-        </p>
-        <p className="mt-2 text-xs text-text-muted">Prepared by {(q.creator as { full_name: string } | null)?.full_name ?? "—"}</p>
+        <DocumentFooter
+          note={
+            <>
+              Prices include GST where applicable; the final invoice shows the tax breakup. Treatment is subject to the doctor&apos;s assessment and informed consent. This quotation is
+              valid until {formatDate(q.valid_till)}.{branch?.gstin ? ` GSTIN ${branch.gstin}.` : ""} EMI is available through our financing partner; ask the front desk.
+              <br />
+              Prepared by {(q.creator as { full_name: string } | null)?.full_name ?? "—"}
+            </>
+          }
+        />
       </Card>
 
       <div className="flex flex-col gap-5 print:hidden">

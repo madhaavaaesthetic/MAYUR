@@ -2521,6 +2521,188 @@ export type Database = {
           },
         ]
       }
+      emi_installments: {
+        Row: {
+          amount_paise: number
+          due_date: string
+          id: string
+          note: string | null
+          paid_on: string | null
+          plan_id: string
+          reference: string | null
+          reminded_stage: number
+          seq: number
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          amount_paise: number
+          due_date: string
+          id?: string
+          note?: string | null
+          paid_on?: string | null
+          plan_id: string
+          reference?: string | null
+          reminded_stage?: number
+          seq: number
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount_paise?: number
+          due_date?: string
+          id?: string
+          note?: string | null
+          paid_on?: string | null
+          plan_id?: string
+          reference?: string | null
+          reminded_stage?: number
+          seq?: number
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emi_installments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "emi_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emi_installments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emi_plans: {
+        Row: {
+          branch_id: string
+          business_id: string
+          closed_reason: string | null
+          created_at: string
+          created_by: string | null
+          down_payment_paise: number
+          emi_paise: number
+          financed_paise: number
+          first_due_date: string
+          id: string
+          interest_pct: number
+          invoice_id: string
+          notes: string | null
+          patient_id: string
+          payment_id: string | null
+          processing_fee_paise: number
+          provider: string
+          reference_no: string
+          status: string
+          tenure_months: number
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          closed_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          down_payment_paise?: number
+          emi_paise: number
+          financed_paise: number
+          first_due_date: string
+          id?: string
+          interest_pct?: number
+          invoice_id: string
+          notes?: string | null
+          patient_id: string
+          payment_id?: string | null
+          processing_fee_paise?: number
+          provider: string
+          reference_no: string
+          status?: string
+          tenure_months: number
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          closed_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          down_payment_paise?: number
+          emi_paise?: number
+          financed_paise?: number
+          first_due_date?: string
+          id?: string
+          interest_pct?: number
+          invoice_id?: string
+          notes?: string | null
+          patient_id?: string
+          payment_id?: string | null
+          processing_fee_paise?: number
+          provider?: string
+          reference_no?: string
+          status?: string
+          tenure_months?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emi_plans_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "emi_plans_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emi_plans_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emi_plans_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emi_plans_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emi_plans_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emi_plans_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enquiries: {
         Row: {
           branch_id: string
@@ -8925,6 +9107,10 @@ export type Database = {
       check_in: { Args: { p_branch: string }; Returns: string }
       check_out: { Args: { p_handover: string }; Returns: undefined }
       close_day: { Args: { p_branch: string; p_day: string }; Returns: Json }
+      close_emi_plan: {
+        Args: { p_plan: string; p_reason: string; p_status: string }
+        Returns: undefined
+      }
       complete_audit: {
         Args: { p_audit: string; p_results: Json }
         Returns: undefined
@@ -9118,6 +9304,17 @@ export type Database = {
         }
         Returns: string
       }
+      record_payment_with_emi: {
+        Args: {
+          p_branch: string
+          p_emi: Json
+          p_invoice: string
+          p_notes?: string
+          p_patient: string
+          p_splits: Json
+        }
+        Returns: string
+      }
       record_session_completion: {
         Args: {
           p_body_parts: string[]
@@ -9272,6 +9469,16 @@ export type Database = {
         Returns: undefined
       }
       toggle_break: { Args: { p_batch: number }; Returns: string }
+      update_emi_installment: {
+        Args: {
+          p_installment: string
+          p_note: string
+          p_paid_on: string
+          p_reference: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       update_incident: {
         Args: {
           p_incident: string

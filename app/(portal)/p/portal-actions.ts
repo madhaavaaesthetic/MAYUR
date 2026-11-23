@@ -321,3 +321,83 @@ export async function requestMyData(kind: "correction" | "erasure", notes: strin
   revalidatePath("/p/me");
   return { ok: "Request sent. The clinic will respond within 30 days." };
 }
+
+// ───────────── Health details (self-declared; reception reviews before the visit) ─────────────
+
+export async function saveMyHealth(raw: Record<string, string>): Promise<Result & { fieldErrors?: Record<string, string> }> {
+  const me = await currentPatient();
+  if (!me) return SIGNED_OUT;
+  const { healthSchema, healthErrors, healthRow, zodErrors } = await import("@/lib/portal-health");
+  const values = Object.fromEntries(Object.entries(raw ?? {}).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 1200) : ""]));
+  const admin = createAdminClient();
+  const { data: p } = await admin.from("patients").select("gender").eq("id", me.patientId).single();
+  // Gender is part of the identity record (changed by reception); use the stored one when it's set.
+  if (p?.gender) values.gender = p.gender;
+  const parsed = healthSchema.safeParse(values);
+  const mh = healthErrors(values);
+  if (!parsed.success || Object.keys(mh).length) return { fieldErrors: { ...mh, ...(parsed.success ? {} : zodErrors(parsed.error)) } };
+  const { error } = await admin
+    .from("patients")
+    .update({
+      medical_history: healthRow(parsed.data),
+      ...(p?.gender ? {} : { gender: parsed.data.gender }),
+      medical_history_declared_at: new Date().toISOString(),
+      medical_history_declared_by: null,
+      medical_history_reviewed_at: null,
+      medical_history_reviewed_by: null,
+    })
+    .eq("id", me.patientId);
+  if (error) return { error: "Couldn't save your health details. Please try again." };
+  revalidatePath("/p", "layout");
+  return { ok: "Saved. The clinic will go over this with you at your visit." };
+}
+
+// ───────────── Consent forms signed on the patient's own phone ─────────────
+
+const signInput = z.object({
+  documentId: uuid,
+  signerName: z.string().trim().min(2, "Type your full name.").max(120),
+  signerRelation: z.enum(["parent", "guardian", "spouse", "other"]).optional(),
+  agree: z.literal(true, { message: "Tick that you have read and understood the form." }),
+  // The pad keeps at most 60 strokes of ~1500 points each; anything bigger did not come from it.
+  strokes: z.array(z.array(z.number().min(0).max(1)).max(3200)).min(1, "Please sign in the box.").max(60),
+});
+
+export async function signMyConsent(raw: z.infer<typeof signInput>): Promise<Result> {
+  const me = await currentPatient();
+  if (!me) return SIGNED_OUT;
+  const parsed = signInput.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const v = parsed.data;
+  const { pendingConsents } = await import("@/lib/portal-consents");
+  const pending = (await pendingConsents(me.patientId, me.patient.business_id)).find((d) => d.id === v.documentId);
+  if (!pending) return { error: "This form is already signed or no longer needed. Reload the page." };
+  const forOther = me.selfId !== me.patientId;
+  if (forOther && !v.signerRelation) return { error: "Choose how you are related to the patient." };
+  const h = await headers();
+  const { hashIp } = await import("@/lib/auth/portal");
+  const { error } = await createAdminClient()
+    .from("consent_acceptances")
+    .insert({
+      business_id: me.patient.business_id,
+      branch_id: pending.appointment?.branch_id ?? me.patient.registered_branch_id,
+      patient_id: me.patientId,
+      consent_document_id: pending.id,
+      method: "signature",
+      evidence: {
+        strokes: v.strokes.map((s) => s.map((n) => Math.round(n * 10000) / 10000)),
+        via: "patient_portal",
+        signed_by_patient_id: me.selfId,
+        ip_hash: await hashIp(h.get("cf-connecting-ip") ?? null),
+        user_agent: (h.get("user-agent") ?? "").slice(0, 160),
+        document_version: pending.version,
+      },
+      signer_name: v.signerName,
+      signer_relation: forOther ? v.signerRelation! : "self",
+      appointment_id: pending.appointment?.id ?? null,
+      captured_by: null,
+    });
+  if (error) return { error: "Couldn't save your signature. Please try again." };
+  revalidatePath("/p", "layout");
+  return { ok: "Signed. Thank you." };
+}

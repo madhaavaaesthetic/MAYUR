@@ -11,7 +11,7 @@ import { addDays, zonedToUtcIso, zonedToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CloseDayButton } from "./close-day";
 import { DayClosePanel } from "./day-close-panel";
-import { CollectionTab, CreditNotesTab, PaymentsTab } from "./tabs";
+import { CollectionTab, CreditNotesTab, EmiTab, PaymentsTab } from "./tabs";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -32,7 +32,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const today = zonedToday(tz);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : today;
   const status = FILTERS.some((f) => f.key === sp.status) ? sp.status! : "";
-  const tab = (["invoices", "payments", "credit_notes", "collection"] as const).find((t) => t === sp.tab) ?? "invoices";
+  const tab = (["invoices", "payments", "credit_notes", "collection", "emi"] as const).find((t) => t === sp.tab) ?? "invoices";
   const isDate = (v?: string) => !!v && /^d{4}-d{2}-d{2}$/.test(v);
   const rangeFrom = isDate(sp.from) ? sp.from! : `${today.slice(0, 8)}01`;
   const rangeTo = isDate(sp.to) ? sp.to! : today;
@@ -202,6 +202,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             ["payments", "Payment transactions"],
             ["credit_notes", "Credit notes"],
             ["collection", "Total collection"],
+            ["emi", "EMI"],
           ] as const
         ).map(([k, l]) => (
           <Link key={k} href={href({ tab: k === "invoices" ? "" : k })} className={cn("rounded-full px-3.5 py-1 font-semibold", tab === k ? "bg-surface text-text shadow-sm" : "text-text-muted")}>
@@ -263,6 +264,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {tab === "payments" && <PaymentsTab branchIds={branchIds} date={date} showBranch={!branch} />}
       {tab === "credit_notes" && <CreditNotesTab branchIds={branchIds} date={date} />}
       {tab === "collection" && <CollectionTab branchIds={branchIds} from={rangeFrom} to={rangeTo} />}
+      {tab === "emi" && <EmiTab branchIds={branchIds} showBranch={!branch} />}
 
       {can(ctx, "billing", "export") && (
         <Card className="mt-5">

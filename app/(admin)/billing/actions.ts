@@ -163,8 +163,19 @@ export async function startInvoicePackages(invoiceId: string): Promise<{ error?:
 
 const splitInput = z.object({
   method: z.enum(MANUAL_METHODS as [string, ...string[]]),
-  amountPaise: z.number().int().positive("Amounts must be more than zero"),
+  amountPaise: z.number().int().positive("Amounts must be more than zero").max(1_000_000_000),
   txnRef: z.string().trim().max(80).nullable(),
+});
+
+const emiInput = z.object({
+  provider: z.string().trim().min(2, "Choose the EMI provider").max(60),
+  referenceNo: z.string().trim().min(3, "Enter the EMI loan / application reference number").max(60),
+  tenureMonths: z.number().int().min(1).max(60),
+  emiPaise: z.number().int().positive("Enter the monthly EMI amount").max(1_000_000_000),
+  interestPct: z.number().min(0).max(60),
+  processingFeePaise: z.number().int().min(0).max(100_000_000),
+  firstDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the first instalment date"),
+  notes: z.string().trim().max(300),
 });
 
 export async function recordPayment(raw: {
@@ -173,11 +184,45 @@ export async function recordPayment(raw: {
   invoiceId: string | null;
   splits: { method: string; amountPaise: number; txnRef: string | null }[];
   notes: string | null;
+  emi?: z.input<typeof emiInput> | null;
 }): Promise<{ error?: string; receipt?: string }> {
   const ctx = await requireStaff();
   if (!can(ctx, "billing", "create")) return { error: "You don't have permission to take payments." };
   const splits = z.array(splitInput).min(1, "Add a payment method").max(10).safeParse(raw.splits);
   if (!splits.success) return { error: splits.error.issues[0]?.message };
+  const emiLines = splits.data.filter((s) => s.method === "emi");
+  if (emiLines.length) {
+    // EMI: reception, accountant and managers (billing.edit); one EMI line, against an invoice, with its details.
+    if (!can(ctx, "billing", "edit")) return { error: "Only reception, accounts or a manager can set up EMI." };
+    if (!raw.invoiceId) return { error: "EMI can only be used against an invoice." };
+    if (emiLines.length > 1) return { error: "Use one EMI line only." };
+    const emi = emiInput.safeParse(raw.emi);
+    if (!emi.success) return { error: emi.error.issues[0]?.message ?? "Fill in the EMI details." };
+    const supabase = await createClient();
+    const { data: paymentId, error } = await supabase.rpc("record_payment_with_emi", {
+      p_branch: uuid.parse(raw.branchId),
+      p_patient: uuid.parse(raw.patientId),
+      p_invoice: uuid.parse(raw.invoiceId),
+      p_splits: splits.data.map((s) => ({ method: s.method, amount_paise: s.amountPaise, txn_ref: s.method === "emi" ? emi.data.referenceNo : s.txnRef })),
+      p_emi: {
+        provider: emi.data.provider,
+        reference_no: emi.data.referenceNo,
+        tenure_months: emi.data.tenureMonths,
+        emi_paise: emi.data.emiPaise,
+        interest_pct: emi.data.interestPct,
+        processing_fee_paise: emi.data.processingFeePaise,
+        first_due_date: emi.data.firstDueDate,
+        notes: emi.data.notes,
+      },
+      p_notes: raw.notes?.trim().slice(0, 300) || (null as unknown as string),
+    });
+    if (error || !paymentId) return { error: friendly(error, "Couldn't record the EMI payment.") };
+    const { data: pay } = await supabase.from("payments").select("receipt_number").eq("id", paymentId).single();
+    revalidatePath(`/billing/${raw.invoiceId}`);
+    revalidatePath("/billing");
+    revalidatePath(`/patients/${raw.patientId}`);
+    return { receipt: pay?.receipt_number };
+  }
   // Accountant SOP 7.2: verify every digital payment by its transaction reference.
   const unverified = splits.data.find((s) => ["upi", "card", "bank"].includes(s.method) && (s.txnRef ?? "").length < 4);
   if (unverified) return { error: `Enter the ${unverified.method.toUpperCase()} transaction reference (UTR / approval code) to confirm the payment went through.` };
@@ -371,5 +416,36 @@ export async function waiveBilling(appointmentId: string, reason: string): Promi
   const { error } = await supabase.rpc("waive_billing", { p_appointment: uuid.parse(appointmentId), p_reason: reason.slice(0, 300) });
   if (error) return { error: friendly(error, "Couldn't record the reason.") };
   revalidatePath("/billing");
+  return {};
+}
+
+/** Mark an EMI instalment paid / missed / due (billing.edit) or waived (billing.approve). */
+export async function updateEmiInstalment(raw: { id: string; status: string; paidOn: string; reference: string; note: string }): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  const status = z.enum(["due", "paid", "missed", "waived"]).safeParse(raw.status);
+  if (!status.success) return { error: "Choose a status." };
+  if (!can(ctx, "billing", status.data === "waived" ? "approve" : "edit")) return { error: "You don't have permission to update EMI instalments." };
+  if (status.data === "paid" && !/^\d{4}-\d{2}-\d{2}$/.test(raw.paidOn)) return { error: "Enter the date it was paid." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_emi_installment", {
+    p_installment: uuid.parse(raw.id),
+    p_status: status.data,
+    p_paid_on: (status.data === "paid" ? raw.paidOn : null) as string,
+    p_reference: raw.reference.trim().slice(0, 80),
+    p_note: raw.note.trim().slice(0, 300),
+  });
+  if (error) return { error: friendly(error, "Couldn't update the instalment.") };
+  revalidatePath("/billing", "layout");
+  return {};
+}
+
+/** Managers close (foreclosed) or cancel (entered by mistake) an EMI plan. */
+export async function closeEmiPlan(planId: string, status: "closed" | "cancelled", reason: string): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "approve")) return { error: "Only a manager can close or cancel an EMI plan." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_emi_plan", { p_plan: uuid.parse(planId), p_status: status, p_reason: reason.trim().slice(0, 300) });
+  if (error) return { error: friendly(error, "Couldn't update the EMI plan.") };
+  revalidatePath("/billing", "layout");
   return {};
 }

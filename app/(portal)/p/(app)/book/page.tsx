@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Book a visit" };
 const uuid = /^[0-9a-f-]{36}$/i;
 
 /** PRD §6.15 booking: clinic → service → doctor (or anyone free) → day and time → confirm. */
-export default async function BookPage({ searchParams }: { searchParams: Promise<{ branch?: string; service?: string; staff?: string }> }) {
+export default async function BookPage({ searchParams }: { searchParams: Promise<{ branch?: string; service?: string; staff?: string; welcome?: string }> }) {
   const sp = await searchParams;
   const me = await requirePatient();
   const db = createAdminClient();
@@ -63,6 +63,14 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
+      {sp.welcome === "1" && (
+        <div role="status" className="rounded-[var(--radius-card)] bg-peacock-gradient p-5 text-white">
+          <p className="font-display text-xl">Welcome to Madhaav Aesthetic, {me.patient.full_name.split(" ")[0]}!</p>
+          <p className="mt-1 text-sm text-white/90">
+            Your account is ready{me.patient.code ? <> (patient ID <span className="font-mono">{me.patient.code}</span>)</> : null}. Pick a time for your visit below. If you are already at the clinic, let the reception know you have signed up.
+          </p>
+        </div>
+      )}
       <h1 className="font-display text-2xl">Book a visit</h1>
       {me.profiles.length > 1 && <p className="-mt-3 text-sm text-text-muted">Booking for {me.patient.full_name}. Switch profile at the top to book for someone else.</p>}
 

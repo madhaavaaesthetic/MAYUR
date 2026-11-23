@@ -414,7 +414,7 @@ function PatientPicker({ patient, onPick, locked }: { patient: PatientPick | nul
   if (patient) {
     return (
       <Field label="Patient" htmlFor="inv-patient" required>
-        <div id="inv-patient" className="flex h-10 items-center justify-between rounded-[var(--radius-control)] border border-primary bg-[#E3EEF9] px-3 text-sm">
+        <div id="inv-patient" className="flex h-10 items-center justify-between rounded-[var(--radius-control)] border border-primary bg-primary-tint px-3 text-sm">
           <span className="truncate">
             <span className="font-semibold">{patient.name}</span> <span className="font-mono text-xs text-text-muted">{patient.code}</span>
           </span>

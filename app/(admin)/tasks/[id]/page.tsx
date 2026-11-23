@@ -82,7 +82,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               <Badge tone={st.tone}>{st.label}</Badge>
             </div>
           </div>
-          {t.instructions && <p className="mt-4 whitespace-pre-line rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-3 text-sm text-text">{t.instructions}</p>}
+          {t.instructions && <p className="mt-4 whitespace-pre-line rounded-[var(--radius-control)] bg-primary-tint px-4 py-3 text-sm text-text">{t.instructions}</p>}
           {!!(details.steps?.length || details.parameters?.length) && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {details.steps?.length ? (

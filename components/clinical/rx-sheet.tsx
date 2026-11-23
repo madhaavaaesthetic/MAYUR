@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { DocumentFooter, MadhaavLetterhead } from "@/components/brand/madhaav";
 import type { RxItem } from "@/lib/clinical";
 import { ageFrom, formatDate, formatPhone } from "@/lib/utils";
 
@@ -22,18 +22,17 @@ export function RxSheet({ d }: { d: RxSheetData }) {
   const addr = [d.branch.address?.line1, d.branch.address?.locality, d.branch.address?.city, d.branch.address?.state, d.branch.address?.postal_code].filter(Boolean).join(", ");
   const age = ageFrom(d.patient.date_of_birth);
   return (
-    <div className="bg-white text-[13px] text-text">
-      <header className="flex items-start justify-between gap-6 border-b-2 border-peacock pb-4">
-        <div>
-          <Image src="/logo.png" alt="" width={1812} height={868} className="mb-1 h-auto w-32" />
-          <p className="font-semibold">{d.business}</p>
-          <p className="text-xs text-text-muted">{d.branch.name}</p>
-          {addr && <p className="max-w-xs text-xs text-text-muted">{addr}</p>}
-          <p className="text-xs text-text-muted">{[d.branch.phone ? formatPhone(d.branch.phone) : null, d.branch.email].filter(Boolean).join(" · ")}</p>
-        </div>
+    <div className="theme-madhaav bg-white text-[13px] text-text">
+      <header className="flex items-start justify-between gap-6 border-b-2 border-primary/70 pb-4">
+        <MadhaavLetterhead
+          legalName={d.business}
+          branchName={d.branch.name}
+          address={addr}
+          contact={[d.branch.phone ? formatPhone(d.branch.phone) : null, d.branch.email].filter(Boolean).join(" · ")}
+        />
         {d.doctor && (
           <div className="text-right">
-            <p className="font-display text-lg">{d.doctor.full_name}</p>
+            <p className="font-display text-lg text-primary">{d.doctor.full_name}</p>
             {d.doctor.specialization && <p className="text-xs text-text-muted">{d.doctor.specialization}</p>}
             {d.doctor.registration_no && <p className="text-xs text-text-muted">Reg. no. {d.doctor.registration_no}</p>}
           </div>
@@ -57,7 +56,7 @@ export function RxSheet({ d }: { d: RxSheetData }) {
         </p>
       )}
 
-      <p className="mt-2 font-display text-3xl text-peacock">℞</p>
+      <p className="mt-2 font-display text-3xl text-primary">℞</p>
       <ol className="mt-1 flex flex-col gap-2">
         {d.items.map((i, n) => (
           <li key={n} className="flex gap-3 border-b border-border/60 pb-2">
@@ -93,6 +92,7 @@ export function RxSheet({ d }: { d: RxSheetData }) {
       <div className="mt-12 flex justify-end">
         <div className="w-56 border-t border-text pt-1 text-center text-xs text-text-muted">{d.doctor ? d.doctor.full_name : "Doctor"} (signature)</div>
       </div>
+      <DocumentFooter note="Take medicines only as prescribed. If you notice any reaction, stop and call the clinic. This prescription is valid for the treatment above only." />
     </div>
   );
 }

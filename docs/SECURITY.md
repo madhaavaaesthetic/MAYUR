@@ -42,3 +42,20 @@ Patients reach only their own data through `app.patient_id()` (the signed-in pat
 5. Webhook with a wrong signature is rejected (401) and changes nothing.
 6. Uploads: only JPEG / PNG / WebP under the size limits are accepted.
 7. Run `scripts/security-audit.sql` and `pnpm audit --prod`.
+
+## Second pass (23 Nov 2026)
+
+Fixed:
+- **Open redirect on staff login**: `?next=/\evil.com` passed the old `//` check (browsers treat `/\` like `//`). `next` must now be a same-site path with no backslash, whitespace or second leading slash.
+- **CSV formula injection in the HR attendance export**: cells starting with `= + - @` are prefixed with `'` (the other exports already used `toCsv`).
+- **Calendar drag**: dropping a booking crashed on the client and nothing moved; fixed and covered by a browser test.
+
+Checked, no change needed: secrets only in git-ignored files and Worker secrets (git history has only `.env.example` placeholders); `pnpm audit --prod` clean; no raw HTML rendering anywhere (the QR poster draws SVG rects, no `dangerouslySetInnerHTML`); storage buckets private or type/size-limited, SOP bucket has no write policy; upload actions re-check type and size on the server.
+
+New surfaces and how they are protected:
+- `/p/join` (public): SMS code required before anything is saved; single-use 30-minute ticket bound to the verified number; per-number, per-network and clinic-wide caps on codes to new numbers; honeypot field; existing numbers are signed in, not revealed. **Add Cloudflare Turnstile** here once a site key is created.
+- `/p/invoice/[id]`: invoice is read with the service key only after checking it belongs to the active portal profile and is not void.
+- `/p/consents`: only forms the patient's upcoming visits need can be signed; signature size is bounded; evidence records portal, signer profile, hashed IP and user agent.
+- EMI RPCs: `billing_gate` per branch; waiving and closing need `billing.approve`; patients can only read their own plans.
+
+Dashboard toggles still to switch on (client): Auth → leaked-password protection.

@@ -11,6 +11,7 @@ import { addDays, minutesLabel, weekdayOf, zonedParts, zonedToday, zonedToUtcIso
 import { cn } from "@/lib/utils";
 import { ApptCard, type Appt } from "./appt-card";
 import { DayBoard } from "./day-board";
+import { WeekBoard } from "./week-board";
 
 export const metadata: Metadata = { title: "Appointments" };
 
@@ -194,7 +195,14 @@ export default async function AppointmentsPage({
       ) : view === "month" ? (
         <MonthView appts={appts} monthStart={monthStart} monthEnd={monthEnd} today={today} dateHref={(d) => href({ date: d, view: "day" })} />
       ) : (
-        <WeekView appts={appts} from={from} today={today} dateHref={(d) => href({ date: d, view: "day" })} />
+        <WeekBoard
+          appts={appts}
+          from={from}
+          today={today}
+          dayHref={Object.fromEntries(Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => [d, href({ date: d, view: "day" })]))}
+          canEdit={can(ctx, "appointments", "edit")}
+          canManual={can(ctx, "appointments", "manual_slot")}
+        />
       )}
 
       <Card className="sticky bottom-3 mt-4 flex flex-wrap items-center gap-2 p-3 text-xs">
@@ -279,35 +287,6 @@ async function DayView({ appts, branchId, date, canEdit, canManual }: { appts: A
   );
 }
 
-function WeekView({ appts, from, today, dateHref }: { appts: Appt[]; from: string; today: string; dateHref: (d: string) => string }) {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-  return (
-    <Card className="overflow-x-auto">
-      <div className="grid min-w-[900px] grid-cols-7 divide-x divide-border">
-        {days.map((d) => {
-          const items = appts.filter((a) => a.date === d).sort((a, b) => a.start - b.start);
-          const dt = new Date(`${d}T12:00:00Z`);
-          return (
-            <div key={d} className="min-h-72">
-              <Link
-                href={dateHref(d)}
-                className={cn("block border-b border-border px-3 py-2 text-center text-sm hover:bg-shell", d === today && "bg-[#E3EEF9] font-semibold text-peacock-deep")}
-              >
-                {dt.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" })} {dt.getUTCDate()}
-              </Link>
-              <div className="flex flex-col gap-1.5 p-2">
-                {items.map((a) => (
-                  <ApptCard key={a.id} a={a} />
-                ))}
-                {items.length === 0 && <p className="py-4 text-center text-xs text-text-faint">—</p>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
 
 function ListView({ appts, showBranch, canApprove }: { appts: Appt[]; showBranch: boolean; canApprove: boolean }) {
   if (appts.length === 0) {

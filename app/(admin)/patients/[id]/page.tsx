@@ -525,7 +525,7 @@ export default async function PatientPage({
               <ul className="divide-y divide-border">
                 {consentData.acceptances.map((a) => {
                   const doc = a.consent_documents as { title: string; version: number; status: string } | null;
-                  const ev = (a.evidence ?? {}) as { strokes?: number[][]; phone_masked?: string };
+                  const ev = (a.evidence ?? {}) as { strokes?: number[][]; phone_masked?: string; via?: string };
                   return (
                     <li key={a.id} className="flex flex-wrap items-center gap-4 px-5 py-3.5">
                       <div className="min-w-0 flex-1">
@@ -536,8 +536,8 @@ export default async function PatientPage({
                         <p className="text-xs text-text-muted">
                           {formatDateTime(a.accepted_at)} · {CONSENT_METHODS[a.method as keyof typeof CONSENT_METHODS] ?? a.method}
                           {ev.phone_masked ? ` (${ev.phone_masked})` : ""} · signed by {a.signer_name}
-                          {a.signer_relation !== "self" ? ` (${SIGNER_RELATIONS[a.signer_relation as keyof typeof SIGNER_RELATIONS] ?? a.signer_relation})` : ""} · recorded by{" "}
-                          {(a.captured as { full_name: string } | null)?.full_name ?? "staff"}
+                          {a.signer_relation && a.signer_relation !== "self" ? ` (${SIGNER_RELATIONS[a.signer_relation as keyof typeof SIGNER_RELATIONS] ?? a.signer_relation})` : ""} ·{" "}
+                          {ev.via === "patient_portal" ? "signed on the patient portal" : <>recorded by {(a.captured as { full_name: string } | null)?.full_name ?? "staff"}</>}
                           {(a.branches as { code: string } | null)?.code ? ` at ${(a.branches as { code: string }).code}` : ""}
                         </p>
                       </div>

@@ -64,7 +64,7 @@ function CompletePanel({
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-xs",
                   b.id === parent.id && "font-semibold",
-                  parts.has(b.id) ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border bg-surface text-text-muted hover:text-text",
+                  parts.has(b.id) ? "border-primary bg-primary-tint text-peacock-deep" : "border-border bg-surface text-text-muted hover:text-text",
                 )}
               >
                 {b.name}

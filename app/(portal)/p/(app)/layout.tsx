@@ -1,13 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { BottomNav, ProfileSwitcher, PwaSupport } from "@/components/portal/widgets";
 import { portalSettings, requirePatient } from "@/lib/portal";
+import { MadhaavLogo } from "@/components/brand/madhaav";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { manifest: "/p/manifest.webmanifest", appleWebApp: { capable: true, title: "MAYUR", statusBarStyle: "default" } };
-export const viewport: Viewport = { themeColor: "#0a4db3" };
+export const metadata: Metadata = {
+  title: { default: "Madhaav Aesthetic", template: "%s · Madhaav Aesthetic" },
+  manifest: "/p/manifest.webmanifest",
+  icons: { icon: "/p/icon-192.png", apple: "/p/icon-192.png" },
+  appleWebApp: { capable: true, title: "Madhaav", statusBarStyle: "default" },
+};
+export const viewport: Viewport = { themeColor: "#c8321f" };
 
 /** Patient portal shell: header (family switcher, notifications), bottom navigation, PWA install. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -17,11 +22,11 @@ export default async function PortalLayout({ children }: { children: React.React
     portalSettings(me.patient.business_id),
   ]);
   return (
-    <div className="min-h-screen bg-shell pb-20">
+    <div className="theme-madhaav min-h-screen bg-shell pb-20 text-text">
       <header className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
           <Link href="/p" aria-label="Home">
-            <Image src="/logo.png" alt="MAYUR" width={1812} height={868} priority className="h-auto w-24" />
+            <MadhaavLogo priority className="w-28" />
           </Link>
           <div className="flex items-center gap-3">
             <PwaSupport />

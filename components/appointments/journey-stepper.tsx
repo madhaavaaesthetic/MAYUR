@@ -17,7 +17,7 @@ export function JourneyStepper({ steps }: { steps: JourneyStep[] }) {
               className={cn(
                 "flex min-w-[112px] flex-col gap-0.5 rounded-[var(--radius-control)] border px-2.5 py-2 text-xs",
                 state === "done" && "border-status-completed/30 bg-status-completed-tint text-status-completed",
-                state === "next" && "border-primary bg-[#E3EEF9] text-peacock-deep",
+                state === "next" && "border-primary bg-primary-tint text-peacock-deep",
                 state === "todo" && "border-border bg-surface text-text-muted",
               )}
             >

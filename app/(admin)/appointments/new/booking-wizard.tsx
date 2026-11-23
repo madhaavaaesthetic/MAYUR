@@ -135,7 +135,7 @@ export function BookingWizard({
                           key={s.id}
                           className={cn(
                             "flex cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-sm",
-                            serviceIds.includes(s.id) ? "border-primary bg-[#E3EEF9]" : "border-border hover:border-accent",
+                            serviceIds.includes(s.id) ? "border-primary bg-primary-tint" : "border-border hover:border-accent",
                           )}
                         >
                           <span className="flex items-center gap-2">
@@ -324,7 +324,7 @@ export function BookingWizard({
                   {i < step ? <Check className="size-3.5" aria-hidden /> : i + 1}
                 </span>
                 <span className={i === step ? "font-semibold text-text" : "text-text-muted"}>{label}</span>
-                {i === step && <span className="ml-auto rounded-full bg-[#E3EEF9] px-2 text-[10px] font-semibold uppercase text-peacock-deep">Current</span>}
+                {i === step && <span className="ml-auto rounded-full bg-primary-tint px-2 text-[10px] font-semibold uppercase text-peacock-deep">Current</span>}
               </li>
             ))}
           </ol>
@@ -419,7 +419,7 @@ function PatientStep({
       </div>
 
       {patient && (
-        <div className="mb-4 flex items-center justify-between rounded-[var(--radius-control)] border border-primary bg-[#E3EEF9] px-3 py-2 text-sm">
+        <div className="mb-4 flex items-center justify-between rounded-[var(--radius-control)] border border-primary bg-primary-tint px-3 py-2 text-sm">
           <span>
             <span className="font-semibold">{patient.name}</span> <span className="font-mono text-xs text-text-muted">{patient.code}</span>
           </span>

@@ -43,6 +43,21 @@ export default async function MePage() {
         <p className="border-t border-border px-5 py-3 text-xs text-text-muted">To keep your account safe, details are changed by the clinic. Send a request below.</p>
       </Card>
 
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <div className="text-sm">
+          <p className="font-semibold">Health details</p>
+          <p className="text-text-muted">Medical conditions, allergies and medicines. Keep these up to date.</p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/p/me/health" className={buttonClass("primary", "sm")}>
+            Update
+          </Link>
+          <Link href="/p/consents" className={buttonClass("secondary", "sm")}>
+            Consent forms
+          </Link>
+        </div>
+      </Card>
+
       <Card>
         <CardHeader eyebrow="Family" title="Family members" />
         <div className="flex flex-col gap-3 px-5 pb-5 text-sm">

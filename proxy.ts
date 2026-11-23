@@ -5,6 +5,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 const PUBLIC_PREFIXES = [
   "/login",
   "/p/login",
+  "/p/join",
   "/api/webhooks/",
   "/api/cron",
   "/api/public/",
@@ -58,7 +59,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
   // Patients live in /p; staff never need it. Each side is bounced to its own home.
   if (isPatient) {
     if (pathname.startsWith("/r/")) return response; // self-reschedule links work signed in too
-    if (pathname === "/p/login" || (!isPortalPath(pathname) && !pathname.startsWith("/api/"))) return go("/p");
+    if (pathname === "/p/login" || pathname === "/p/join" || (!isPortalPath(pathname) && !pathname.startsWith("/api/"))) return go("/p");
     return response;
   }
   if (isPortalPath(pathname) || pathname === "/") return go("/dashboard");

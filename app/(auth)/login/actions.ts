@@ -37,7 +37,8 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   }
 
   const next = parsed.data.next;
-  redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  // Same-site paths only: "//host" and "/\host" are protocol-relative in browsers, so both are refused.
+  redirect(next && /^\/(?![/\\])[^\\\s]*$/.test(next) && next.length <= 500 ? next : "/dashboard");
 }
 
 export async function signOut() {

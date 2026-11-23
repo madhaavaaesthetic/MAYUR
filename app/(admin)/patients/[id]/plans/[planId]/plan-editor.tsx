@@ -165,7 +165,7 @@ export function PlanEditor({
                 <button
                   type="button"
                   onClick={() => setActive(i.key)}
-                  className={cn("flex w-full items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-sm", active === i.key ? "bg-[#E3EEF9] font-semibold text-peacock-deep" : "hover:bg-shell")}
+                  className={cn("flex w-full items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-sm", active === i.key ? "bg-primary-tint font-semibold text-peacock-deep" : "hover:bg-shell")}
                 >
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-peacock text-[11px] font-bold text-white">{n + 1}</span>
                   <span className="truncate">{i.description || "New procedure"}</span>
@@ -200,10 +200,10 @@ export function PlanEditor({
       <div className="flex flex-col gap-3">
         <Card className="p-3">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setPhotoId(null)} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "face_front" ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border")} disabled={ro}>
+            <button type="button" onClick={() => setPhotoId(null)} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "face_front" ? "border-primary bg-primary-tint text-peacock-deep" : "border-border")} disabled={ro}>
               Face diagram
             </button>
-            <button type="button" onClick={() => (setPhotoId(null), setDiagram("scalp_top"))} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "scalp_top" ? "border-primary bg-[#E3EEF9] text-peacock-deep" : "border-border")} disabled={ro}>
+            <button type="button" onClick={() => (setPhotoId(null), setDiagram("scalp_top"))} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "scalp_top" ? "border-primary bg-primary-tint text-peacock-deep" : "border-border")} disabled={ro}>
               Scalp diagram
             </button>
             {photos.map((p) => (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { DocumentFooter, MadhaavLetterhead } from "@/components/brand/madhaav";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -35,21 +35,21 @@ export default async function CreditNotePage({ params }: { params: Promise<{ id:
   const addr = [branch.address?.line1, branch.address?.locality, branch.address?.city, branch.address?.state, branch.address?.postal_code].filter(Boolean).join(", ");
 
   return (
-    <Card className="mx-auto max-w-3xl p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
+    <Card className="theme-madhaav mx-auto max-w-3xl p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
       <div className="mb-6 flex justify-between gap-3 print:hidden">
         <BackLink href={`/billing/${inv.id}`}>Invoice {inv.number}</BackLink>
         <PrintButton />
       </div>
-      <header className="flex flex-wrap items-start justify-between gap-6 border-b border-border pb-5">
-        <div>
-          <Image src="/logo.png" alt="Madhaav Aesthetic" width={1812} height={868} className="mb-2 h-auto w-36" />
-          <p className="font-semibold text-text">{business.legal_name || business.name}</p>
-          <p className="text-sm text-text-muted">{branch.name}</p>
-          {addr && <p className="max-w-sm text-xs text-text-muted">{addr}</p>}
-          {branch.gstin && <p className="mt-1 font-mono text-xs text-text">GSTIN {branch.gstin}</p>}
-        </div>
+      <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-primary/70 pb-5">
+        <MadhaavLetterhead
+          legalName={business.legal_name || business.name}
+          branchName={branch.name}
+          address={addr}
+          contact={[branch.phone ? formatPhone(branch.phone) : null, branch.email].filter(Boolean).join(" · ")}
+          gstin={branch.gstin}
+        />
         <div className="text-right">
-          <p className="font-display text-2xl text-text">Credit Note</p>
+          <p className="font-display text-2xl text-primary">Credit Note</p>
           <p className="mt-1 font-mono text-sm font-semibold text-text">{cn.number}</p>
           <p className="text-sm text-text-muted">{formatDate(cn.note_date)}</p>
           <p className="mt-2 text-xs text-text-muted">
@@ -88,10 +88,14 @@ export default async function CreditNotePage({ params }: { params: Promise<{ id:
         {cn.to_wallet_paise > 0 && <Line label="Refunded to wallet" v={cn.to_wallet_paise} />}
       </dl>
       <p className="mt-4 text-xs text-text-muted">{amountInWords(cn.amount_paise)}</p>
-      <p className="mt-6 text-[11px] text-text-faint">
-        Issued {formatDateTime(cn.created_at)}
-        {cn.creator ? ` by ${(cn.creator as { full_name: string }).full_name}` : ""}. Computer-generated credit note.
-      </p>
+      <DocumentFooter
+        note={
+          <>
+            Issued {formatDateTime(cn.created_at)}
+            {cn.creator ? ` by ${(cn.creator as { full_name: string }).full_name}` : ""}. Computer-generated credit note.
+          </>
+        }
+      />
     </Card>
   );
 }

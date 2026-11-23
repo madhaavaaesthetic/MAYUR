@@ -32,7 +32,8 @@ export function PageSkeleton({ name }: { name: SkeletonName }) {
   return (
     <div role="status" aria-live="polite">
       <span className="sr-only">Loading…</span>
-      <Skeleton name={name} loading fallback={<FallbackBones />}>
+      {/* Patient portal pages use the clinic's warm palette. */}
+      <Skeleton name={name} loading color={name.startsWith("portal") ? "#EFE2D6" : undefined} fallback={<FallbackBones />}>
         {null}
       </Skeleton>
     </div>

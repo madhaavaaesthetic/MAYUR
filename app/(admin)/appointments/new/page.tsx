@@ -68,7 +68,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader eyebrow={`Appointments · ${branch.name}`} title={pkgSession ? "Book package session" : "Book an appointment"} />
-      {pkgSession && <p className="-mt-3 mb-5 rounded-[var(--radius-control)] bg-[#E3EEF9] px-4 py-2.5 text-sm text-peacock-deep">Booking {pkgSession.label}. It will be linked to the package.</p>}
+      {pkgSession && <p className="-mt-3 mb-5 rounded-[var(--radius-control)] bg-primary-tint px-4 py-2.5 text-sm text-peacock-deep">Booking {pkgSession.label}. It will be linked to the package.</p>}
       <BookingWizard
         branch={branch}
         today={zonedToday(branchRow?.timezone ?? "Asia/Kolkata")}

@@ -76,8 +76,8 @@ export function DayBoard({ rows, date, axisStart, span, opens, slotMinutes, brea
     return { row, ...lanes(items) };
   });
 
-  function startFor(e: React.DragEvent<HTMLDivElement>) {
-    const d = drag.current!;
+  // Takes the drag explicitly: onDrop clears drag.current before it computes the new start.
+  function startFor(e: React.DragEvent<HTMLDivElement>, d: Drag) {
     const rect = e.currentTarget.getBoundingClientRect();
     const raw = axisStart + ((e.clientX - rect.left) / rect.width) * span - d.grabOffsetMin;
     const snapped = opens + Math.round((raw - opens) / slotMinutes) * slotMinutes;
@@ -90,8 +90,9 @@ export function DayBoard({ rows, date, axisStart, span, opens, slotMinutes, brea
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    const appt = all.find((x) => x.a.id === d.id)!.a;
-    const start = startFor(e);
+    const appt = all.find((x) => x.a.id === d.id)?.a;
+    if (!appt) return;
+    const start = startFor(e, d);
     if (start === appt.start && row.id === d.fromRow) return;
 
     // Moving within a row keeps the current doctor (the Unassigned row also holds people no longer listed).
@@ -142,13 +143,13 @@ export function DayBoard({ rows, date, axisStart, span, opens, slotMinutes, brea
               <p className="truncate text-[11px] text-text-muted">{row.sub}</p>
             </div>
             <div
-              className={cn("relative flex-1", hover?.rowId === row.id && "bg-[#E3EEF9]/40")}
+              className={cn("relative flex-1", hover?.rowId === row.id && "bg-primary-tint/40")}
               style={{ height: count * LANE + 10 }}
               onDragOver={(e) => {
                 if (!drag.current) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
-                const start = startFor(e);
+                const start = startFor(e, drag.current);
                 if (hover?.rowId !== row.id || hover.start !== start) setHover({ rowId: row.id, start, end: start + drag.current.duration });
               }}
               onDragLeave={(e) => {
