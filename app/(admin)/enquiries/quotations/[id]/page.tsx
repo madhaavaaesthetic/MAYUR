@@ -13,6 +13,7 @@ import { quoteCatalog } from "../../data";
 import { QuotationBuilder, QuoteStatusActions } from "../../widgets";
 import { BackLink } from "@/components/ui/back-link";
 import { DocumentFooter, MadhaavLetterhead } from "@/components/brand/madhaav";
+import { Pencil } from "lucide-react";
 
 export const metadata: Metadata = { title: "Quotation" };
 
@@ -52,7 +53,14 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
       <Card className="theme-madhaav p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <BackLink href={q.enquiry_id ? `/enquiries/${q.enquiry_id}` : "/enquiries"}>{q.enquiry_id ? "Enquiry" : "Enquiries"}</BackLink>
-          <PrintButton />
+          <div className="flex items-center gap-2">
+            {live && can(ctx, "enquiries", "create") && (
+              <a href="#edit-quotation" className={buttonClass("secondary", "sm")}>
+                <Pencil className="size-3.5" aria-hidden /> {q.status === "draft" ? "Edit" : "Revise"}
+              </a>
+            )}
+            <PrintButton />
+          </div>
         </div>
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-primary/70 pb-4">
           <MadhaavLetterhead
@@ -167,8 +175,8 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
           </Card>
         )}
         {live && can(ctx, "enquiries", "create") && (
-          <Card>
-            <CardHeader title={q.status === "draft" ? "Edit draft" : "Revise (new version)"} />
+          <Card id="edit-quotation" className="scroll-mt-24">
+            <CardHeader title={q.status === "draft" ? "Edit draft" : "Revise (new version)"} eyebrow={q.status === "draft" ? "Changes save to this quotation" : "Sent quotations stay as they were; saving makes the next version"} />
             <div className="p-5">
               <QuotationBuilder
                 branchId={q.branch_id}

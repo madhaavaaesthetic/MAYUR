@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bell, ClipboardList, Globe, X } from "lucide-react";
 import { loadNotifications, markNotificationsRead, type NotificationItem } from "@/app/(admin)/notifications/actions";
 import { createClient } from "@/lib/supabase/client";
@@ -145,7 +146,8 @@ export function NotificationBell() {
         )}
       </div>
 
-      {toast && (
+      {/* On <body>: inside the frosted top bar a fixed element is positioned against the bar, not the screen. */}
+      {toast && createPortal(
         <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 w-[min(360px,calc(100vw-2rem))] rounded-[var(--radius-card)] bg-night p-4 text-shell shadow-[var(--shadow-pop)]">
           <div className="flex items-start gap-3">
             {toast.id.startsWith("s:") ? <ClipboardList className="mt-0.5 size-5 shrink-0 text-ember" aria-hidden /> : <Globe className="mt-0.5 size-5 shrink-0 text-ember" aria-hidden />}
@@ -162,7 +164,8 @@ export function NotificationBell() {
               <X className="size-4" aria-hidden />
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

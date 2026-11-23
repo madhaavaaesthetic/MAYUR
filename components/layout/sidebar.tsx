@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "@/components/ui/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
@@ -144,7 +145,9 @@ export function MobileNav({ visible }: { visible: NavKey[] }) {
       <button type="button" onClick={() => setOpen(true)} className={iconButtonClass("default", "size-10 md:hidden")} aria-label="Open menu" aria-expanded={open}>
         <Menu className="!size-5" aria-hidden />
       </button>
-      {open && (
+      {/* Rendered on <body>: the top bar's frosted-glass backdrop-filter would otherwise trap this
+          fixed drawer inside the 64px bar (only a strip of the menu showed on phones). */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" className="absolute inset-0 bg-night/50 backdrop-blur-[2px]" aria-label="Close menu" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-[min(19rem,85vw)] animate-[drawer-in_220ms_var(--ease-expo)] flex-col bg-sidebar text-sidebar-text shadow-[var(--shadow-pop)]">
@@ -158,7 +161,8 @@ export function MobileNav({ visible }: { visible: NavKey[] }) {
             </div>
             <NavList visible={visible} onNavigate={() => setOpen(false)} />
           </aside>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
