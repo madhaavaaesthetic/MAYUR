@@ -449,3 +449,49 @@ export async function closeEmiPlan(planId: string, status: "closed" | "cancelled
   revalidatePath("/billing", "layout");
   return {};
 }
+
+/**
+ * Correct an unpaid invoice (lines, discounts, salesperson, revenue source, notes). Same discount caps and
+ * GST maths as creating one; the database refuses once there is a payment, credit note, started package,
+ * open payment link or paid incentive, and keeps the old version with the reason.
+ */
+export async function updateInvoice(invoiceId: string, reason: string, raw: InvoiceInput): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "billing", "edit")) return { error: "You don't have permission to edit invoices." };
+  const id = uuid.safeParse(invoiceId);
+  if (!id.success) return { error: "Invoice not found." };
+  const why = String(reason ?? "").trim().slice(0, 500);
+  if (why.length < 3) return { error: "Say why the bill is being changed." };
+  const parsed = invoiceInput.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the invoice." };
+  const input = parsed.data;
+
+  const supabase = await createClient();
+  const { data: inv } = await supabase.from("invoices").select("id, branch_id, patient_id, appointment_id, inter_state").eq("id", id.data).maybeSingle();
+  if (!inv) return { error: "Invoice not found." };
+
+  if (!can(ctx, "billing", "discount_override")) {
+    const caps = await discountCaps(input.lines, ctx.staff.roleKey);
+    for (const [i, l] of input.lines.entries()) {
+      const gross = Math.round(l.qty * l.ratePaise);
+      const pct = !l.discount || !gross ? 0 : l.discount.kind === "percent" ? l.discount.pct : (l.discount.paise / gross) * 100;
+      const max = caps[i];
+      if (max != null && pct > max + 1e-9) return { error: `"${l.description}": discount is above the ${max}% limit. Ask a manager to approve it.` };
+    }
+  }
+
+  let payload;
+  try {
+    // Branch, patient and appointment always come from the saved invoice, never from the form.
+    payload = invoicePayload(input.lines, { ...input, branchId: inv.branch_id, patientId: inv.patient_id, appointmentId: inv.appointment_id }, { interState: inv.inter_state, ...(await billingSettings()) });
+  } catch (e) {
+    return { error: e instanceof GstError ? e.message : "Couldn't calculate the invoice." };
+  }
+
+  const { error } = await supabase.rpc("update_invoice", { p_invoice: inv.id, p_header: payload.p_header, p_items: payload.p_items, p_reason: why });
+  if (error) return { error: friendly(error, "Couldn't save the changes.") };
+  revalidatePath("/billing");
+  revalidatePath(`/billing/${inv.id}`);
+  revalidatePath(`/patients/${inv.patient_id}`);
+  redirect(`/billing/${inv.id}?edited=1`);
+}

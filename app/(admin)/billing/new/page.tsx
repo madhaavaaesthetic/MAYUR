@@ -4,7 +4,8 @@ import { REVENUE_SOURCES } from "@/config/billing";
 import { can, requirePermission } from "@/lib/auth/staff";
 import type { DraftLine } from "@/lib/invoice";
 import { createClient } from "@/lib/supabase/server";
-import { InvoiceBuilder, type CatalogItem, type PatientPick } from "./invoice-builder";
+import { InvoiceBuilder, type PatientPick } from "./invoice-builder";
+import { loadBillingCatalog } from "./catalog";
 
 export const metadata: Metadata = { title: "New invoice" };
 
@@ -17,43 +18,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   const supabase = await createClient();
   const branchIds = ctx.branches.map((b) => b.id);
 
-  const [{ data: services }, { data: svcPrices }, { data: packages }, { data: pkgPrices }, { data: staff }, { data: setting }] = await Promise.all([
-    supabase.from("services").select("id, code, name, sac_code, gst_rate").eq("is_active", true).order("name"),
-    supabase.from("service_branch_prices").select("service_id, branch_id, price_paise").in("branch_id", branchIds).eq("is_available", true),
-    supabase.from("packages").select("id, code, name, gst_rate, total_sessions").eq("is_active", true).order("name"),
-    supabase.from("package_branch_prices").select("package_id, branch_id, price_paise").in("branch_id", branchIds).eq("is_available", true),
-    supabase.from("staff_profiles").select("id, full_name, role_key, home_branch_id").eq("is_active", true).order("full_name"),
-    supabase.from("settings").select("value").is("branch_id", null).eq("key", "billing.round_to_rupee").maybeSingle(),
-  ]);
-  const { data: products } = await supabase.from("products").select("id, name, strength, unit, hsn, gst_pct, selling_price_paise, generic_name, purpose").eq("is_active", true).neq("purpose", "internal").order("name");
-
-  const catalog: CatalogItem[] = [
-    ...(services ?? []).map((s) => ({
-      kind: (s.code === "CONSULT" ? "consultation" : "service") as CatalogItem["kind"],
-      id: s.id,
-      name: s.name,
-      sacCode: s.sac_code,
-      gstPct: Number(s.gst_rate),
-      prices: Object.fromEntries((svcPrices ?? []).filter((p) => p.service_id === s.id).map((p) => [p.branch_id, p.price_paise])),
-    })),
-    ...(packages ?? []).map((p) => ({
-      kind: "package" as const,
-      id: p.id,
-      name: `${p.name} (${p.total_sessions} sessions)`,
-      sacCode: null,
-      gstPct: Number(p.gst_rate),
-      prices: Object.fromEntries((pkgPrices ?? []).filter((x) => x.package_id === p.id).map((x) => [x.branch_id, x.price_paise])),
-    })),
-    // Pharmacy products: one selling price for every branch; stock is taken FEFO when the invoice is saved.
-    ...(products ?? []).map((p) => ({
-      kind: "product" as const,
-      id: p.id,
-      name: [p.name, p.strength].filter(Boolean).join(" ") + ` (${p.unit})`,
-      sacCode: p.hsn,
-      gstPct: Number(p.gst_pct),
-      prices: Object.fromEntries(branchIds.map((b) => [b, p.selling_price_paise])),
-    })),
-  ];
+  const { catalog, products, staff, roundToRupee } = await loadBillingCatalog(supabase, branchIds);
 
   // Prefill from an appointment ("Bill this visit") or a patient profile.
   let patient: PatientPick | null = null;
@@ -224,7 +189,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         branches={ctx.branches}
         initialBranchId={branchIds.includes(branchId) ? branchId : branchIds[0]!}
         catalog={catalog}
-        staff={(staff ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }))}
+        staff={staff}
         initialPatient={patient}
         initialLines={lines}
         appointmentId={appointmentId}
@@ -233,7 +198,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         shopOrderId={shopOrderId}
         initialRevenueSource={quoteSource}
         initialSalespersonId={salespersonId}
-        roundToRupee={setting?.value !== false}
+        roundToRupee={roundToRupee}
         canOverrideDiscount={can(ctx, "billing", "discount_override")}
       />
     </>

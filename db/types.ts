@@ -3586,6 +3586,78 @@ export type Database = {
           },
         ]
       }
+      invoice_revisions: {
+        Row: {
+          branch_id: string
+          business_id: string
+          edited_at: string
+          edited_by: string | null
+          id: string
+          invoice_id: string
+          previous: Json
+          reason: string
+          revision: number
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          edited_at?: string
+          edited_by?: string | null
+          id?: string
+          invoice_id: string
+          previous: Json
+          reason: string
+          revision: number
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          edited_at?: string
+          edited_by?: string | null
+          id?: string
+          invoice_id?: string
+          previous?: Json
+          reason?: string
+          revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_revisions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "invoice_revisions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_revisions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_revisions_edited_by_fkey"
+            columns: ["edited_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_revisions_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount_paid_paise: number
@@ -5000,6 +5072,224 @@ export type Database = {
           {
             foreignKeyName: "payments_reversed_by_fkey"
             columns: ["reversed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_runs: {
+        Row: {
+          branch_id: string
+          business_id: string
+          created_at: string
+          created_by: string | null
+          finalized_at: string | null
+          finalized_by: string | null
+          id: string
+          notes: string | null
+          pay_date: string | null
+          period_end: string
+          period_start: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          finalized_at?: string | null
+          finalized_by?: string | null
+          id?: string
+          notes?: string | null
+          pay_date?: string | null
+          period_end: string
+          period_start: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          finalized_at?: string | null
+          finalized_by?: string | null
+          id?: string
+          notes?: string | null
+          pay_date?: string | null
+          period_end?: string
+          period_start?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_runs_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_finalized_by_fkey"
+            columns: ["finalized_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payslips: {
+        Row: {
+          additions: Json
+          additions_paise: number
+          attendance: Json
+          branch_id: string
+          business_id: string
+          deductions: Json
+          deductions_paise: number
+          earned_paise: number
+          employed_days: number
+          id: string
+          lop_days: number
+          lop_suggested: number
+          monthly_gross_paise: number
+          net_paise: number
+          notes: string | null
+          paid_by: string | null
+          paid_days: number
+          paid_on: string | null
+          pay_method: string | null
+          pay_reference: string | null
+          run_id: string
+          salary_id: string | null
+          staff_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          additions?: Json
+          additions_paise?: number
+          attendance?: Json
+          branch_id: string
+          business_id: string
+          deductions?: Json
+          deductions_paise?: number
+          earned_paise: number
+          employed_days: number
+          id?: string
+          lop_days?: number
+          lop_suggested?: number
+          monthly_gross_paise: number
+          net_paise: number
+          notes?: string | null
+          paid_by?: string | null
+          paid_days: number
+          paid_on?: string | null
+          pay_method?: string | null
+          pay_reference?: string | null
+          run_id: string
+          salary_id?: string | null
+          staff_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          additions?: Json
+          additions_paise?: number
+          attendance?: Json
+          branch_id?: string
+          business_id?: string
+          deductions?: Json
+          deductions_paise?: number
+          earned_paise?: number
+          employed_days?: number
+          id?: string
+          lop_days?: number
+          lop_suggested?: number
+          monthly_gross_paise?: number
+          net_paise?: number
+          notes?: string | null
+          paid_by?: string | null
+          paid_days?: number
+          paid_on?: string | null
+          pay_method?: string | null
+          pay_reference?: string | null
+          run_id?: string
+          salary_id?: string | null
+          staff_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payslips_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "audit_schedule"
+            referencedColumns: ["branch_id"]
+          },
+          {
+            foreignKeyName: "payslips_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_salary_id_fkey"
+            columns: ["salary_id"]
+            isOneToOne: false
+            referencedRelation: "staff_salaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_staff_id_fkey"
+            columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -7458,6 +7748,94 @@ export type Database = {
           },
         ]
       }
+      staff_salaries: {
+        Row: {
+          bank_account: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
+          business_id: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          esi_paise: number
+          id: string
+          monthly_gross_paise: number
+          notes: string | null
+          pan: string | null
+          pay_method: string
+          pf_paise: number
+          professional_tax_paise: number
+          staff_id: string
+          tds_paise: number
+          uan: string | null
+          upi_id: string | null
+        }
+        Insert: {
+          bank_account?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          esi_paise?: number
+          id?: string
+          monthly_gross_paise: number
+          notes?: string | null
+          pan?: string | null
+          pay_method?: string
+          pf_paise?: number
+          professional_tax_paise?: number
+          staff_id: string
+          tds_paise?: number
+          uan?: string | null
+          upi_id?: string | null
+        }
+        Update: {
+          bank_account?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          esi_paise?: number
+          id?: string
+          monthly_gross_paise?: number
+          notes?: string | null
+          pan?: string | null
+          pay_method?: string
+          pf_paise?: number
+          professional_tax_paise?: number
+          staff_id?: string
+          tds_paise?: number
+          uan?: string | null
+          upi_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_salaries_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salaries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_salaries_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_targets: {
         Row: {
           business_id: string
@@ -9136,6 +9514,10 @@ export type Database = {
         Args: { p_header: Json; p_items: Json }
         Returns: string
       }
+      create_payroll_run: {
+        Args: { p_branch: string; p_pay_date: string; p_start: string }
+        Returns: string
+      }
       daily_branch_report: {
         Args: { p_branch: string; p_day: string }
         Returns: Json
@@ -9152,6 +9534,7 @@ export type Database = {
         Args: { p_request: string; p_status: string }
         Returns: undefined
       }
+      delete_payroll_run: { Args: { p_run: string }; Returns: undefined }
       dispatch_stock_transfer: {
         Args: {
           p_from: string
@@ -9166,6 +9549,7 @@ export type Database = {
         Args: { p_patient: string; p_reason: string; p_request: string }
         Returns: Json
       }
+      finalize_payroll_run: { Args: { p_run: string }; Returns: undefined }
       handle_stock_request: {
         Args: {
           p_note: string
@@ -9204,6 +9588,16 @@ export type Database = {
       }
       my_pending_sop: { Args: never; Returns: string }
       patient_data_export: { Args: { p_patient: string }; Returns: Json }
+      pay_payslips: {
+        Args: {
+          p_method: string
+          p_paid_on: string
+          p_reference: string
+          p_run: string
+          p_slip: string
+        }
+        Returns: number
+      }
       portal_cancel_order: { Args: { p_order: string }; Returns: undefined }
       portal_check_promo: { Args: { p_code: string }; Returns: Json }
       portal_my_record: { Args: never; Returns: Json }
@@ -9433,6 +9827,7 @@ export type Database = {
         Args: { p_order: string; p_reason: string; p_status: string }
         Returns: undefined
       }
+      set_staff_salary: { Args: { p: Json; p_staff: string }; Returns: string }
       sign_off_checklist: {
         Args: { p_branch: string; p_kind: string }
         Returns: undefined
@@ -9488,6 +9883,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_invoice: {
+        Args: {
+          p_header: Json
+          p_invoice: string
+          p_items: Json
+          p_reason: string
+        }
+        Returns: string
+      }
       update_observation: {
         Args: {
           p_action: string
@@ -9499,6 +9903,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_payslip: { Args: { p: Json; p_slip: string }; Returns: undefined }
       void_invoice: {
         Args: { p_invoice: string; p_reason: string }
         Returns: undefined

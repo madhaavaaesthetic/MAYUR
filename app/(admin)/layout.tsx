@@ -25,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (can(ctx, "settings", "view")) visible.push("settings");
   if (ctx.isSuperAdmin) visible.push("audit");
   if (can(ctx, "hr", "view")) visible.push("hr");
+  if (can(ctx, "payroll", "view")) visible.push("payroll");
 
   // SOP 17–18: nobody works in MAYUR before acknowledging the current SOP for their role.
   const supabase = await createClient();

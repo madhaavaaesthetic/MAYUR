@@ -11,7 +11,7 @@ import { previewInvoice, type DraftLine } from "@/lib/invoice";
 import { formatINR, paiseToRupeesInput, rupeesToPaise } from "@/lib/money";
 import { cn, formatPhone } from "@/lib/utils";
 import { searchPatients } from "../../appointments/actions";
-import { createInvoice } from "../actions";
+import { createInvoice, updateInvoice } from "../actions";
 
 export type CatalogItem = { kind: LineKind; id: string; name: string; sacCode: string | null; gstPct: number; prices: Record<string, number> };
 export type PatientPick = { id: string; code: string; name: string; phone: string | null };
@@ -91,13 +91,16 @@ export function InvoiceBuilder(props: {
   initialSalespersonId: string | null;
   roundToRupee: boolean;
   canOverrideDiscount: boolean;
+  /** Editing an existing unpaid invoice: patient and branch stay fixed; saving needs a reason. */
+  edit?: { invoiceId: string; number: string; notes: string | null };
 }) {
   const [branchId, setBranchId] = useState(props.initialBranchId);
   const [patient, setPatient] = useState<PatientPick | null>(props.initialPatient);
   const [rows, setRows] = useState<Row[]>(() => props.initialLines.map(toRow));
   const [revenueSource, setRevenueSource] = useState(props.initialRevenueSource ?? (props.appointmentId ? "Existing patient" : ""));
   const [salespersonId, setSalespersonId] = useState(props.initialSalespersonId ?? "");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(props.edit?.notes ?? "");
+  const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
 
@@ -120,6 +123,30 @@ export function InvoiceBuilder(props: {
       ...rs,
       toRow({ kind: c.kind, refId: c.id, description: c.name, sacCode: c.sacCode, qty: 1, ratePaise: c.prices[branchId] ?? 0, discount: null, gstPct: c.gstPct, mode: "incl", taxable: c.gstPct > 0, performedBy: null }),
     ]);
+  }
+
+  function saveEdit() {
+    setError(null);
+    if (!props.edit || !patient) return;
+    if (!rows.length) return setError("Add at least one line.");
+    if (!revenueSource) return setError("Choose a revenue source.");
+    if (!preview.drafts) return setError(preview.error ?? "Check the lines.");
+    if (reason.trim().length < 3) return setError("Say why the bill is being changed.");
+    const drafts = preview.drafts;
+    const edit = props.edit;
+    startSave(async () => {
+      const res = await updateInvoice(edit.invoiceId, reason.trim(), {
+        branchId,
+        patientId: patient.id,
+        appointmentId: props.appointmentId,
+        revenueSource,
+        salespersonId: salespersonId || null,
+        notes: notes.trim() || null,
+        lines: drafts,
+        payNow: false,
+      });
+      if (res?.error) setError(res.error);
+    });
   }
 
   function submit(payNow: boolean) {
@@ -152,9 +179,9 @@ export function InvoiceBuilder(props: {
     <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
       <div className="flex flex-col gap-5">
         <Card className="grid gap-4 p-5 md:grid-cols-2">
-          <PatientPicker patient={patient} onPick={setPatient} locked={!!props.appointmentId} />
+          <PatientPicker patient={patient} onPick={setPatient} locked={!!props.appointmentId || !!props.edit} />
           <Field label="Branch" htmlFor="inv-branch" required>
-            <Select id="inv-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)} disabled={!!props.appointmentId || props.branches.length === 1}>
+            <Select id="inv-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)} disabled={!!props.appointmentId || !!props.edit || props.branches.length === 1}>
               {props.branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name} ({b.code})
@@ -317,6 +344,20 @@ export function InvoiceBuilder(props: {
             </div>
           )}
           {!props.canOverrideDiscount && <p className="mt-3 text-xs text-text-muted">Discounts above the clinic&apos;s limit need a manager.</p>}
+          {props.edit ? (
+            <div className="mt-4 flex flex-col gap-3">
+              <Field label="Why is this bill being changed?" htmlFor="inv-reason" required hint="Kept with the bill's history (e.g. wrong item, discount approved, typing mistake).">
+                <Textarea id="inv-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} />
+              </Field>
+              <Button type="button" onClick={saveEdit} pending={saving}>
+                {saving ? "Saving…" : `Save changes to ${props.edit.number}`}
+              </Button>
+              <a href={`/billing/${props.edit.invoiceId}`} className={buttonClass("secondary", "md")}>
+                Cancel
+              </a>
+              <p className="text-xs text-text-muted">The invoice number and date stay the same. The patient sees the corrected bill in their portal.</p>
+            </div>
+          ) : (
           <div className="mt-4 flex flex-col gap-2">
             <Button type="button" onClick={() => submit(true)} disabled={saving}>
               {saving ? "Saving…" : "Create & take payment"}
@@ -326,6 +367,7 @@ export function InvoiceBuilder(props: {
             </Button>
             <p className="text-xs text-text-muted">Next you choose how it&apos;s paid: cash, card, UPI or EMI (Savein etc.), or a split of these.</p>
           </div>
+          )}
         </Card>
       </div>
     </div>

@@ -10,6 +10,9 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
+import { Pencil } from "lucide-react";
+import { buttonClass } from "@/components/ui/button";
+import { invoiceEditBlock } from "./edit-rules";
 import { PrintButton, ReversePaymentButton, StartPackagesButton, VoidInvoiceButton } from "../invoice-actions";
 import { razorpayConfigured } from "@/lib/integrations/razorpay";
 import { CreditNoteForm } from "../credit-note-form";
@@ -19,10 +22,10 @@ import { PaymentPanel } from "../payment-panel";
 export const metadata: Metadata = { title: "Invoice" };
 
 
-export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pay?: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pay?: string; edited?: string }> }) {
   const ctx = await requirePermission("billing", "view");
   const { id } = await params;
-  const { pay } = await searchParams;
+  const { pay, edited } = await searchParams;
   const supabase = await createClient();
 
   const doc = await loadInvoiceDoc(supabase, id);
@@ -40,14 +43,30 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   const status = fullyCredited ? { label: "Credited", tone: "neutral" as const } : INVOICE_STATUSES[inv.status as InvoiceStatus];
   const canPay = can(ctx, "billing", "create") && inv.status !== "void" && inv.balance_paise > 0;
   const canApprove = can(ctx, "billing", "approve");
+  const editBlock = can(ctx, "billing", "edit") ? await invoiceEditBlock(supabase, inv) : "no permission";
+  const { data: revisions } = await supabase
+    .from("invoice_revisions")
+    .select("id, revision, reason, edited_at, previous, editor:staff_profiles!invoice_revisions_edited_by_fkey(full_name)")
+    .eq("invoice_id", inv.id)
+    .order("revision", { ascending: false });
 
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_400px] print:block">
       {/* ───── Printable invoice (Madhaav Aesthetic letterhead) ───── */}
       <Card className="p-6 md:p-8 print:border-0 print:p-0 print:shadow-none">
+        {edited === "1" && (
+          <p role="status" className="mb-4 rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-2.5 text-sm text-status-completed print:hidden">
+            Changes saved. The previous version is kept in the edit history.
+          </p>
+        )}
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4 print:hidden">
           <Badge tone={status.tone}>{status.label}</Badge>
           <div className="flex gap-2">
+            {!editBlock && (
+              <Link href={`/billing/${inv.id}/edit`} className={buttonClass("secondary", "sm")}>
+                <Pencil className="size-3.5" aria-hidden /> Edit
+              </Link>
+            )}
             <PrintButton />
             {canApprove && inv.status !== "void" && inv.amount_paid_paise === 0 && inv.credited_paise === 0 && <VoidInvoiceButton invoiceId={inv.id} />}
           </div>
@@ -140,6 +159,25 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <p className="px-5 py-6 text-sm text-text-muted">No payments yet.</p>
           )}
         </Card>
+        {(revisions ?? []).length > 0 && (
+          <Card>
+            <CardHeader title="Edit history" eyebrow={`Edited ${revisions!.length} time${revisions!.length === 1 ? "" : "s"}`} />
+            <ul className="divide-y divide-border text-sm">
+              {revisions!.map((r) => {
+                const before = (r.previous as { header?: { total_paise?: number } } | null)?.header?.total_paise;
+                return (
+                  <li key={r.id} className="px-5 py-3">
+                    <p className="font-semibold text-text">{r.reason}</p>
+                    <p className="text-xs text-text-muted">
+                      {formatDateTime(r.edited_at)} · {(r.editor as { full_name: string } | null)?.full_name ?? "staff"}
+                      {before != null ? ` · total before ${formatINR(before)}` : ""}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
         {plans.length > 0 && (
           <Card>
             <CardHeader title="EMI" eyebrow="Mark instalments as the provider confirms them" />

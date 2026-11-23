@@ -41,6 +41,8 @@ export function NotificationBell() {
       .channel("mayur-notifications")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) => {
         const n = payload.new as { id: string; title: string; body: string | null; link: string | null; created_at: string };
+        // Rows this person may not read arrive with an empty record (and an "Unauthorized" error): skip them.
+        if (!n?.id || !n.title || (payload as { errors?: unknown[] | null }).errors?.length) return;
         const item: NotificationItem = { id: n.id, title: n.title, body: n.body, link: n.link, createdAt: n.created_at, read: false };
         setItems((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev].slice(0, 30)));
         setToast(item);
@@ -48,6 +50,8 @@ export function NotificationBell() {
       // Personal: tasks for me / my role, task reports (RLS: only my own rows are delivered).
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "staff_notifications" }, (payload) => {
         const n = payload.new as { id: string; title: string; body: string | null; link: string | null; created_at: string };
+        // Rows this person may not read arrive with an empty record (and an "Unauthorized" error): skip them.
+        if (!n?.id || !n.title || (payload as { errors?: unknown[] | null }).errors?.length) return;
         const item: NotificationItem = { id: `s:${n.id}`, title: n.title, body: n.body, link: n.link, createdAt: n.created_at, read: false };
         setItems((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev].slice(0, 30)));
         setToast(item);
