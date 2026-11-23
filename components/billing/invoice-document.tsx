@@ -197,6 +197,7 @@ export function InvoiceDocument({ doc, patientName }: { doc: InvoiceDoc; patient
             <Pair k="Total of instalments" v={formatINR(pl.emi_paise * pl.tenure_months)} />
             {pl.status !== "active" && <Pair k="Status" v={`${pl.status} · ${pl.closed_reason ?? ""}`} />}
           </dl>
+          {pl.notes && <p className="mt-2 text-xs text-text-muted">Note: {pl.notes}</p>}
           <table className="mt-3 w-full text-xs">
             <thead>
               <tr className="border-b border-border text-left text-text-muted">
