@@ -5,13 +5,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * 2Factor.in — OTP by SMS. Server-only: the API key never reaches a browser.
  * Client decisions (2026-11-18): SMS is used ONLY for OTP; MAYUR sends no SMS notifications and nothing over WhatsApp.
  *
- * MAYUR makes the code; 2Factor only delivers it with the clinic's approved DLT template "Mayur patient portal" (sender MADHAV):
+ * MAYUR makes the code; 2Factor only delivers it with template OTP1 (SMS). The branded "Mayur patient portal" template was delivered as a voice call (1 Dec 2026), so it is not used:
  *   send: GET https://2factor.in/API/V1/{key}/SMS/{10-digit mobile}/{otp}/{template}  → {"Status":"Success","Details":"<session id>"}
  * The code is never stored. The "verification id" handed back to callers (and kept in portal_otp_requests,
  * consent_otp_requests, package session sign-off) is a signed token: `2f1.<expires>.<nonce>.<hmac(expires.nonce.code)>`.
  * Checking a code recomputes the HMAC; wrong guesses are counted per code in public.otp_attempts (5 max).
  *
- * Env: TWOFACTOR_API_KEY (Worker secret), TWOFACTOR_OTP_TEMPLATE (default "Mayur patient portal"),
+ * Env: TWOFACTOR_API_KEY (Worker secret), TWOFACTOR_OTP_TEMPLATE (default "OTP1"),
  *      OTP_SIGNING_SECRET (optional Worker secret; the API key is used to sign when it is not set).
  */
 
@@ -36,7 +36,7 @@ export class OtpServiceError extends Error {
 function config() {
   const apiKey = process.env.TWOFACTOR_API_KEY;
   if (!apiKey) throw new OtpServiceError("SMS codes are not set up yet.");
-  return { apiKey, template: process.env.TWOFACTOR_OTP_TEMPLATE || "Mayur patient portal", signingKey: process.env.OTP_SIGNING_SECRET || apiKey };
+  return { apiKey, template: process.env.TWOFACTOR_OTP_TEMPLATE || "OTP1", signingKey: process.env.OTP_SIGNING_SECRET || apiKey };
 }
 
 export function otpConfigured() {

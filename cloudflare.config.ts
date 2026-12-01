@@ -38,7 +38,7 @@ export default defineConfig({
       WEBSITE_API_KEY: bindings.secret(),
       // 2Factor.in: SMS OTP only (no SMS notifications, no WhatsApp). MAYUR makes the code; 2Factor delivers it.
       TWOFACTOR_API_KEY: bindings.secret(),
-      TWOFACTOR_OTP_TEMPLATE: bindings.text("Mayur patient portal"),
+      TWOFACTOR_OTP_TEMPLATE: bindings.text("OTP1"),
       // Razorpay (client account). Placeholder "not-configured" until the client shares live keys.
       RAZORPAY_KEY_ID: bindings.secret(),
       RAZORPAY_KEY_SECRET: bindings.secret(),
