@@ -14,6 +14,7 @@ import {
   requestLeave,
   requestShiftChange,
   setReportingManager,
+  setStaffSchedule,
   startStaffChecklist,
   tickStaffChecklist,
   toggleBreak,
@@ -38,16 +39,30 @@ function useRun() {
 }
 type Opt = { id: string; name: string };
 
-export function AttendanceCard({ branchId, state }: { branchId: string; state: { checkedIn: string | null; late: number; onBreak: boolean; checkedOut: string | null } }) {
+export function AttendanceCard({
+  branchId,
+  state,
+  shift,
+  lunchBatch,
+}: {
+  branchId: string;
+  state: { checkedIn: string | null; late: number; onBreak: boolean; checkedOut: string | null };
+  /** "11:00–19:00", or null when no personal shift is set (branch opening time applies). */
+  shift: string | null;
+  lunchBatch: number | null;
+}) {
   const [handover, setHandover] = useState("");
-  const [batch, setBatch] = useState(1);
+  const [batch, setBatch] = useState(lunchBatch ?? 1);
   const { error, pending, run } = useRun();
   return (
     <div className="flex flex-col gap-3">
       {error && <FormMessage>{error}</FormMessage>}
       {!state.checkedIn ? (
         <>
-          <p className="text-sm text-text-muted">Report 10 minutes before opening; 5 minutes&apos; grace (staff rules §1).</p>
+          <p className="text-sm text-text-muted">
+            {shift ? `Your shift: ${shift}. ` : ""}Report 10 minutes before {shift ? "your shift starts" : "opening"}; 5 minutes&apos; grace (staff rules §1).
+            {lunchBatch ? ` Lunch: batch ${lunchBatch}.` : ""}
+          </p>
           <Button type="button" pending={pending} onClick={() => run(() => checkIn(branchId))}>
             Check in
           </Button>
@@ -66,8 +81,8 @@ export function AttendanceCard({ branchId, state }: { branchId: string; state: {
           <div className="flex flex-wrap items-center gap-2">
             {!state.onBreak && (
               <Select aria-label="Lunch batch" className="h-9 w-36" value={batch} onChange={(e) => setBatch(Number(e.target.value))}>
-                <option value={1}>Lunch batch 1</option>
-                <option value={2}>Lunch batch 2</option>
+                <option value={1}>Lunch batch 1{lunchBatch === 1 ? " (yours)" : ""}</option>
+                <option value={2}>Lunch batch 2{lunchBatch === 2 ? " (yours)" : ""}</option>
               </Select>
             )}
             <button type="button" disabled={pending} className={buttonClass("secondary", "sm")} onClick={() => run(() => toggleBreak(batch))}>
@@ -86,12 +101,23 @@ export function AttendanceCard({ branchId, state }: { branchId: string; state: {
   );
 }
 
-export function LeaveForm() {
+export type LeaveBalance = { entitled: number; taken: number; pending: number; remaining: number; yearStart: string; yearEnd: string };
+
+export function LeaveForm({ balance }: { balance: LeaveBalance | null }) {
   const blank = { from: "", to: "", kind: "casual", reason: "" };
   const [v, setV] = useState(blank);
   const { error, ok, pending, run } = useRun();
   return (
     <div className="flex flex-col gap-3">
+      {balance && (
+        <p className="rounded-[var(--radius-control)] bg-surface-sunken px-3 py-2 text-sm">
+          <strong className="tabular-nums">{Math.max(balance.remaining - balance.pending, 0)}</strong> of {balance.entitled} leave days left
+          <span className="text-text-muted">
+            {" "}
+            · {balance.taken} taken{balance.pending ? ` · ${balance.pending} waiting for approval` : ""} · leave year {balance.yearStart} – {balance.yearEnd}
+          </span>
+        </p>
+      )}
       {error && <FormMessage>{error}</FormMessage>}
       {ok && <FormMessage tone="success">{ok}</FormMessage>}
       <div className="grid gap-3 sm:grid-cols-3">
@@ -122,8 +148,8 @@ export function LeaveForm() {
   );
 }
 
-export function ShiftChangeForm({ staff }: { staff: Opt[] }) {
-  const blank = { date: "", current: "", requested: "", swapWith: "", reason: "" };
+export function ShiftChangeForm({ staff, currentShift }: { staff: Opt[]; currentShift?: string | null }) {
+  const blank = { date: "", current: currentShift ?? "", requested: "", swapWith: "", reason: "" };
   const [v, setV] = useState(blank);
   const { error, ok, pending, run } = useRun();
   return (
@@ -333,5 +359,40 @@ export function ConductNoteForm({ staff }: { staff: Opt[] }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Usual shift and lunch batch for one person (HR / Center Head). */
+export function ScheduleEditor({ staffId, start, end, lunchBatch, canEdit }: { staffId: string; start: string; end: string; lunchBatch: number | null; canEdit: boolean }) {
+  const [v, setV] = useState({ start, end, lunchBatch: lunchBatch ? String(lunchBatch) : "" });
+  const { error, ok, pending, run } = useRun();
+  if (!canEdit)
+    return (
+      <span className="text-xs text-text-muted">
+        {start && end ? `Shift ${start}–${end}` : "No shift set"}
+        {lunchBatch ? ` · lunch batch ${lunchBatch}` : ""}
+      </span>
+    );
+  const dirty = v.start !== start || v.end !== end || v.lunchBatch !== (lunchBatch ? String(lunchBatch) : "");
+  return (
+    <span className="flex flex-col gap-1">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <Input aria-label="Shift starts" type="time" className="h-8 w-[6.5rem]" value={v.start} onChange={(e) => setV((x) => ({ ...x, start: e.target.value }))} />
+        <span className="text-text-muted">–</span>
+        <Input aria-label="Shift ends" type="time" className="h-8 w-[6.5rem]" value={v.end} onChange={(e) => setV((x) => ({ ...x, end: e.target.value }))} />
+        <Select aria-label="Lunch batch" className="h-8 w-28" value={v.lunchBatch} onChange={(e) => setV((x) => ({ ...x, lunchBatch: e.target.value }))}>
+          <option value="">Lunch —</option>
+          <option value="1">Batch 1</option>
+          <option value="2">Batch 2</option>
+        </Select>
+        {dirty && (
+          <button type="button" disabled={pending} className={buttonClass("secondary", "xs")} onClick={() => run(() => setStaffSchedule(staffId, v), "Saved")}>
+            Save
+          </button>
+        )}
+      </span>
+      {error && <span className="text-xs text-destructive">{error}</span>}
+      {ok && !dirty && <span className="text-xs text-status-completed">{ok}</span>}
+    </span>
   );
 }

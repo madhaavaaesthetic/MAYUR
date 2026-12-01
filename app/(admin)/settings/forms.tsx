@@ -147,6 +147,52 @@ export function NewBranchForm({ action }: { action: Action }) {
   );
 }
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+export function HrRulesForm({ action, initial, prorate }: { action: Action; initial: Record<string, number>; prorate: boolean }) {
+  const [state, formAction, pending] = useActionState(action, {});
+  const num = (k: string, d: number) => (typeof initial[k] === "number" ? initial[k] : d);
+  return (
+    <form action={formAction} className="flex flex-col gap-4 p-5" noValidate>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Leave days per year" htmlFor="hr.leave_days_per_year" hint="Casual, sick, earned and emergency leave together. Unpaid leave is not counted.">
+          <Input id="hr.leave_days_per_year" name="hr.leave_days_per_year" type="number" defaultValue={num("hr.leave_days_per_year", 12)} />
+        </Field>
+        <Field label="Leave year starts in" htmlFor="hr.leave_year_start_month" hint="January = calendar year; April = financial year.">
+          <Select id="hr.leave_year_start_month" name="hr.leave_year_start_month" defaultValue={String(num("hr.leave_year_start_month", 1))}>
+            {MONTHS.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Notice for planned leave (days)" htmlFor="hr.planned_leave_notice_days" hint="Sick and emergency leave need no notice.">
+          <Input id="hr.planned_leave_notice_days" name="hr.planned_leave_notice_days" type="number" defaultValue={num("hr.planned_leave_notice_days", 3)} />
+        </Field>
+        <Field label="Report before shift (minutes)" htmlFor="hr.report_minutes_before_opening" hint="Late is counted from this time (the person's shift start, or branch opening).">
+          <Input id="hr.report_minutes_before_opening" name="hr.report_minutes_before_opening" type="number" defaultValue={num("hr.report_minutes_before_opening", 10)} />
+        </Field>
+        <Field label="Grace (minutes)" htmlFor="hr.grace_minutes">
+          <Input id="hr.grace_minutes" name="hr.grace_minutes" type="number" defaultValue={num("hr.grace_minutes", 5)} />
+        </Field>
+      </div>
+      <label className="flex items-start gap-2 border-t border-border pt-4 text-sm">
+        <input type="checkbox" name="hr.leave_prorate_joiners" defaultChecked={prorate} className="mt-1" />
+        <span>
+          <span className="font-semibold text-text">Pro-rate leave for people who join mid-year</span>
+          <span className="block text-xs text-text-muted">Someone joining in October gets 3 months&apos; share of the yearly leave.</span>
+        </span>
+      </label>
+      {state.error && <FormMessage>{state.error}</FormMessage>}
+      {state.ok && <FormMessage tone="success">{state.ok}</FormMessage>}
+      <Button type="submit" size="sm" className="self-end" pending={pending}>
+        Save HR rules
+      </Button>
+    </form>
+  );
+}
+
 export function BookingRulesForm({ action, initial, flags }: { action: Action; initial: Record<string, number>; flags: Record<string, boolean> }) {
   const [state, formAction, pending] = useActionState(action, {});
   const fields: { key: string; label: string; hint: string }[] = [

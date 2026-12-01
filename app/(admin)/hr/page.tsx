@@ -6,12 +6,26 @@ import { can, requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
-import { AttendanceCard, ConductNoteForm, DecisionButtons, LeaveForm, ManagerSelect, ShiftChangeForm, StaffChecklistControls, TrainingForm } from "./widgets";
+import { AttendanceCard, ConductNoteForm, DecisionButtons, LeaveForm, ManagerSelect, ScheduleEditor, ShiftChangeForm, StaffChecklistControls, TrainingForm, type LeaveBalance } from "./widgets";
 import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "HR & attendance" };
 
 const TRAINING_LABEL: Record<string, string> = { induction: "Induction", sop: "SOP", clinical: "Clinical", equipment: "Equipment", hygiene: "Hygiene", customer_service: "Customer service", other: "Other" };
+const hhmm = (t: string | null) => (t ? t.slice(0, 5) : "");
+const shiftText = (s: { shift_start: string | null; shift_end: string | null }) => (s.shift_start && s.shift_end ? `${hhmm(s.shift_start)}–${hhmm(s.shift_end)}` : null);
+
+/** Leave balances the signed-in person may see (own; HR / Center Head: their staff), by staff id. */
+async function leaveBalances(on?: string): Promise<Map<string, LeaveBalance>> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("leave_balances", on ? { p_on: on } : {});
+  return new Map(
+    (data ?? []).map((b) => [
+      b.staff_id,
+      { entitled: Number(b.entitled), taken: b.taken, pending: b.pending, remaining: Number(b.remaining), yearStart: formatDate(b.year_start), yearEnd: formatDate(b.year_end) },
+    ]),
+  );
+}
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : null);
 
 /** Admin/HR SOP: attendance, leave, shift changes, training register, SOP acknowledgements, joining/exit, conduct, manpower report. */
@@ -33,7 +47,7 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
   if (!branch) return <EmptyState title="No branch" />;
   const supabase = await createClient();
   const today = zonedToday("Asia/Kolkata");
-  const { data: staffRows } = await supabase.from("staff_profiles").select("id, full_name, role_key, home_branch_id, reports_to, roles(label)").eq("is_active", true).order("full_name");
+  const { data: staffRows } = await supabase.from("staff_profiles").select("id, full_name, role_key, home_branch_id, reports_to, shift_start, shift_end, lunch_batch, roles(label)").eq("is_active", true).order("full_name");
   const staff = (staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name }));
 
   return (
@@ -47,30 +61,32 @@ export default async function HrPage({ searchParams }: { searchParams: Promise<{
         ))}
       </nav>
 
-      {current.key === "me" && <MyDay staffId={ctx.staff.id} branchId={branch.id} today={today} staff={staff.filter((s) => s.id !== ctx.staff.id)} />}
-      {current.key === "team" && <Team me={ctx.staff.id} branchId={branch.id} today={today} />}
+      {current.key === "me" && <MyDay staffId={ctx.staff.id} branchId={branch.id} today={today} staff={staff.filter((s) => s.id !== ctx.staff.id)} me={(staffRows ?? []).find((s) => s.id === ctx.staff.id) ?? null} />}
+      {current.key === "team" && <Team me={ctx.staff.id} branchId={branch.id} today={today} staffRows={staffRows ?? []} />}
       {current.key === "training" && <Training staff={staff} canRecord={hrEdit} />}
-      {current.key === "people" && <People staffRows={staffRows ?? []} staff={staff} canEdit={hrEdit} canNote={approver} />}
+      {current.key === "people" && <People staffRows={staffRows ?? []} staff={staff} canEdit={hrEdit} canSchedule={hrEdit || can(ctx, "staff", "edit")} canNote={approver} />}
       {current.key === "sop" && <SopRegister me={ctx.staff.id} seeAll={approver || hrEdit} />}
       {current.key === "report" && <MonthlyReport month={/^\d{4}-\d{2}$/.test(sp.month ?? "") ? sp.month! : today.slice(0, 7)} />}
     </>
   );
 }
 
-async function MyDay({ staffId, branchId, today, staff }: { staffId: string; branchId: string; today: string; staff: { id: string; name: string }[] }) {
+async function MyDay({ staffId, branchId, today, staff, me }: { staffId: string; branchId: string; today: string; staff: { id: string; name: string }[]; me: StaffRow | null }) {
   const supabase = await createClient();
-  const [{ data: att }, { data: leaves }, { data: shifts }, { data: trainings }] = await Promise.all([
+  const [{ data: att }, { data: leaves }, { data: shifts }, { data: trainings }, balances] = await Promise.all([
     supabase.from("staff_attendance").select("check_in_at, late_minutes, on_break_since, check_out_at").eq("staff_id", staffId).eq("work_date", today).maybeSingle(),
     supabase.from("leave_requests").select("id, from_date, to_date, kind, status, decision_note").eq("staff_id", staffId).order("from_date", { ascending: false }).limit(10),
     supabase.from("shift_change_requests").select("id, work_date, current_shift, requested_shift, status").eq("staff_id", staffId).order("work_date", { ascending: false }).limit(10),
     supabase.from("training_records").select("id, kind, title, trained_on, valid_until, competency").eq("staff_id", staffId).order("trained_on", { ascending: false }).limit(20),
+    leaveBalances(),
   ]);
+  const myShift = me ? shiftText(me) : null;
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
         <CardHeader title="Attendance today" />
         <div className="p-5">
-          <AttendanceCard branchId={branchId} state={{ checkedIn: time(att?.check_in_at ?? null), late: att?.late_minutes ?? 0, onBreak: !!att?.on_break_since, checkedOut: time(att?.check_out_at ?? null) }} />
+          <AttendanceCard branchId={branchId} shift={myShift} lunchBatch={me?.lunch_batch ?? null} state={{ checkedIn: time(att?.check_in_at ?? null), late: att?.late_minutes ?? 0, onBreak: !!att?.on_break_since, checkedOut: time(att?.check_out_at ?? null) }} />
         </div>
       </Card>
       <Card>
@@ -91,7 +107,7 @@ async function MyDay({ staffId, branchId, today, staff }: { staffId: string; bra
       <Card>
         <CardHeader title="Leave" eyebrow="Prior approval needed · Fri–Sun only for emergencies" />
         <div className="p-5">
-          <LeaveForm />
+          <LeaveForm balance={balances.get(staffId) ?? null} />
         </div>
         <ul className="divide-y divide-border border-t border-border">
           {(leaves ?? []).map((l) => (
@@ -109,7 +125,7 @@ async function MyDay({ staffId, branchId, today, staff }: { staffId: string; bra
       <Card>
         <CardHeader title="Shift change" eyebrow="Manager approval needed" />
         <div className="p-5">
-          <ShiftChangeForm staff={staff} />
+          <ShiftChangeForm staff={staff} currentShift={myShift} />
         </div>
         <ul className="divide-y divide-border border-t border-border">
           {(shifts ?? []).map((s) => (
@@ -127,13 +143,20 @@ async function MyDay({ staffId, branchId, today, staff }: { staffId: string; bra
   );
 }
 
-async function Team({ me, branchId, today }: { me: string; branchId: string; today: string }) {
+async function Team({ me, branchId, today, staffRows }: { me: string; branchId: string; today: string; staffRows: StaffRow[] }) {
   const supabase = await createClient();
-  const [{ data: att }, { data: leaves }, { data: shifts }] = await Promise.all([
-    supabase.from("staff_attendance").select("id, check_in_at, late_minutes, on_break_since, lunch_batch, check_out_at, handover_note, staff_profiles(full_name, role_key)").eq("branch_id", branchId).eq("work_date", today).order("check_in_at"),
+  const [{ data: att }, { data: leaves }, { data: shifts }, { data: onLeave }, { data: extra }] = await Promise.all([
+    supabase.from("staff_attendance").select("id, staff_id, check_in_at, late_minutes, on_break_since, lunch_batch, check_out_at, handover_note, staff_profiles(full_name, role_key)").eq("branch_id", branchId).eq("work_date", today).order("check_in_at"),
     supabase.from("leave_requests").select("id, staff_id, from_date, to_date, kind, reason, is_emergency, staff_profiles!leave_requests_staff_id_fkey(full_name)").eq("status", "pending").order("from_date"),
     supabase.from("shift_change_requests").select("id, staff_id, work_date, current_shift, requested_shift, reason, staff_profiles!shift_change_requests_staff_id_fkey(full_name)").eq("status", "pending").order("work_date"),
+    supabase.from("leave_requests").select("staff_id").eq("status", "approved").lte("from_date", today).gte("to_date", today),
+    supabase.from("staff_branches").select("staff_id").eq("branch_id", branchId),
   ]);
+  // Today's roster: everyone who works at this branch, with their usual shift and lunch batch.
+  const here = new Set([...staffRows.filter((s) => s.home_branch_id === branchId).map((s) => s.id), ...(extra ?? []).map((e) => e.staff_id)]);
+  const leaveToday = new Set((onLeave ?? []).map((l) => l.staff_id));
+  const checkedIn = new Set((att ?? []).map((a) => a.staff_id));
+  const roster = staffRows.filter((s) => here.has(s.id) && s.role_key !== "super_admin");
   const atReception = (att ?? []).filter((a) => (a.staff_profiles as { role_key: string } | null)?.role_key === "front_desk" && !a.check_out_at && !a.on_break_since).length;
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -155,6 +178,23 @@ async function Team({ me, branchId, today }: { me: string; branchId: string; tod
             </li>
           ))}
           {!att?.length && <li className="px-5 py-3 text-sm text-text-muted">Nobody has checked in yet.</li>}
+        </ul>
+      </Card>
+      <Card className="lg:col-span-2">
+        <CardHeader title="Today's roster" eyebrow="Usual shift and lunch batch · set them in Staff files" />
+        <ul className="divide-y divide-border">
+          {roster.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-2 text-sm">
+              <span className="flex-1">
+                <span className="font-semibold">{s.full_name}</span>
+                <span className="ml-2 text-xs text-text-muted">{(s.roles as { label: string } | null)?.label ?? s.role_key}</span>
+              </span>
+              <span className="tabular-nums text-text-muted">{shiftText(s) ?? "No shift set"}</span>
+              {s.lunch_batch ? <Badge tone="info">Lunch {s.lunch_batch}</Badge> : null}
+              {leaveToday.has(s.id) ? <Badge tone="warning">On leave</Badge> : checkedIn.has(s.id) ? <Badge tone="success">In</Badge> : <Badge>Not in yet</Badge>}
+            </li>
+          ))}
+          {!roster.length && <li className="px-5 py-3 text-sm text-text-muted">No staff at this branch.</li>}
         </ul>
       </Card>
       <Card>
@@ -227,23 +267,30 @@ async function Training({ staff, canRecord }: { staff: { id: string; name: strin
   );
 }
 
-type StaffRow = { id: string; full_name: string; role_key: string; reports_to: string | null; roles: unknown };
-async function People({ staffRows, staff, canEdit, canNote }: { staffRows: StaffRow[]; staff: { id: string; name: string }[]; canEdit: boolean; canNote: boolean }) {
+type StaffRow = { id: string; full_name: string; role_key: string; home_branch_id: string; reports_to: string | null; shift_start: string | null; shift_end: string | null; lunch_batch: number | null; roles: unknown };
+async function People({ staffRows, staff, canEdit, canSchedule, canNote }: { staffRows: StaffRow[]; staff: { id: string; name: string }[]; canEdit: boolean; canSchedule: boolean; canNote: boolean }) {
   const supabase = await createClient();
-  const [{ data: lists }, { data: notes }] = await Promise.all([
+  const [{ data: lists }, { data: notes }, balances] = await Promise.all([
     supabase.from("staff_checklists").select("id, staff_id, kind, items, completed_at"),
     supabase.from("staff_conduct_notes").select("id, kind, note, created_at, staff_profiles!staff_conduct_notes_staff_id_fkey(full_name)").order("created_at", { ascending: false }).limit(50),
+    leaveBalances(),
   ]);
   return (
     <div className="flex flex-col gap-5">
       <Card>
-        <CardHeader title="Staff" eyebrow="Reporting manager (leave & shift approvals) · joining and exit checklists" />
+        <CardHeader title="Staff" eyebrow="Usual shift & lunch batch · leave left · reporting manager (leave & shift approvals) · joining and exit checklists" />
         <ul className="divide-y divide-border">
           {staffRows.map((s) => (
             <li key={s.id} className="grid gap-3 px-5 py-3 text-sm md:grid-cols-[1fr_auto_1.2fr]">
-              <span>
-                <span className="font-semibold">{s.full_name}</span>
-                <span className="block text-xs text-text-muted">{(s.roles as { label: string } | null)?.label ?? s.role_key}</span>
+              <span className="flex flex-col gap-1.5">
+                <span>
+                  <span className="font-semibold">{s.full_name}</span>
+                  <span className="block text-xs text-text-muted">
+                    {(s.roles as { label: string } | null)?.label ?? s.role_key}
+                    {balances.get(s.id) ? ` · leave left ${Math.max(balances.get(s.id)!.remaining - balances.get(s.id)!.pending, 0)} of ${balances.get(s.id)!.entitled}` : ""}
+                  </span>
+                </span>
+                <ScheduleEditor staffId={s.id} start={hhmm(s.shift_start)} end={hhmm(s.shift_end)} lunchBatch={s.lunch_batch} canEdit={canSchedule} />
               </span>
               {canEdit ? <ManagerSelect staffId={s.id} value={s.reports_to ?? ""} staff={staff} /> : <span />}
               {canEdit ? (
@@ -338,10 +385,11 @@ async function MonthlyReport({ month }: { month: string }) {
   const from = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const to = new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10);
-  const [{ data: att }, { data: leaves }, { data: staff }] = await Promise.all([
+  const [{ data: att }, { data: leaves }, { data: staff }, balances] = await Promise.all([
     supabase.from("staff_attendance").select("staff_id, late_minutes, check_in_at, check_out_at, break_minutes").gte("work_date", from).lte("work_date", to),
     supabase.from("leave_requests").select("staff_id, from_date, to_date").eq("status", "approved").lte("from_date", to).gte("to_date", from),
     supabase.from("staff_profiles").select("id, full_name, role_key, roles(label)").eq("is_active", true).order("full_name"),
+    leaveBalances(to),
   ]);
   const rows = (staff ?? []).map((s) => {
     const mine = (att ?? []).filter((a) => a.staff_id === s.id);
@@ -349,7 +397,8 @@ async function MonthlyReport({ month }: { month: string }) {
     const leaveDays = (leaves ?? [])
       .filter((l) => l.staff_id === s.id)
       .reduce((d, l) => d + (Math.min(+new Date(l.to_date), +new Date(to)) - Math.max(+new Date(l.from_date), +new Date(from))) / 864e5 + 1, 0);
-    return { name: s.full_name, role: (s.roles as { label: string } | null)?.label ?? s.role_key, present: mine.length, late: mine.filter((a) => a.late_minutes > 0).length, lateMinutes: mine.reduce((t, a) => t + a.late_minutes, 0), hours: Math.round(hours * 10) / 10, leaveDays };
+    const bal = balances.get(s.id);
+    return { name: s.full_name, role: (s.roles as { label: string } | null)?.label ?? s.role_key, present: mine.length, late: mine.filter((a) => a.late_minutes > 0).length, lateMinutes: mine.reduce((t, a) => t + a.late_minutes, 0), hours: Math.round(hours * 10) / 10, leaveDays, leaveLeft: bal ? `${bal.remaining} of ${bal.entitled}` : "—" };
   });
   return (
     <Card>
@@ -375,7 +424,7 @@ async function MonthlyReport({ month }: { month: string }) {
         <table className="w-full text-sm">
           <thead className="bg-surface-sunken text-left text-xs text-text-muted">
             <tr>
-              {["Employee", "Role", "Days present", "Late days", "Late minutes", "Hours worked", "Approved leave days"].map((h) => (
+              {["Employee", "Role", "Days present", "Late days", "Late minutes", "Hours worked", "Approved leave days", "Leave left (year)"].map((h) => (
                 <th key={h} className="px-4 py-2 font-semibold">
                   {h}
                 </th>
@@ -392,6 +441,7 @@ async function MonthlyReport({ month }: { month: string }) {
                 <td className="px-4 py-2 tabular-nums">{r.lateMinutes}</td>
                 <td className="px-4 py-2 tabular-nums">{r.hours}</td>
                 <td className="px-4 py-2 tabular-nums">{r.leaveDays}</td>
+                <td className="px-4 py-2 tabular-nums">{r.leaveLeft}</td>
               </tr>
             ))}
           </tbody>

@@ -7725,11 +7725,14 @@ export type Database = {
           is_active: boolean
           joined_on: string | null
           left_on: string | null
+          lunch_batch: number | null
           phone: string | null
           photo_url: string | null
           registration_no: string | null
           reports_to: string | null
           role_key: string
+          shift_end: string | null
+          shift_start: string | null
           specialization: string | null
           updated_at: string
           user_id: string | null
@@ -7745,11 +7748,14 @@ export type Database = {
           is_active?: boolean
           joined_on?: string | null
           left_on?: string | null
+          lunch_batch?: number | null
           phone?: string | null
           photo_url?: string | null
           registration_no?: string | null
           reports_to?: string | null
           role_key: string
+          shift_end?: string | null
+          shift_start?: string | null
           specialization?: string | null
           updated_at?: string
           user_id?: string | null
@@ -7765,11 +7771,14 @@ export type Database = {
           is_active?: boolean
           joined_on?: string | null
           left_on?: string | null
+          lunch_batch?: number | null
           phone?: string | null
           photo_url?: string | null
           registration_no?: string | null
           reports_to?: string | null
           role_key?: string
+          shift_end?: string | null
+          shift_start?: string | null
           specialization?: string | null
           updated_at?: string
           user_id?: string | null
@@ -9657,6 +9666,18 @@ export type Database = {
       }
       my_pending_sop: { Args: never; Returns: string }
       patient_data_export: { Args: { p_patient: string }; Returns: Json }
+      leave_balances: {
+        Args: { p_on?: string }
+        Returns: {
+          entitled: number
+          pending: number
+          remaining: number
+          staff_id: string
+          taken: number
+          year_end: string
+          year_start: string
+        }[]
+      }
       patient_phone_conflicts: {
         Args: { p_phones: string[] }
         Returns: {

@@ -212,6 +212,38 @@ export async function saveBookingRules(_prev: FormState, formData: FormData): Pr
   return { ok: "Booking rules saved." };
 }
 
+const HR_RULES = {
+  "hr.leave_days_per_year": { min: 0, max: 60 },
+  "hr.leave_year_start_month": { min: 1, max: 12 },
+  "hr.planned_leave_notice_days": { min: 0, max: 30 },
+  "hr.report_minutes_before_opening": { min: 0, max: 60 },
+  "hr.grace_minutes": { min: 0, max: 60 },
+} as const;
+
+/** Leave allowance and attendance rules (clinic form "Leave rules"; staff rules §1, §7). */
+export async function saveHrRules(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireStaff();
+  if (!ctx.isSuperAdmin) return { error: "Only a super admin can change HR rules." };
+  const rows: { key: string; value: number | boolean }[] = [];
+  for (const [key, range] of Object.entries(HR_RULES)) {
+    const n = Number(formData.get(key));
+    if (!Number.isInteger(n) || n < range.min || n > range.max) return { error: `Check “${key}”: whole number from ${range.min} to ${range.max}.` };
+    rows.push({ key, value: n });
+  }
+  rows.push({ key: "hr.leave_prorate_joiners", value: formData.get("hr.leave_prorate_joiners") === "on" });
+  const supabase = await createClient();
+  for (const row of rows) {
+    const { data: existing } = await supabase.from("settings").select("id").is("branch_id", null).eq("key", row.key).maybeSingle();
+    const { error } = existing
+      ? await supabase.from("settings").update({ value: row.value }).eq("id", existing.id)
+      : await supabase.from("settings").insert({ business_id: ctx.staff.businessId, branch_id: null, key: row.key, value: row.value });
+    if (error) return { error: "Couldn't save the HR rules." };
+  }
+  revalidatePath("/settings");
+  revalidatePath("/hr");
+  return { ok: "HR rules saved." };
+}
+
 /** Patient portal rules: notice for online reschedule / cancel, optional booking advance, shop on/off. */
 export async function savePortalSettings(v: { rescheduleHours: number; cancelHours: number; advanceRupees: number; shopEnabled: boolean }): Promise<{ error?: string; ok?: string }> {
   const ctx = await requireStaff();

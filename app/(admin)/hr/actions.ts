@@ -99,6 +99,26 @@ export async function setReportingManager(staffId: string, managerId: string): P
   return error ? { error: "Couldn't save." } : done();
 }
 
+/** Usual shift and lunch batch (clinic form: "Usual shift", "Lunch batch"). Empty times clear the shift. */
+export async function setStaffSchedule(staffId: string, input: { start: string; end: string; lunchBatch: string }): Promise<Result> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "hr", "edit") && !can(ctx, "staff", "edit")) return { error: "Only HR or the Center Head sets shifts." };
+  const t = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const start = input.start.trim();
+  const end = input.end.trim();
+  if ((start || end) && !(t.test(start) && t.test(end))) return { error: "Enter both shift times (e.g. 11:00 and 19:00)." };
+  if (start && end <= start) return { error: "The shift must end after it starts." };
+  const batch = input.lunchBatch === "1" ? 1 : input.lunchBatch === "2" ? 2 : null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("staff_profiles")
+    .update({ shift_start: start || null, shift_end: end || null, lunch_batch: batch })
+    .eq("id", uuid.parse(staffId))
+    .select("id");
+  if (error || !data?.length) return { error: "Couldn't save. You can only change staff of your own branch." };
+  return done();
+}
+
 export async function startStaffChecklist(staffId: string, kind: "joining" | "exit"): Promise<Result> {
   await requireStaff();
   const supabase = await createClient();

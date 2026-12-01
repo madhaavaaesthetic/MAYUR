@@ -18,19 +18,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type OtpChannel = "SMS";
 export type ValidateResult = "verified" | "wrong_code" | "expired" | "too_many" | "invalid";
 
-export { OTP_LENGTH } from "./otp-length";
-import { OTP_LENGTH } from "./otp-length";
+export { OTP_LENGTH } from "@/lib/integrations/otp-length";
+import { OTP_LENGTH } from "@/lib/integrations/otp-length";
 
 const VALID_FOR_SECONDS = 10 * 60;
 const MAX_GUESSES = 5;
 
 export class OtpServiceError extends Error {
-  constructor(
-    message: string,
-    readonly detail: string | null = null,
-  ) {
+  readonly detail: string | null;
+  constructor(message: string, detail: string | null = null) {
     super(message);
     this.name = "OtpServiceError";
+    this.detail = detail;
   }
 }
 

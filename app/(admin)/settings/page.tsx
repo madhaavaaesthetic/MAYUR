@@ -6,8 +6,8 @@ import { Badge, Card, CardHeader, PageHeader } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone, formatTime } from "@/lib/utils";
-import { createBranch, saveBookingRules } from "./actions";
-import { BookingRulesForm, NewBranchForm } from "./forms";
+import { createBranch, saveBookingRules, saveHrRules } from "./actions";
+import { BookingRulesForm, HrRulesForm, NewBranchForm } from "./forms";
 import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -94,6 +94,10 @@ export default async function SettingsPage() {
           <Card>
             <CardHeader eyebrow="Super admin" title="Booking rules" />
             <BookingRulesForm action={saveBookingRules} initial={rules} flags={flags} />
+          </Card>
+          <Card className="self-start">
+            <CardHeader eyebrow="Super admin" title="HR rules" />
+            <HrRulesForm action={saveHrRules} initial={rules} prorate={flags["hr.leave_prorate_joiners"] ?? true} />
           </Card>
           <Card className="self-start">
             <CardHeader eyebrow="Super admin" title="Patient portal" />
