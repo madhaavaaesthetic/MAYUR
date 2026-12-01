@@ -149,7 +149,11 @@ export async function portalLogin(state: PortalLoginState, formData: FormData): 
   const intent = String(formData.get("intent") ?? "");
   const channel: OtpChannel = "SMS";
 
-  if (intent === "change") return { step: "identify", identifier: state.identifier, channel };
+  if (intent === "change") {
+    // Forget the pending code, so a reload shows the number step rather than the old number's code step.
+    (await cookies()).delete({ name: OTP_COOKIE, path: "/p" });
+    return { step: "identify", identifier: state.identifier, channel };
+  }
   if (intent === "resend") return send(state.identifier || (await pendingCode())?.phone || "", channel);
   if (intent === "verify") return verify(state, String(formData.get("code") ?? "").replace(/\D/g, ""));
 
