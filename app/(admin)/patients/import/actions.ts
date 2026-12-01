@@ -47,10 +47,13 @@ export async function importPatients(branchId: string, rows: ImportRow[]): Promi
 
   const supabase = await createClient();
   const phones = valid.map((v) => v.phone);
+  // Includes patients of other branches (shown by branch only), so one of them can't fail a whole batch.
   const existing = new Map<string, { code: string; name: string }>();
   for (let i = 0; i < phones.length; i += 500) {
-    const { data } = await supabase.from("patients").select("phone, code, full_name").in("phone", phones.slice(i, i + 500));
-    for (const p of data ?? []) if (p.phone) existing.set(p.phone, { code: p.code, name: p.full_name });
+    const { data } = await supabase.rpc("patient_phone_conflicts", { p_phones: phones.slice(i, i + 500) });
+    for (const p of data ?? []) {
+      if (p.phone) existing.set(p.phone, p.visible ? { code: p.code ?? "", name: p.full_name ?? "" } : { code: "—", name: `Registered at ${p.branch_name ?? "another branch"}` });
+    }
   }
 
   const fresh = valid.filter((v) => !existing.has(v.phone));

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
-import { MessageCentralError, validateOtp } from "@/lib/integrations/messagecentral";
+import { OtpServiceError, validateOtp } from "@/lib/integrations/twofactor";
 import { createClient } from "@/lib/supabase/server";
 import { TREATMENT_SAFETY_STEPS, sopError } from "@/config/sop";
 
@@ -60,7 +60,7 @@ export async function recordTreatment(raw: TreatmentInput): Promise<{ error?: st
       if (result !== "verified") return { error: "The sign-off code has expired. Send a new one." };
       signedOff = true;
     } catch (e) {
-      return { error: e instanceof MessageCentralError ? e.message : "Couldn't check the code." };
+      return { error: e instanceof OtpServiceError ? e.message : "Couldn't check the code." };
     }
   }
 

@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hashIp, maskPhone, OTP_COOKIE, startPortalSession } from "@/lib/auth/portal";
-import { MessageCentralError, OTP_LENGTH, sendOtp, validateOtp, type OtpChannel } from "@/lib/integrations/messagecentral";
+import { OtpServiceError, OTP_LENGTH, sendOtp, validateOtp, type OtpChannel } from "@/lib/integrations/twofactor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeIndianPhone } from "@/lib/utils";
 
@@ -79,7 +79,7 @@ async function send(identifier: string, channel: OtpChannel): Promise<PortalLogi
     try {
       verificationId = (await sendOtp(phone, channel)).verificationId;
     } catch (e) {
-      return { step: "identify", ...base, error: e instanceof MessageCentralError ? e.message : "Couldn't send the code. Please try again." };
+      return { step: "identify", ...base, error: e instanceof OtpServiceError ? e.message : "Couldn't send the code. Please try again." };
     }
   }
 
@@ -124,7 +124,7 @@ async function verify(state: PortalLoginState, code: string): Promise<PortalLogi
   try {
     result = await validateOtp(req.verification_id, code);
   } catch (e) {
-    return { ...keep, error: e instanceof MessageCentralError ? e.message : "Couldn't check the code. Please try again." };
+    return { ...keep, error: e instanceof OtpServiceError ? e.message : "Couldn't check the code. Please try again." };
   }
   if (result === "wrong_code") return { ...keep, error: "That code isn't right. Check the message and try again." };
   if (result !== "verified") {

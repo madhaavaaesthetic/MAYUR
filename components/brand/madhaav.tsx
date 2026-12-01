@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export const CLINIC_TAGLINE = "Timeless Beauty, Expertly Delivered.";
 
 export function MadhaavLogo({ className, priority }: { className?: string; priority?: boolean }) {
-  return <Image src="/brand/madhaav-logo.png" alt="Madhaav Aesthetic" width={640} height={282} priority={priority} className={cn("h-auto", className)} />;
+  return <Image src="/brand/madhaav-logo.png" alt="Madhaav Aesthetic" width={900} height={459} priority={priority} className={cn("h-auto", className)} />;
 }
 
 /** Letterhead block: logo, legal name, branch, address, contact, GSTIN. */

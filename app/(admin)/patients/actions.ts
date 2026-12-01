@@ -9,11 +9,21 @@ import { createPatientSchema, fieldErrors, medicalHistoryErrors, patientSchema, 
 const formValues = (formData: FormData) =>
   Object.fromEntries([...formData.entries()].map(([k, v]) => [k, typeof v === "string" ? v : ""]));
 
-async function findByPhone(phone: string) {
+/**
+ * The patient already using this mobile number. Staff only see patients of their own branches, so for a
+ * patient of another branch we learn just the branch name (patient_phone_conflicts never returns them).
+ */
+async function phoneConflict(phone: string): Promise<{ existing?: { id: string; code: string; name: string }; otherBranch?: string | null }> {
   const supabase = await createClient();
-  const { data } = await supabase.from("patients").select("id, code, full_name").eq("phone", phone).maybeSingle();
-  return data ? { id: data.id, code: data.code, name: data.full_name } : undefined;
+  const { data } = await supabase.rpc("patient_phone_conflicts", { p_phones: [phone] });
+  const row = data?.[0];
+  if (!row) return {};
+  if (row.visible && row.patient_id && row.code && row.full_name) return { existing: { id: row.patient_id, code: row.code, name: row.full_name } };
+  return { otherBranch: row.branch_name };
 }
+
+const otherBranchMessage = (branch: string | null | undefined) =>
+  `This mobile number is already registered at ${branch ?? "another branch"}. Ask a super admin to share the patient with your branch.`;
 
 export async function createPatient(_prev: PatientFormState, formData: FormData): Promise<PatientFormState> {
   const ctx = await requireStaff();
@@ -41,7 +51,9 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
 
   if (error) {
     if (error.code === "23505") {
-      return { error: "A patient with this mobile number is already registered.", existing: await findByPhone(parsed.data.phone), values };
+      const c = await phoneConflict(parsed.data.phone);
+      if (c.existing) return { error: "A patient with this mobile number is already registered.", existing: c.existing, values };
+      return { error: otherBranchMessage(c.otherBranch), values };
     }
     return { error: "Couldn't register the patient. Please try again.", values };
   }
@@ -74,13 +86,26 @@ export async function updatePatient(patientId: string, _prev: PatientFormState, 
     .eq("id", patientId);
   if (error) {
     if (error.code === "23505") {
-      return { error: "Another patient already uses this mobile number.", existing: await findByPhone(parsed.data.phone), values };
+      const c = await phoneConflict(parsed.data.phone);
+      if (c.existing) return { error: "Another patient already uses this mobile number.", existing: c.existing, values };
+      return { error: otherBranchMessage(c.otherBranch), values };
     }
     return { error: "Couldn't save the changes. Please try again.", values };
   }
 
   revalidatePath(`/patients/${patientId}`);
   redirect(`/patients/${patientId}?saved=1`);
+}
+
+/** Super admin: let another branch see this patient (or stop). Branches linked by a visit or bill stay. */
+export async function setPatientBranchShare(patientId: string, branchId: string, shared: boolean): Promise<{ error?: string }> {
+  const ctx = await requireStaff();
+  if (!ctx.isSuperAdmin) return { error: "Only a super admin can share a patient with another branch." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_patient_branch_share", { p_patient: patientId, p_branch: branchId, p_shared: shared });
+  if (error) return { error: "Couldn't change the sharing. Please try again." };
+  revalidatePath(`/patients/${patientId}`);
+  return {};
 }
 
 export async function setPatientActive(patientId: string, active: boolean) {

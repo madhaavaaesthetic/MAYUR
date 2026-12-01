@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { maskPhone } from "@/lib/auth/portal";
-import { MessageCentralError, sendOtp, validateOtp } from "@/lib/integrations/messagecentral";
+import { OtpServiceError, sendOtp, validateOtp } from "@/lib/integrations/twofactor";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/db/types";
 
@@ -127,7 +127,7 @@ export async function sendConsentOtp(patientId: string, documentId: string): Pro
     if (error || !data) return { error: "Couldn't start the confirmation." };
     return { requestId: data.id, masked };
   } catch (e) {
-    return { error: e instanceof MessageCentralError ? e.message : "Couldn't send the code." };
+    return { error: e instanceof OtpServiceError ? e.message : "Couldn't send the code." };
   }
 }
 
@@ -153,7 +153,7 @@ export async function captureConsent(raw: z.infer<typeof captureInput>): Promise
       if (result === "wrong_code") return { error: "That code isn't right." };
       if (result !== "verified") return { error: "The code has expired. Send a new one." };
     } catch (e) {
-      return { error: e instanceof MessageCentralError ? e.message : "Couldn't check the code." };
+      return { error: e instanceof OtpServiceError ? e.message : "Couldn't check the code." };
     }
     evidence = { phone_masked: req.phone_masked, otp_request_id: req.id, verified_at: new Date().toISOString() };
   } else {

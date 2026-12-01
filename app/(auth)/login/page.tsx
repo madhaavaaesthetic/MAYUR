@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <section className="bg-peacock-gradient relative hidden flex-col justify-between p-12 text-white lg:flex">
         <div className="w-fit rounded-2xl bg-white px-5 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
-          <Image src="/brand/madhaav-logo.png" alt="Madhaav Aesthetic" width={640} height={282} priority className="h-auto w-48" />
+          <Image src="/brand/madhaav-logo.png" alt="Madhaav Aesthetic" width={900} height={459} priority className="h-auto w-48" />
         </div>
         <div>
           <h1 className="font-display text-5xl leading-tight">

@@ -1,4 +1,5 @@
 import { FamilyEditor, type FamilyLink } from "@/components/patients/family";
+import { BranchAccess, type BranchAccessRow } from "@/components/patients/branch-access";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
@@ -116,6 +117,18 @@ export default async function PatientPage({
       const other = (manages ? f.ward : f.guardian) as { id: string; full_name: string; code: string } | null;
       return { id: other?.id ?? "", name: other?.full_name ?? "—", code: other?.code ?? "", relation: f.relation, guardian: f.is_guardian, direction: manages ? ("manages" as const) : ("managed_by" as const) };
     });
+  }
+  // Which branches' staff can see this patient (super admins manage sharing; other staff only ever see their own branches).
+  let branchAccess: BranchAccessRow[] = [];
+  if (current.key === "overview" && ctx.isSuperAdmin) {
+    const { data: links } = await supabase.from("patient_branches").select("branch_id, source").eq("patient_id", p.id);
+    const rank = ["registered", "appointment", "invoice", "order", "shared"];
+    const best = new Map<string, string>();
+    for (const l of links ?? []) {
+      const had = best.get(l.branch_id);
+      if (!had || rank.indexOf(l.source) < rank.indexOf(had)) best.set(l.branch_id, l.source);
+    }
+    branchAccess = ctx.branches.map((b) => ({ id: b.id, name: b.name, source: best.get(b.id) ?? null }));
   }
   const appointments =
     current.key === "appointments"
@@ -385,6 +398,12 @@ export default async function PatientPage({
               <Detail label="Registered" value={`${formatDateTime(p.created_at)}${creator ? ` by ${creator.full_name}` : ""}`} />
               <Detail label="Portal access" value={p.portal_user_id ? "Signed in at least once" : "Not used yet"} />
             </dl>
+            {ctx.isSuperAdmin && (
+              <>
+                <p className="px-5 pb-2 text-xs font-medium uppercase tracking-wide text-text-muted">Branches that can see this patient</p>
+                <BranchAccess patientId={p.id} rows={branchAccess} canShare />
+              </>
+            )}
           </Card>
           <Card className="lg:col-span-2">
             <CardHeader title="Family" eyebrow="Guardians can book for and see the record of the family members they manage in the patient portal" />

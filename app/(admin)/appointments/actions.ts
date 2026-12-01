@@ -87,6 +87,9 @@ export async function quickRegisterPatient(input: { branchId: string; name: stri
   if (error?.code === "23505") {
     const { data: existing } = await supabase.from("patients").select("id, code, full_name, phone").eq("phone", phone).maybeSingle();
     if (existing) return { patient: { id: existing.id, code: existing.code, name: existing.full_name, phone: existing.phone }, existing: true };
+    // Registered at a branch this person doesn't work at: say where, never show the patient.
+    const { data: other } = await supabase.rpc("patient_phone_conflicts", { p_phones: [phone] });
+    return { error: `This mobile number is already registered at ${other?.[0]?.branch_name ?? "another branch"}. Ask a super admin to share the patient with your branch.` };
   }
   if (error || !data) return { error: "Couldn't register the patient." };
   revalidatePath("/patients");

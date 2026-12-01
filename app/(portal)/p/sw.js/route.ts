@@ -3,7 +3,7 @@
  * cache-first for static assets. Scope /p/.
  */
 const SW = `
-const CACHE = "madhaav-portal-v2";
+const CACHE = "madhaav-portal-v3";
 const OFFLINE = "/p/offline";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/madhaav-logo.png", "/p/icon-192.png"])).then(() => self.skipWaiting()));

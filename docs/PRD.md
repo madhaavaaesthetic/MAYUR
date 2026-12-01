@@ -21,7 +21,7 @@ It covers the full clinic lifecycle: lead/enquiry → consultation → counselli
 | Frontend + API | Next.js (App Router, TypeScript) |
 | Hosting | Cloudflare (Workers via OpenNext/vinext adapter; R2 for media) |
 | Database / Auth / Storage / Realtime | Supabase (Postgres + RLS) |
-| OTP (SMS) | Message Central (Verify) — **SMS is used only for OTP**; no WhatsApp, no SMS notifications (client decisions, 2026-11-18) |
+| OTP (SMS) | 2Factor.in (was Message Central until 2026-12-01) — **SMS is used only for OTP**; no WhatsApp, no SMS notifications (client decisions, 2026-11-18) |
 | Payments | Razorpay (checkout, payment links, webhooks) |
 | Transactional email | Resend |
 

@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hashIp, maskPhone, startPortalSession } from "@/lib/auth/portal";
-import { MessageCentralError, OTP_LENGTH, sendOtp, validateOtp } from "@/lib/integrations/messagecentral";
+import { OtpServiceError, OTP_LENGTH, sendOtp, validateOtp } from "@/lib/integrations/twofactor";
 import { healthErrors, healthRow, signupSchema, zodErrors } from "@/lib/portal-health";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeIndianPhone } from "@/lib/utils";
@@ -11,7 +11,7 @@ import { normalizeIndianPhone } from "@/lib/utils";
 /**
  * Self-signup for walk-ins and new patients. Flow: mobile → SMS code → details + medical history → account.
  *
- * Proof of the mobile number is a portal_otp_requests row that Message Central verified. For a number
+ * Proof of the mobile number is a portal_otp_requests row whose SMS code was verified. For a number
  * that isn't registered yet, that verified row (patient_id still empty) is a one-time, 30-minute ticket:
  * the server creates exactly one patient for that number and links the row, so it can't be replayed.
  * The phone always comes from the verified row, never from the form. Numbers that already belong to a
@@ -78,7 +78,7 @@ export async function joinSendCode(prev: JoinState, formData: FormData): Promise
   try {
     verificationId = (await sendOtp(phone, "SMS")).verificationId;
   } catch (e) {
-    return { step: "phone", phone: raw, error: e instanceof MessageCentralError ? e.message : "Couldn't send the code. Please try again." };
+    return { step: "phone", phone: raw, error: e instanceof OtpServiceError ? e.message : "Couldn't send the code. Please try again." };
   }
   const { data: row, error } = await admin
     .from("portal_otp_requests")
@@ -117,7 +117,7 @@ export async function joinVerify(prev: JoinState, formData: FormData): Promise<J
   try {
     result = await validateOtp(req.verification_id, code);
   } catch (e) {
-    return { ...keep, error: e instanceof MessageCentralError ? e.message : "Couldn't check the code. Please try again." };
+    return { ...keep, error: e instanceof OtpServiceError ? e.message : "Couldn't check the code. Please try again." };
   }
   if (result === "wrong_code") return { ...keep, error: "That code isn't right. Check the message and try again." };
   if (result !== "verified") {

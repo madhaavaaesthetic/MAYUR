@@ -36,9 +36,9 @@ export default defineConfig({
       SUPABASE_SECRET_KEY: bindings.secret(),
       // Shared with the website's server (Vercel env MAYUR_API_KEY) for the /api/public booking API.
       WEBSITE_API_KEY: bindings.secret(),
-      // Message Central: SMS OTP only (no SMS notifications, no WhatsApp). Client-owned account.
-      MC_CUSTOMER_ID: bindings.secret(),
-      MC_AUTH_TOKEN: bindings.secret(),
+      // 2Factor.in: SMS OTP only (no SMS notifications, no WhatsApp). MAYUR makes the code; 2Factor delivers it.
+      TWOFACTOR_API_KEY: bindings.secret(),
+      TWOFACTOR_OTP_TEMPLATE: bindings.text("OTP1"),
       // Razorpay (client account). Placeholder "not-configured" until the client shares live keys.
       RAZORPAY_KEY_ID: bindings.secret(),
       RAZORPAY_KEY_SECRET: bindings.secret(),

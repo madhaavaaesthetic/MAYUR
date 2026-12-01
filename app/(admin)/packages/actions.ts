@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { maskPhone } from "@/lib/auth/portal";
-import { MessageCentralError, sendOtp, validateOtp } from "@/lib/integrations/messagecentral";
+import { OtpServiceError, sendOtp, validateOtp } from "@/lib/integrations/twofactor";
 import { reschedulePlan, type SessionStatus } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 
@@ -86,7 +86,7 @@ export async function sendSessionSignoffOtp(sessionId: string): Promise<{ error?
     if (error) return { error: friendly(error, "Couldn't start the sign-off.") };
     return { masked };
   } catch (e) {
-    return { error: e instanceof MessageCentralError ? e.message : "Couldn't send the code." };
+    return { error: e instanceof OtpServiceError ? e.message : "Couldn't send the code." };
   }
 }
 
@@ -116,7 +116,7 @@ export async function completeSessionWithDetails(
       if (result !== "verified") return { error: "The code has expired. Send a new one." };
       signedOff = true;
     } catch (e) {
-      return { error: e instanceof MessageCentralError ? e.message : "Couldn't check the code." };
+      return { error: e instanceof OtpServiceError ? e.message : "Couldn't check the code." };
     }
   }
   const { error } = await supabase.rpc("record_session_completion", {

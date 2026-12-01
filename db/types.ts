@@ -4480,6 +4480,52 @@ export type Database = {
           },
         ]
       }
+      patient_branches: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          branch_id: string
+          patient_id: string
+          source: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          branch_id: string
+          patient_id: string
+          source: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          branch_id?: string
+          patient_id?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_branches_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_branches_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_branches_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_family: {
         Row: {
           created_at: string
@@ -9611,6 +9657,17 @@ export type Database = {
       }
       my_pending_sop: { Args: never; Returns: string }
       patient_data_export: { Args: { p_patient: string }; Returns: Json }
+      patient_phone_conflicts: {
+        Args: { p_phones: string[] }
+        Returns: {
+          branch_name: string | null
+          code: string | null
+          full_name: string | null
+          patient_id: string | null
+          phone: string
+          visible: boolean
+        }[]
+      }
       pay_payslips: {
         Args: {
           p_method: string
@@ -9836,6 +9893,11 @@ export type Database = {
       }
       set_package_status: {
         Args: { p_instance: string; p_reason: string; p_status: string }
+        Returns: undefined
+      }
+      bump_otp_attempt: { Args: { p_nonce: string }; Returns: number }
+      set_patient_branch_share: {
+        Args: { p_branch: string; p_patient: string; p_shared: boolean }
         Returns: undefined
       }
       set_purchase_order_status: {

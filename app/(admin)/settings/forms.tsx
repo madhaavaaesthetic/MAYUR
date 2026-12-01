@@ -187,7 +187,7 @@ export function BookingRulesForm({ action, initial, flags }: { action: Action; i
           <input type="checkbox" name="packages.signoff_otp" defaultChecked={flags["packages.signoff_otp"] ?? false} className="mt-1" />
           <span>
             <span className="font-semibold text-text">Patient sign-off by OTP for package sessions</span>
-            <span className="block text-xs text-text-muted">Offers an optional SMS code the patient reads out when a session is completed (uses Message Central OTP credits).</span>
+            <span className="block text-xs text-text-muted">Offers an optional SMS code the patient reads out when a session is completed (uses 2Factor SMS credits).</span>
           </span>
         </label>
         <label className="flex items-start gap-2">
