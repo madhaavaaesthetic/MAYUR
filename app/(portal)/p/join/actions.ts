@@ -7,6 +7,7 @@ import { OtpServiceError, OTP_LENGTH, sendOtp, validateOtp } from "@/lib/integra
 import { healthErrors, healthRow, signupSchema, zodErrors } from "@/lib/portal-health";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeIndianPhone } from "@/lib/utils";
+import { CODE_TTL_MS, JOIN_COOKIE, MAX_ATTEMPTS, pendingJoin, TICKET_TTL_MS } from "./pending";
 
 /**
  * Self-signup for walk-ins and new patients. Flow: mobile → SMS code → details + medical history → account.
@@ -18,10 +19,6 @@ import { normalizeIndianPhone } from "@/lib/utils";
  * patient are simply signed in, so this page can't be used to find out who is registered.
  */
 
-const JOIN_COOKIE = "mayur_join";
-const CODE_TTL_MS = 10 * 60_000;
-const TICKET_TTL_MS = 30 * 60_000;
-const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 45_000;
 // Per number (shared with sign-in), per network, and a clinic-wide ceiling on codes sent to new numbers
 // so the SMS budget can't be drained by a script.
@@ -49,7 +46,8 @@ async function count(filter: { phone?: string; ip_hash?: string; newNumbers?: bo
 export async function joinSendCode(prev: JoinState, formData: FormData): Promise<JoinState> {
   // Bots fill every field; people never see this one.
   if (String(formData.get("website") ?? "")) return { step: "phone", error: "Something went wrong. Please try again." };
-  const raw = formData.has("phone") ? String(formData.get("phone") ?? "").slice(0, 20) : (prev.phone ?? "");
+  // Resend after a reload has no number in the form or state: use the pending request's number.
+  const raw = formData.has("phone") ? String(formData.get("phone") ?? "").slice(0, 20) : prev.phone || (await pendingJoin())?.phone || "";
   const phone = normalizeIndianPhone(raw);
   if (!phone) return { step: "phone", phone: raw, error: "Enter your 10-digit mobile number." };
 

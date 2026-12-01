@@ -3,6 +3,7 @@ import Link from "@/components/ui/link";
 import { MadhaavLogo, PoweredByMayur } from "@/components/brand/madhaav";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { JoinWizard } from "./join-wizard";
+import { pendingJoin } from "./pending";
 
 export const metadata: Metadata = {
   title: "Create your account",
@@ -24,6 +25,13 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   const { data: branches } = await createAdminClient().from("branches").select("id, name, code").eq("is_active", true).order("name");
   const list = branches ?? [];
   const preset = branch ? list.find((b) => b.code.toLowerCase() === String(branch).toLowerCase().slice(0, 20)) : undefined;
+  // Reloaded mid-sign-up (e.g. an app update refreshed the page): continue where they were. Only the masked number reaches the browser.
+  const pending = await pendingJoin();
+  const initial = pending
+    ? pending.step === "code"
+      ? { step: "code" as const, masked: pending.masked, notice: "A code was sent to this number. Enter it below, or tap Resend." }
+      : { step: "details" as const, masked: pending.masked, notice: "Your number is verified. Continue with your details." }
+    : undefined;
   return (
     <main className="theme-madhaav min-h-screen bg-shell px-4 py-8 text-text">
       <div className="mx-auto w-full max-w-md">
@@ -32,7 +40,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
           <p className="eyebrow">{preset ? preset.name : "Patient portal"}</p>
           <h1 className="mt-1 font-display text-2xl">Create your account</h1>
           <p className="mb-5 mt-1 text-sm text-text-muted">Takes about 2 minutes. Then book your visit, and see your bills, prescriptions and reports any time.</p>
-          <JoinWizard branches={list.map((b) => ({ id: b.id, name: b.name }))} defaultBranch={preset?.id ?? null} privacyNote={PRIVACY_NOTE} />
+          <JoinWizard branches={list.map((b) => ({ id: b.id, name: b.name }))} defaultBranch={preset?.id ?? null} privacyNote={PRIVACY_NOTE} initial={initial} />
         </div>
         <p className="mt-6 text-center text-sm text-text-muted">
           Already registered at the clinic?{" "}

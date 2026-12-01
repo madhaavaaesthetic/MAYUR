@@ -6,8 +6,9 @@ import { Field, FormMessage, Input } from "@/components/ui/form";
 import { OTP_LENGTH } from "@/lib/integrations/otp-length";
 import { portalLogin, type PortalLoginState } from "./actions";
 
-export function PortalLoginForm() {
-  const [state, action, pending] = useActionState<PortalLoginState, FormData>(portalLogin, { step: "identify", channel: "SMS" });
+/** `initial`: the code step when a code is already on its way (e.g. the page was reloaded after "Send code"). */
+export function PortalLoginForm({ initial }: { initial?: PortalLoginState }) {
+  const [state, action, pending] = useActionState<PortalLoginState, FormData>(portalLogin, initial ?? { step: "identify", channel: "SMS" });
 
   if (state.step === "code") {
     return (

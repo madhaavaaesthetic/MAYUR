@@ -6,6 +6,7 @@ import { hashIp, maskPhone, OTP_COOKIE, startPortalSession } from "@/lib/auth/po
 import { OtpServiceError, OTP_LENGTH, sendOtp, validateOtp, type OtpChannel } from "@/lib/integrations/twofactor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeIndianPhone } from "@/lib/utils";
+import { CODE_TTL_MS, MAX_ATTEMPTS, pendingCode } from "./pending";
 
 export type PortalLoginState = {
   step: "identify" | "code";
@@ -16,8 +17,6 @@ export type PortalLoginState = {
   channel?: OtpChannel;
 };
 
-const CODE_TTL_MS = 10 * 60_000;
-const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 45_000;
 const LIMITS = { phonePer15m: 3, phonePerDay: 8, ipPerHour: 12 };
 
@@ -151,7 +150,7 @@ export async function portalLogin(state: PortalLoginState, formData: FormData): 
   const channel: OtpChannel = "SMS";
 
   if (intent === "change") return { step: "identify", identifier: state.identifier, channel };
-  if (intent === "resend") return send(state.identifier ?? "", channel);
+  if (intent === "resend") return send(state.identifier || (await pendingCode())?.phone || "", channel);
   if (intent === "verify") return verify(state, String(formData.get("code") ?? "").replace(/\D/g, ""));
 
   const identifier = String(formData.get("identifier") ?? "").slice(0, 40);

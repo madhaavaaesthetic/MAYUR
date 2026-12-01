@@ -21,8 +21,8 @@ type DetailStep = "about" | "health" | "finish";
 const SOURCES = ["Walk-in", "Instagram", "Google", "Friend or family", "Website", "Justdial", "Other"];
 
 /** Phone → code (server state), then three short client steps submitted once at the end. */
-export function JoinWizard({ branches, defaultBranch, privacyNote }: { branches: Branch[]; defaultBranch: string | null; privacyNote: string }) {
-  const [otp, otpAction, otpPending] = useActionState<JoinState, FormData>(async (prev, fd) => (fd.get("intent") === "verify" ? joinVerify(prev, fd) : joinSendCode(prev, fd)), { step: "phone" });
+export function JoinWizard({ branches, defaultBranch, privacyNote, initial }: { branches: Branch[]; defaultBranch: string | null; privacyNote: string; initial?: JoinState }) {
+  const [otp, otpAction, otpPending] = useActionState<JoinState, FormData>(async (prev, fd) => (fd.get("intent") === "verify" ? joinVerify(prev, fd) : joinSendCode(prev, fd)), initial ?? { step: "phone" });
   const [detail, setDetail] = useState<DetailStep>("about");
   const [v, setV] = useState<FormValues>({ registered_branch_id: defaultBranch ?? (branches.length === 1 ? branches[0]!.id : ""), source: defaultBranch ? "Walk-in" : "" });
   const [err, setErr] = useState<Record<string, string>>({});
