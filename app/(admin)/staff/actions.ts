@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { can, requireStaff, type StaffContext } from "@/lib/auth/staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { uuidv7 } from "@/lib/utils";
 import { canManageRole, EXIT_KINDS, exitSchema, readStaffForm, staffSchema, type ExitInput, type ExitState, type LoginState, type StaffFormState } from "./schema";
 
 function errorsOf(issues: { path: PropertyKey[]; message: string }[]) {
@@ -49,16 +50,17 @@ export async function createStaff(_prev: StaffFormState, formData: FormData): Pr
 
   const { extra_branch_ids, ...row } = parsed.data;
   const supabase = await createClient();
-  const { data, error } = await supabase
+  // No RETURNING: it is checked against the SELECT policy, whose visible_staff_ids() snapshot doesn't
+  // contain the new row yet, so every non-super-admin insert was rejected. The id is generated here.
+  const id = uuidv7();
+  const { error } = await supabase
     .from("staff_profiles")
-    .insert({ ...row, phone: row.phone ?? null, email: row.email ?? null, specialization: row.specialization ?? null, registration_no: row.registration_no ?? null, business_id: ctx.staff.businessId })
-    .select("id")
-    .single();
+    .insert({ ...row, id, phone: row.phone ?? null, email: row.email ?? null, specialization: row.specialization ?? null, registration_no: row.registration_no ?? null, business_id: ctx.staff.businessId });
   if (error) return { error: "Couldn't add the staff member. Please try again.", values };
 
-  await syncExtraBranches(data.id, row.home_branch_id, extra_branch_ids);
+  await syncExtraBranches(id, row.home_branch_id, extra_branch_ids);
   revalidatePath("/staff");
-  redirect(`/staff/${data.id}?created=1`);
+  redirect(`/staff/${id}?created=1`);
 }
 
 export async function updateStaff(staffId: string, _prev: StaffFormState, formData: FormData): Promise<StaffFormState> {
