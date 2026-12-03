@@ -222,8 +222,8 @@ export async function offboardStaff(staffId: string, input: ExitInput): Promise<
   const label = EXIT_KINDS[v.kind].verb;
   await tellManagers(ctx, t, `${label}: ${t.full_name}`, `${ctx.staff.fullName} · effective ${longDate(v.effectiveOn)} · ${v.reason}`);
   const mail = await sendExitLetter(ctx, t, v.kind, v.effectiveOn, v.reason, v.remarks);
-  revalidatePath("/staff");
-  revalidatePath(`/staff/${staffId}`);
+  // No revalidatePath here: it re-renders the page at once, which unmounts the form and hides the result
+  // (whether the letter was emailed). The result's "Done" button refreshes the page.
   return { done: { ...mail, tasks: count ?? 0 } };
 }
 
@@ -249,8 +249,7 @@ export async function reinstateStaff(staffId: string, input: { remarks: string; 
 
   await tellManagers(ctx, t, `Reinstated: ${t.full_name}`, `${ctx.staff.fullName} · from ${longDate(input.effectiveOn)}`);
   const mail = await sendExitLetter(ctx, t, "reinstated", input.effectiveOn, null, remarks);
-  revalidatePath("/staff");
-  revalidatePath(`/staff/${staffId}`);
+  // See offboardStaff: the result stays on screen until "Done".
   return { done: { ...mail, tasks: 0 } };
 }
 
