@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Field, FormMessage, Input, Textarea } from "@/components/ui/form";
+import { SaveStatus, useAutosave } from "@/components/drafts";
+import { Field, Input, Textarea } from "@/components/ui/form";
 import { saveServiceSop } from "./actions";
 
 type Values = { equipmentKind: string; preparation: string; aftercare: string; protocol: string; portalBookable: boolean };
 
 export function ServiceSopForm({ serviceId, canEdit, equipmentKinds, initial }: { serviceId: string; canEdit: boolean; equipmentKinds: string[]; initial: Values }) {
   const [v, setV] = useState(initial);
-  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  // Saves itself a moment after typing stops; all branches use it from then on.
+  const autosave = useAutosave(v, (values) => saveServiceSop(serviceId, values), { enabled: canEdit, delay: 1200 });
   const set = (patch: Partial<Values>) => setV((x) => ({ ...x, ...patch }));
   return (
     <Card className="flex flex-col gap-4 p-5">
@@ -39,21 +39,8 @@ export function ServiceSopForm({ serviceId, canEdit, equipmentKinds, initial }: 
           <span className="block text-xs text-text-muted">Shown in the patient portal booking at branches where it has a price.</span>
         </span>
       </label>
-      {msg && <FormMessage tone={msg.tone}>{msg.text}</FormMessage>}
       {canEdit ? (
-        <Button
-          type="button"
-          className="self-end"
-          pending={pending}
-          onClick={() =>
-            start(async () => {
-              const res = await saveServiceSop(serviceId, v);
-              setMsg(res.error ? { tone: "error", text: res.error } : { tone: "success", text: "Saved. All branches use this from now on." });
-            })
-          }
-        >
-          {pending ? "Saving…" : "Save protocol"}
-        </Button>
+        <SaveStatus autosave={autosave} className="self-end" idle="Changes save automatically. All branches use them from then on." />
       ) : (
         <p className="text-xs text-text-muted">Read-only: only the Medical Director / Super Admin changes clinical protocols.</p>
       )}

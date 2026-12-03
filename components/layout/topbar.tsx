@@ -10,6 +10,7 @@ import { iconButtonClass } from "@/components/ui/button";
 import { NotificationBell } from "./notification-bell";
 import { switchBranch } from "@/app/(admin)/actions";
 import { signOut } from "@/app/(auth)/login/actions";
+import { forgetDrafts } from "@/components/drafts";
 
 type Branch = { id: string; code: string; name: string };
 
@@ -88,7 +89,7 @@ export function Topbar({
             <p className="text-xs text-text-muted">{user.role}</p>
           </div>
         </Link>
-        <form action={signOut}>
+        <form action={signOut} onSubmit={forgetDrafts}>
           <button
             type="submit"
             className="inline-flex size-10 items-center justify-center rounded-full text-text-muted hover:bg-blush/50 hover:text-text"

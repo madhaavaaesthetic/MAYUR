@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
+import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
@@ -64,6 +65,28 @@ export function TreatmentRecordForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // The record being written is kept in this tab until it is saved (not the one-time code).
+  const draft = useDraft(
+    `treatment:${context.branchId}:${context.patientId}:${context.appointmentId ?? ""}:${context.sessionId ?? ""}:${context.taskId ?? ""}`,
+    { serviceId, procedureName, equipmentId, params, lines, saveRecipe, noProducts, parts: [...parts].sort(), safety, pack, observations, aftercare, followUp, noFollowUp },
+    (d) => {
+      setServiceId(services.some((x) => x.id === d.serviceId) ? d.serviceId : (first?.id ?? ""));
+      setProcedureName(d.procedureName);
+      setEquipmentId(equipment.some((x) => x.id === d.equipmentId) ? d.equipmentId : "");
+      setParams(d.params);
+      setLines(d.lines.filter((l) => !l.productId || products.some((x) => x.id === l.productId)));
+      setSaveRecipe(d.saveRecipe);
+      setNoProducts(d.noProducts);
+      setParts(new Set(d.parts));
+      setSafety(d.safety);
+      setPack(d.pack);
+      setObservations(d.observations);
+      setAftercare(d.aftercare);
+      setFollowUp(d.followUp);
+      setNoFollowUp(d.noFollowUp);
+    },
+  );
+
   const machines = equipment.filter((e) => !svc?.equipmentKind || e.kind === svc.equipmentKind);
   const groups = useMemo(() => bodyParts.filter((b) => !b.parentId).map((p) => ({ parent: p, children: bodyParts.filter((b) => b.parentId === p.id) })), [bodyParts]);
 
@@ -80,7 +103,7 @@ export function TreatmentRecordForm({
   const submit = () =>
     start(async () => {
       setError(null);
-      const res = await recordTreatment({
+      const res = await sendWithDraft(draft, () => recordTreatment({
         ...context,
         serviceId: serviceId || null,
         procedureName,
@@ -97,7 +120,7 @@ export function TreatmentRecordForm({
         noFollowUpReason: followUp ? "" : noFollowUp,
         otp: otp.trim() || null,
         saveRecipe,
-      });
+      }));
       if (res.error) {
         setError(res.error);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -109,6 +132,7 @@ export function TreatmentRecordForm({
 
   return (
     <div className="flex flex-col gap-5">
+      <DraftNotice draft={draft} />
       {error && <FormMessage>{error}</FormMessage>}
 
       <Card className="p-5">

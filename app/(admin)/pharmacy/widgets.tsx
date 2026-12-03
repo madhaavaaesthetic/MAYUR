@@ -468,61 +468,153 @@ export function ReceiveForm({ branchId, poId, vendorId, vendors, products, initi
 
 // ───────── Transfers ─────────
 
-export function TransferForm({ branchId, branches, products }: { branchId: string; branches: Opt[]; products: ProductOpt[] }) {
-  const [mode, setMode] = useState<"request" | "send">("request");
+/**
+ * Stock transfer between clinics. "Send": stock leaves one of your clinics now (earliest expiry first) and
+ * is in transit until the other clinic receives it. "Ask": a request the other clinic dispatches.
+ * `stock` is what is usable (in stock minus expired) at each of your clinics, so you can only send what is there.
+ */
+export function TransferForm({
+  branchId,
+  myBranches,
+  branches,
+  products,
+  stock,
+  initialSend,
+}: {
+  branchId: string;
+  myBranches: Opt[];
+  branches: Opt[];
+  products: ProductOpt[];
+  stock: Record<string, Record<string, number>>;
+  /** From the Stock tab's "Send": start a send of this product. */
+  initialSend?: string | null;
+}) {
+  const [mode, setMode] = useState<"request" | "send">(initialSend ? "send" : "request");
+  const [mine, setMine] = useState(branchId); // the clinic sending (send) or receiving (request)
   const [other, setOther] = useState("");
-  const [rows, setRows] = useState([{ productId: "", qty: "" }]);
+  const [rows, setRows] = useState([{ productId: initialSend ?? "", qty: "" }]);
   const [notes, setNotes] = useState("");
   const { error, pending, run, router } = useRun();
+  const have = stock[mine] ?? {};
+  const unit = (id: string) => products.find((p) => p.id === id)?.unit ?? "";
+  const sendable = products.filter((p) => (have[p.id] ?? 0) > 0);
   const lines = rows.filter((r) => r.productId && Number(r.qty) > 0).map((r) => ({ productId: r.productId, qty: Number(r.qty) }));
+  const bad = rows.find((r) => r.qty.trim() !== "" && (!Number.isFinite(Number(r.qty)) || Number(r.qty) <= 0));
+  const tooMuch = mode === "send" ? lines.find((l) => l.qty > (have[l.productId] ?? 0)) : undefined;
+  const dupe = lines.find((l, i) => lines.findIndex((x) => x.productId === l.productId) !== i);
+  const problem = bad
+    ? "Quantities must be more than 0."
+    : tooMuch
+      ? `Only ${have[tooMuch.productId] ?? 0} ${unit(tooMuch.productId)} of ${products.find((p) => p.id === tooMuch.productId)?.name ?? "that product"} is available to send.`
+      : dupe
+        ? "Each product once, please: add the quantities together."
+        : null;
+  const switchMode = (k: "request" | "send") => {
+    setMode(k);
+    if (k === "send") setRows((x) => x.map((r) => (r.productId && !(have[r.productId] ?? 0) ? { ...r, productId: "" } : r)));
+  };
+  const switchMine = (id: string) => {
+    setMine(id);
+    if (other === id) setOther("");
+    const next = stock[id] ?? {};
+    if (mode === "send") setRows((x) => x.map((r) => (r.productId && !(next[r.productId] ?? 0) ? { ...r, productId: "" } : r)));
+  };
+
   return (
     <div className="flex flex-col gap-3">
       {error && <FormMessage>{error}</FormMessage>}
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {(
           [
-            ["request", "Ask another branch for stock"],
-            ["send", "Send stock to another branch"],
+            ["send", "Send stock to another clinic"],
+            ["request", "Ask another clinic for stock"],
           ] as const
         ).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setMode(k)} className={cn("rounded-full px-3 py-1 text-xs font-semibold", mode === k ? "bg-peacock text-white" : "bg-surface-sunken text-text-muted")}>
+          <button key={k} type="button" onClick={() => switchMode(k)} className={cn("rounded-full px-3 py-1 text-xs font-semibold", mode === k ? "bg-peacock text-white" : "bg-surface-sunken text-text-muted")}>
             {l}
           </button>
         ))}
       </div>
-      <Field label={mode === "request" ? "Ask from" : "Send to"} htmlFor="tf-b">
-        <Select id="tf-b" value={other} onChange={(e) => setOther(e.target.value)}>
-          <option value="">Choose branch…</option>
-          {branches
-            .filter((b) => b.id !== branchId)
-            .map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-        </Select>
-      </Field>
-      {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-[2fr_1fr_auto] gap-2">
-          <ProductSelect products={products} value={r.productId} onChange={(id) => setRows((x) => x.map((y, j) => (j === i ? { ...y, productId: id } : y)))} />
-          <Input aria-label="Quantity" className="h-9" inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} />
-          <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : x))} className="px-2 text-text-muted hover:text-destructive" aria-label="Remove line">
-            <Trash2 className="size-4" aria-hidden />
-          </button>
-        </div>
-      ))}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={mode === "send" ? "From (your clinic)" : "From"} htmlFor="tf-from">
+          {mode === "send" ? (
+            <Select id="tf-from" value={mine} onChange={(e) => switchMine(e.target.value)} disabled={myBranches.length < 2}>
+              {myBranches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <BranchPick id="tf-from" branches={branches} exclude={mine} value={other} onChange={setOther} />
+          )}
+        </Field>
+        <Field label={mode === "send" ? "To" : "To (your clinic)"} htmlFor="tf-to">
+          {mode === "send" ? (
+            <BranchPick id="tf-to" branches={branches} exclude={mine} value={other} onChange={setOther} />
+          ) : (
+            <Select id="tf-to" value={mine} onChange={(e) => switchMine(e.target.value)} disabled={myBranches.length < 2}>
+              {myBranches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      </div>
+      {mode === "send" && !sendable.length && <p className="text-sm text-text-muted">Nothing in stock at this clinic to send.</p>}
+      {rows.map((r, i) => {
+        const avail = have[r.productId] ?? 0;
+        return (
+          <div key={i} className="grid grid-cols-[2fr_1fr_auto] items-start gap-2">
+            {mode === "send" ? (
+              <Select aria-label="Product" className="h-9" value={r.productId} onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, productId: e.target.value } : y)))}>
+                <option value="">Product…</option>
+                {sendable.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {have[p.id]} {p.unit} available
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <ProductSelect products={products} value={r.productId} onChange={(id) => setRows((x) => x.map((y, j) => (j === i ? { ...y, productId: id } : y)))} />
+            )}
+            <div>
+              <Input
+                aria-label="Quantity"
+                className={cn("h-9", mode === "send" && r.productId && Number(r.qty) > avail && "border-destructive")}
+                inputMode="decimal"
+                placeholder="Qty"
+                value={r.qty}
+                onChange={(e) => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))}
+              />
+              {mode === "send" && r.productId && (
+                <button type="button" className="mt-0.5 text-[11px] text-peacock hover:underline" onClick={() => setRows((x) => x.map((y, j) => (j === i ? { ...y, qty: String(avail) } : y)))}>
+                  All {avail} {unit(r.productId)}
+                </button>
+              )}
+            </div>
+            <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : x))} className="px-2 pt-2 text-text-muted hover:text-destructive" aria-label="Remove line">
+              <Trash2 className="size-4" aria-hidden />
+            </button>
+          </div>
+        );
+      })}
       <button type="button" onClick={() => setRows((x) => [...x, { productId: "", qty: "" }])} className={buttonClass("secondary", "sm", "self-start")}>
         <Plus className="size-4" aria-hidden /> Add product
       </button>
-      <Input aria-label="Note" placeholder="Note" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
+      <Input aria-label="Note" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} />
+      {problem && <p className="text-sm text-destructive">{problem}</p>}
       <Button
         type="button"
         size="sm"
         className="self-end"
-        pending={pending} disabled={!other || !lines.length}
+        pending={pending}
+        disabled={!other || !lines.length || !!problem}
         onClick={() =>
           run(
-            () => (mode === "request" ? requestTransfer(other, branchId, lines, notes) : dispatchTransfer(null, branchId, other, lines, notes)),
+            () => (mode === "request" ? requestTransfer(other, mine, lines, notes) : dispatchTransfer(null, mine, other, lines, notes)),
             undefined,
             (id) => id && router.push(`/pharmacy/transfers/${id}`),
           )
@@ -531,6 +623,21 @@ export function TransferForm({ branchId, branches, products }: { branchId: strin
         {mode === "request" ? "Send request" : "Dispatch (earliest expiry first)"}
       </Button>
     </div>
+  );
+}
+
+function BranchPick({ id, branches, exclude, value, onChange }: { id: string; branches: Opt[]; exclude: string; value: string; onChange: (id: string) => void }) {
+  return (
+    <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Choose clinic…</option>
+      {branches
+        .filter((b) => b.id !== exclude)
+        .map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+          </option>
+        ))}
+    </Select>
   );
 }
 

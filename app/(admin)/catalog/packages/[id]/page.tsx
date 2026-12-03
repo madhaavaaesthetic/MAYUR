@@ -16,11 +16,14 @@ export default async function PackagePlanPage({ params }: { params: Promise<{ id
   const [{ data: pkg }, { data: templates }, { data: services }] = await Promise.all([
     supabase.from("packages").select("id, name, total_sessions, validity_days").eq("id", id).maybeSingle(),
     supabase.from("package_session_templates").select("seq, name, gap_days, package_session_template_services(service_id)").eq("package_id", id).order("seq"),
-    supabase.from("services").select("id, name, duration_minutes, service_categories(name, sort)").eq("is_active", true).order("name"),
+    supabase.from("services").select("id, name, duration_minutes, is_active, service_categories(name, sort)").order("name"),
   ]);
   if (!pkg) notFound();
+  // Active services, plus any inactive one the plan already uses (so it shows, ticked, instead of vanishing).
+  const used = new Set((templates ?? []).flatMap((t) => ((t.package_session_template_services ?? []) as { service_id: string }[]).map((x) => x.service_id)));
   const svc = (services ?? [])
-    .map((s) => ({ id: s.id, name: s.name, duration: s.duration_minutes, category: (s.service_categories as { name: string } | null)?.name ?? "Other", sort: (s.service_categories as { sort: number } | null)?.sort ?? 99 }))
+    .filter((s) => s.is_active || used.has(s.id))
+    .map((s) => ({ id: s.id, name: s.name, duration: s.duration_minutes, inactive: !s.is_active, category: (s.service_categories as { name: string } | null)?.name ?? "Other", sort: (s.service_categories as { sort: number } | null)?.sort ?? 99 }))
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 
   return (

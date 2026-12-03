@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
+import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { ACTIVITY_KINDS, ENQUIRY_SOURCES, ENQUIRY_STATUSES, LOST_REASONS, type QuoteItem } from "@/config/enquiries";
@@ -336,6 +337,19 @@ export function QuotationBuilder({
   const [n, setN] = useState(1000);
   const { error, pending, run, router } = useRun();
 
+  // Unsaved quotation kept in this tab until it is saved.
+  const draft = useDraft(
+    `quote:${quotationId ?? `new:${branchId}:${enquiryId ?? ""}:${patientId ?? ""}`}:${editable ? "edit" : "version"}`,
+    { title, validTill, notes, lines },
+    (d) => {
+      setTitle(d.title);
+      setValidTill(d.validTill);
+      setNotes(d.notes);
+      setLines(d.lines);
+      setN(Math.max(1000, ...d.lines.map((l) => Number(l.key.slice(1)) || 0)) + 1);
+    },
+  );
+
   const upd = (key: string, p: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)));
   const add = (l: Omit<Line, "key">) => (setLines((ls) => [...ls, { ...l, key: `n${n}` }]), setN(n + 1));
 
@@ -363,6 +377,7 @@ export function QuotationBuilder({
 
   return (
     <div className="flex flex-col gap-4">
+      <DraftNotice draft={draft} />
       {error && <FormMessage>{error}</FormMessage>}
       <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
         <Field label="Title" htmlFor="qb-t" required hint="e.g. Laser hair reduction, full legs, 6 sessions">
@@ -483,7 +498,7 @@ export function QuotationBuilder({
         pending={pending}
         onClick={() =>
           run(
-            () => saveQuotation(quotationId, !!quotationId && !editable, { branchId, enquiryId, patientId, title, validTill, notes, items: items() }),
+            () => sendWithDraft(draft, () => saveQuotation(quotationId, !!quotationId && !editable, { branchId, enquiryId, patientId, title, validTill, notes, items: items() })),
             undefined,
             (id) => id && router.push(doneHref ? doneHref(id) : `/enquiries/quotations/${id}`),
           )

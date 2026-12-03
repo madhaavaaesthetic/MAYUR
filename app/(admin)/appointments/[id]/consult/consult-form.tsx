@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, Trash2, X } from "lucide-react";
+import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
@@ -61,6 +62,25 @@ export function ConsultForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // Unsaved notes kept in this tab: opening the patient's history or a report and coming back, or a
+  // reload, doesn't lose them. (Saving stays a deliberate step: it issues the prescription.)
+  const draft = useDraft(
+    canWrite ? `consult:${appointmentId}` : null,
+    { templateId, complaint, data, diagnosis, advice, followUp, rx, rxNotes, visible, sop },
+    (d) => {
+      setTemplateId(d.templateId && templates.some((t) => t.id === d.templateId) ? d.templateId : null);
+      setComplaint(d.complaint);
+      setData(d.data);
+      setDiagnosis(d.diagnosis);
+      setAdvice(d.advice);
+      setFollowUp(d.followUp);
+      setRx(d.rx);
+      setRxNotes(d.rxNotes);
+      setVisible(d.visible);
+      setSop(d.sop);
+    },
+  );
+
   const template = templates.find((t) => t.id === templateId) ?? null;
   const setField = (key: string, value: unknown) => setData((d) => ({ ...d, [key]: value }));
   const setRxField = (i: number, key: keyof RxItem, value: string) => setRx((r) => r.map((x, j) => (j === i ? { ...x, [key]: value } : x)));
@@ -74,7 +94,7 @@ export function ConsultForm({
     setError(null);
     setNotice(null);
     start(async () => {
-      const res = await saveConsultation({
+      const res = await sendWithDraft(draft, () => saveConsultation({
         appointmentId,
         templateId,
         chiefComplaint: complaint,
@@ -86,7 +106,7 @@ export function ConsultForm({
         rxNotes,
         rxPatientVisible: visible,
         sop,
-      });
+      }));
       if (res.error) return setError(res.error);
       if (print && res.prescriptionId) router.push(`/prescriptions/${res.prescriptionId}`);
       else setNotice("Saved.");
@@ -97,6 +117,7 @@ export function ConsultForm({
   return (
     <div className="flex flex-col gap-5">
       {!canWrite && <FormMessage>You can view this consultation but only doctors can change it.</FormMessage>}
+      <DraftNotice draft={draft} />
 
       <Card className="p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_2fr]">

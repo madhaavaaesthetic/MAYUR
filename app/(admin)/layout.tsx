@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Sidebar, type NavKey } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { SopGate } from "@/components/hr/sop-gate";
+import { DraftScope } from "@/components/drafts";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 
@@ -71,7 +72,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             visible={visible}
           />
         </div>
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{gate ?? children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0"><DraftScope ownerId={ctx.staff.id}>{gate ?? children}</DraftScope>
+        </main>
       </div>
     </div>
   );

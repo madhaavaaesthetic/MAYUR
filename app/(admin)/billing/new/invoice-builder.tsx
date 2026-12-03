@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -104,6 +105,24 @@ export function InvoiceBuilder(props: {
   const [error, setError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
 
+  // Unsent bill kept in this tab: leaving for the patient page or another screen and coming back
+  // (or a reload) brings it back. Dropped once the bill is created or saved.
+  const draft = useDraft(
+    props.edit
+      ? `bill:edit:${props.edit.invoiceId}`
+      : `bill:new:${[props.appointmentId, props.prescriptionId, props.quotationId, props.shopOrderId, props.initialPatient?.id].map((x) => x ?? "").join(":")}`,
+    { branchId, patient, rows, revenueSource, salespersonId, notes, reason },
+    (d) => {
+      if (props.branches.some((b) => b.id === d.branchId)) setBranchId(d.branchId);
+      if (!props.edit) setPatient(d.patient);
+      setRows(d.rows.map((r) => ({ ...r, key: newKey() }))); // fresh keys: the counter restarts on reload
+      setRevenueSource(d.revenueSource);
+      setSalespersonId(d.salespersonId);
+      setNotes(d.notes);
+      setReason(d.reason);
+    },
+  );
+
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   const preview = useMemo(() => {
@@ -135,7 +154,7 @@ export function InvoiceBuilder(props: {
     const drafts = preview.drafts;
     const edit = props.edit;
     startSave(async () => {
-      const res = await updateInvoice(edit.invoiceId, reason.trim(), {
+      const res = await sendWithDraft(draft, () => updateInvoice(edit.invoiceId, reason.trim(), {
         branchId,
         patientId: patient.id,
         appointmentId: props.appointmentId,
@@ -144,7 +163,7 @@ export function InvoiceBuilder(props: {
         notes: notes.trim() || null,
         lines: drafts,
         payNow: false,
-      });
+      }));
       if (res?.error) setError(res.error);
     });
   }
@@ -157,7 +176,7 @@ export function InvoiceBuilder(props: {
     if (!preview.drafts) return setError(preview.error ?? "Check the lines.");
     const drafts = preview.drafts;
     startSave(async () => {
-      const res = await createInvoice({
+      const res = await sendWithDraft(draft, () => createInvoice({
         branchId,
         patientId: patient.id,
         appointmentId: props.appointmentId,
@@ -169,7 +188,7 @@ export function InvoiceBuilder(props: {
         prescriptionId: props.prescriptionId ?? null,
         quotationId: props.quotationId ?? null,
         shopOrderId: props.shopOrderId ?? null,
-      });
+      }));
       if (res?.error) setError(res.error);
     });
   }
@@ -178,6 +197,7 @@ export function InvoiceBuilder(props: {
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
       <div className="flex flex-col gap-5">
+        <DraftNotice draft={draft} />
         <Card className="grid gap-4 p-5 md:grid-cols-2">
           <PatientPicker patient={patient} onPick={setPatient} locked={!!props.appointmentId || !!props.edit} />
           <Field label="Branch" htmlFor="inv-branch" required>

@@ -35,7 +35,7 @@ const MOVEMENT: Record<string, string> = {
 const qty = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 3 });
 
 /** M5 inventory & pharmacy (PRD §6.9, SOP 7): stock by branch, alerts, Rx dispensing, POs → receipt, transfers, counts, requests, masters, ledger. */
-export default async function PharmacyPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; receive?: string }> }) {
+export default async function PharmacyPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; receive?: string; send?: string }> }) {
   const ctx = await requirePermission("pharmacy", "view");
   const sp = await searchParams;
   const current = TABS.find((t) => t.key === sp.tab) ?? TABS[0];
@@ -64,11 +64,20 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
         ))}
       </nav>
 
-      {current.key === "stock" && <StockTab branchId={branch.id} q={sp.q ?? ""} />}
+      {current.key === "stock" && <StockTab branchId={branch.id} q={sp.q ?? ""} canTransfer={create && edit} />}
       {current.key === "alerts" && <AlertsTab branchId={branch.id} />}
       {current.key === "dispense" && <DispenseTab branchId={branch.id} canSell={can(ctx, "billing", "create")} />}
       {current.key === "purchases" && <PurchasesTab branchId={branch.id} products={products} canCreate={create} receive={sp.receive === "1"} />}
-      {current.key === "transfers" && <TransfersTab branchId={branch.id} branches={await allBranches()} products={products} canCreate={create} />}
+      {current.key === "transfers" && (
+        <TransfersTab
+          branchId={branch.id}
+          myBranches={ctx.branches.map((b) => ({ id: b.id, name: b.name }))}
+          branches={await allBranches()}
+          products={products}
+          canCreate={create}
+          send={sp.send && products.some((p) => p.id === sp.send) ? sp.send : null}
+        />
+      )}
       {current.key === "adjust" && <AdjustTab branchId={branch.id} products={products} canEdit={edit} canAdjust={can(ctx, "pharmacy", "approve")} />}
       {current.key === "requests" && <RequestsTab branchId={branch.id} canHandle={edit} products={products} />}
       {current.key === "products" && (
@@ -107,7 +116,7 @@ async function categories() {
   return (data ?? []).map((c) => ({ id: c.id, name: c.name }));
 }
 
-async function StockTab({ branchId, q }: { branchId: string; q: string }) {
+async function StockTab({ branchId, q, canTransfer }: { branchId: string; q: string; canTransfer: boolean }) {
   const supabase = await createClient();
   const today = zonedToday("Asia/Kolkata");
   const { data } = await supabase.from("stock_alerts").select("product_id, name, unit, on_hand, reorder_level, expired_qty, expiring_qty, next_expiry, low").eq("branch_id", branchId).order("name");
@@ -152,7 +161,16 @@ async function StockTab({ branchId, q }: { branchId: string; q: string }) {
                 <td className={cn("px-4 py-2", r.next_expiry && r.next_expiry < today && "text-destructive")}>{r.next_expiry ? formatDate(r.next_expiry) : "—"}</td>
                 <td className="px-4 py-2 tabular-nums">{Number(r.expiring_qty) > 0 ? qty(r.expiring_qty) : "—"}</td>
                 <td className={cn("px-4 py-2 tabular-nums", Number(r.expired_qty) > 0 && "font-semibold text-destructive")}>{Number(r.expired_qty) > 0 ? qty(r.expired_qty) : "—"}</td>
-                <td className="px-4 py-2">{r.low && <Badge tone="danger">Below minimum</Badge>}</td>
+                <td className="px-4 py-2">
+                  <span className="flex items-center justify-end gap-2">
+                    {r.low && <Badge tone="danger">Below minimum</Badge>}
+                    {canTransfer && Number(r.on_hand) - Number(r.expired_qty) > 0 && (
+                      <Link href={`/pharmacy?tab=transfers&send=${r.product_id}`} className={buttonClass("secondary", "xs")} title="Send some of this to another clinic">
+                        Send to clinic
+                      </Link>
+                    )}
+                  </span>
+                </td>
               </tr>
             ))}
             {!rows.length && (
@@ -315,21 +333,44 @@ async function PurchasesTab({ branchId, products, canCreate, receive }: { branch
   );
 }
 
-async function TransfersTab({ branchId, branches, products, canCreate }: { branchId: string; branches: { id: string; name: string }[]; products: ProductOpt[]; canCreate: boolean }) {
+async function TransfersTab({
+  branchId,
+  myBranches,
+  branches,
+  products,
+  canCreate,
+  send,
+}: {
+  branchId: string;
+  myBranches: { id: string; name: string }[];
+  branches: { id: string; name: string }[];
+  products: ProductOpt[];
+  canCreate: boolean;
+  send: string | null;
+}) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("stock_transfers")
-    .select("id, number, status, requested_at, dispatched_at, from_branch_id, to_branch_id, from:branches!stock_transfers_from_branch_id_fkey(code), to:branches!stock_transfers_to_branch_id_fkey(code)")
-    .or(`from_branch_id.eq.${branchId},to_branch_id.eq.${branchId}`)
-    .order("requested_at", { ascending: false })
-    .limit(50);
+  const [{ data }, { data: levels }] = await Promise.all([
+    supabase
+      .from("stock_transfers")
+      .select("id, number, status, requested_at, dispatched_at, from_branch_id, to_branch_id, from:branches!stock_transfers_from_branch_id_fkey(code), to:branches!stock_transfers_to_branch_id_fkey(code)")
+      .or(`from_branch_id.eq.${branchId},to_branch_id.eq.${branchId}`)
+      .order("requested_at", { ascending: false })
+      .limit(50),
+    canCreate ? supabase.from("stock_alerts").select("branch_id, product_id, on_hand, expired_qty").in("branch_id", myBranches.map((b) => b.id)) : Promise.resolve({ data: [] }),
+  ]);
+  // Usable stock (in stock minus expired) at each of the user's clinics: what can be sent.
+  const stock: Record<string, Record<string, number>> = {};
+  for (const l of (levels ?? []) as { branch_id: string | null; product_id: string | null; on_hand: number | null; expired_qty: number | null }[]) {
+    const usable = Number(l.on_hand ?? 0) - Number(l.expired_qty ?? 0);
+    if (l.branch_id && l.product_id && usable > 0) (stock[l.branch_id] ??= {})[l.product_id] = Math.round(usable * 1000) / 1000;
+  }
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
       {canCreate && (
         <Card className="self-start">
-          <CardHeader title="New transfer" />
+          <CardHeader title="Transfer stock between clinics" />
           <div className="p-5">
-            <TransferForm branchId={branchId} branches={branches} products={products} />
+            <TransferForm key={send ?? ""} branchId={branchId} myBranches={myBranches} branches={branches} products={products} stock={stock} initialSend={send} />
           </div>
         </Card>
       )}

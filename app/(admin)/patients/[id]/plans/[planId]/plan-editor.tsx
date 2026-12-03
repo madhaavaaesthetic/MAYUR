@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { MarkupCanvas, type Mark } from "@/components/clinical/markup-canvas";
 import { PhotoUpload } from "@/components/clinical/photo-upload";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -83,6 +84,22 @@ export function PlanEditor({
   const [pending, start] = useTransition();
   const ro = !canWrite;
 
+  // Unsaved plan kept in this tab until it is saved.
+  const draft = useDraft(
+    canWrite ? `plan:${planId ?? `new:${patient.id}:${consultationId ?? ""}`}` : null,
+    { title, status, photoId, diagram, marks, notes, items },
+    (d) => {
+      setTitle(d.title);
+      setStatus(d.status);
+      setPhotoId(d.photoId && photos.some((p) => p.id === d.photoId) ? d.photoId : null);
+      setDiagram(d.diagram);
+      setMarks(d.marks);
+      setNotes(d.notes);
+      setItems(d.items);
+      setActive(d.items[0]?.key ?? null);
+    },
+  );
+
   const current = items.find((i) => i.key === active) ?? null;
   const update = (patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.key === active ? { ...x, ...patch } : x)));
   const photo = photos.find((p) => p.id === photoId) ?? null;
@@ -107,7 +124,7 @@ export function PlanEditor({
     const bad = items.find((i) => Number.isNaN(rupeesToPaise(i.price)));
     if (bad) return setError(`"${bad.description || "Procedure"}": enter a valid price.`);
     start(async () => {
-      const res = await savePlan({
+      const res = await sendWithDraft(draft, () => savePlan({
         planId,
         patientId: patient.id,
         branchId,
@@ -129,7 +146,7 @@ export function PlanEditor({
           pricePaise: rupeesToPaise(i.price) || 0,
           notes: i.notes,
         })),
-      });
+      }));
       if (res.error) return setError(res.error);
       setNotice("Plan saved.");
       if (!planId && res.id) router.replace(`/patients/${patient.id}/plans/${res.id}`);
@@ -138,6 +155,8 @@ export function PlanEditor({
   }
 
   return (
+    <>
+    <DraftNotice draft={draft} className="mb-4" />
     <div className="grid gap-5 xl:grid-cols-[250px_minmax(0,1fr)_340px]">
       {/* Left: patient + procedures */}
       <Card className="flex flex-col gap-4 p-4 xl:self-start">
@@ -365,5 +384,6 @@ export function PlanEditor({
         )}
       </div>
     </div>
+    </>
   );
 }

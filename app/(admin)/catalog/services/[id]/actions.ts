@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +25,5 @@ export async function saveServiceSop(serviceId: string, raw: z.infer<typeof inpu
     .update({ equipment_kind: v.equipmentKind || null, preparation: v.preparation || null, aftercare: v.aftercare || null, protocol: v.protocol || null, portal_bookable: v.portalBookable })
     .eq("id", z.string().uuid().parse(serviceId));
   if (error) return { error: "Couldn't save." };
-  revalidatePath(`/catalog/services/${serviceId}`);
   return {};
 }

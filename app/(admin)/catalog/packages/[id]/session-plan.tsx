@@ -1,22 +1,29 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
+import { SaveStatus, useAutosave } from "@/components/drafts";
 import { Card } from "@/components/ui/card";
-import { Field, FormMessage, Input } from "@/components/ui/form";
+import { Field, Input } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { savePackagePlan } from "./actions";
 
-type Service = { id: string; name: string; category: string; duration: number };
+type Service = { id: string; name: string; category: string; duration: number; inactive?: boolean };
 type Session = { name: string; gapDays: number; serviceIds: string[] };
 
 export function SessionPlan({ packageId, services, initial, canEdit }: { packageId: string; services: Service[]; initial: Session[]; canEdit: boolean }) {
   const [rows, setRows] = useState<Session[]>(initial.length ? initial : [{ name: "Session 1", gapDays: 0, serviceIds: [] }]);
   const [open, setOpen] = useState<number | null>(0);
   const [cat, setCat] = useState<string>(services[0]?.category ?? "");
-  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  // Saves itself a moment after each change (only while every session has a name).
+  const autosave = useAutosave(rows, (plan) => savePackagePlan(packageId, plan), {
+    enabled: canEdit,
+    validate: (plan) => {
+      const i = plan.findIndex((x) => !x.name.trim());
+      return i >= 0 ? `session ${i + 1} needs a name.` : null;
+    },
+  });
   const categories = [...new Set(services.map((s) => s.category))];
   const set = (i: number, patch: Partial<Session>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const minutes = (s: Session) => s.serviceIds.reduce((m, id) => m + (services.find((x) => x.id === id)?.duration ?? 0), 0);
@@ -81,7 +88,10 @@ export function SessionPlan({ packageId, services, initial, canEdit }: { package
                             checked={s.serviceIds.includes(x.id)}
                             onChange={(e) => set(i, { serviceIds: e.target.checked ? [...s.serviceIds, x.id] : s.serviceIds.filter((y) => y !== x.id) })}
                           />
-                          <span className="flex-1">{x.name}</span>
+                          <span className="flex-1">
+                            {x.name}
+                            {x.inactive && <span className="ml-1 text-xs text-text-faint">(inactive)</span>}
+                          </span>
                           <span className="text-xs text-text-muted">{x.duration} min</span>
                         </label>
                       ))}
@@ -92,24 +102,12 @@ export function SessionPlan({ packageId, services, initial, canEdit }: { package
           </Card>
         );
       })}
-      {msg && <FormMessage tone={msg.tone}>{msg.text}</FormMessage>}
       {canEdit && (
-        <div className="flex flex-wrap justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={() => (setRows((r) => [...r, { name: `Session ${r.length + 1}`, gapDays: r.at(-1)?.gapDays || 21, serviceIds: r.at(-1)?.serviceIds ?? [] }]), setOpen(rows.length))} className={buttonClass("secondary", "sm")}>
             <Plus className="size-4" aria-hidden /> Add session
           </button>
-          <Button
-            type="button"
-            pending={pending}
-            onClick={() =>
-              start(async () => {
-                const res = await savePackagePlan(packageId, rows);
-                setMsg(res.error ? { tone: "error", text: res.error } : { tone: "success", text: `Saved: ${rows.length} sessions. Packages sold from now on use this plan.` });
-              })
-            }
-          >
-            {pending ? "Saving…" : "Save session plan"}
-          </Button>
+          <SaveStatus autosave={autosave} idle="Changes save automatically. Packages sold from now on use this plan." />
         </div>
       )}
     </div>

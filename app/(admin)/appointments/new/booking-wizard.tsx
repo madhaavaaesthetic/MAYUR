@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Check, Search, UserPlus } from "lucide-react";
+import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
@@ -68,6 +69,32 @@ export function BookingWizard({
   const [error, setError] = useState("");
   const [submitting, startSubmit] = useTransition();
 
+  // Half-made booking kept in this tab (per branch, patient and package session), so checking the
+  // calendar or the patient's file and coming back doesn't start it over.
+  const draft = useDraft(
+    `booking:${branch.id}:${initialPatient?.id ?? ""}:${packageSession?.id ?? ""}:${initialServiceIds.join(",")}`,
+    { step, patient, guest, serviceIds, type, typeTouched, duration, durationTouched, staffId, roomId, slot, status, source, notes, billNow },
+    (d) => {
+      const known = new Set(services.map((x) => x.id));
+      setPatient(d.patient);
+      setGuest(d.guest);
+      setServiceIds(d.serviceIds.filter((id) => known.has(id)));
+      setType(d.type);
+      setTypeTouched(d.typeTouched);
+      setDuration(d.duration);
+      setDurationTouched(d.durationTouched);
+      setStaffId(d.staffId && providers.some((x) => x.id === d.staffId) ? d.staffId : null);
+      setRoomId(d.roomId && rooms.some((x) => x.id === d.roomId) ? d.roomId : null);
+      const slotOk = !!d.slot && d.slot.date >= today;
+      setSlot(slotOk ? d.slot : null);
+      setStatus(d.status);
+      setSource(d.source);
+      setNotes(d.notes);
+      setBillNow(d.billNow);
+      setStep(Math.min(d.step, slotOk ? 3 : 2));
+    },
+  );
+
   const chosen = services.filter((s) => serviceIds.includes(s.id));
   const needsDoctor = chosen.some((s) => s.requiresRole === "doctor");
   const eligibleProviders = needsDoctor ? providers.filter((p) => p.roleKey !== "therapist") : providers;
@@ -90,7 +117,7 @@ export function BookingWizard({
     if (!slot) return;
     setError("");
     startSubmit(async () => {
-      const res = await bookAppointment({
+      const res = await sendWithDraft(draft, () => bookAppointment({
         branchId: branch.id,
         patientId: patient?.id ?? null,
         guestName: guest?.name ?? null,
@@ -108,7 +135,7 @@ export function BookingWizard({
         manual: slot.manual,
         packageSessionId: packageSession?.id ?? null,
         billNow: billNow && !guest,
-      });
+      }));
       if (res?.error) setError(res.error);
     });
   }
@@ -116,6 +143,7 @@ export function BookingWizard({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <div className="flex flex-col gap-5">
+        <DraftNotice draft={draft} />
         {error && <FormMessage>{error}</FormMessage>}
 
         {step === 0 && <PatientStep branchId={branch.id} canRegister={canRegister} patient={patient} guest={guest} onPatient={(p) => (setPatient(p), setGuest(null))} onGuest={(g) => (setGuest(g), setPatient(null))} />}
