@@ -18,7 +18,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
   const { data: rx } = await supabase
     .from("prescriptions")
     .select(
-      "id, created_at, items, notes, appointment_id, branches(name, address, phone, email), businesses(name, legal_name), doctor:staff_profiles!prescriptions_doctor_id_fkey(full_name, specialization, registration_no), patients(full_name, code, gender, date_of_birth, phone), consultations(diagnosis, advice, follow_up_date)",
+      "id, created_at, items, notes, appointment_id, branches(name, address, phone, email), businesses(name, legal_name), doctor:staff_profiles!prescriptions_doctor_id_fkey(full_name, specialization, registration_no), patients(full_name, code, gender, date_of_birth, phone, medical_history, medical_history_declared_at), consultations(diagnosis, advice, follow_up_date)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -46,6 +46,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
             business: biz.legal_name || biz.name,
             doctor: rx.doctor as never,
             patient: rx.patients as never,
+            allergies: allergiesLine(rx.patients as { medical_history: unknown; medical_history_declared_at: string | null } | null),
             diagnosis: c?.diagnosis ?? [],
             advice: c?.advice ?? null,
             followUpDate: c?.follow_up_date ?? null,
@@ -54,4 +55,11 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
       </Card>
     </div>
   );
+}
+
+/** "None" once the history is declared without allergies; null (line hidden) if never declared. */
+function allergiesLine(p: { medical_history: unknown; medical_history_declared_at: string | null } | null) {
+  if (!p?.medical_history_declared_at) return null;
+  const a = (p.medical_history as { allergies?: string | null } | null)?.allergies?.trim();
+  return a ? a : "None";
 }

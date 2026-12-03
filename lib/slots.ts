@@ -21,7 +21,8 @@ export type DayRules = {
   holiday?: string | null;
 };
 
-export type Booking = Interval & { staffId?: string | null; roomId?: string | null };
+/** `elsewhere`: the provider is busy at another branch then, so they can't take anything here (no capacity). */
+export type Booking = Interval & { staffId?: string | null; roomId?: string | null; elsewhere?: boolean };
 
 export type SlotQuery = {
   slotMinutes: number;
@@ -60,13 +61,15 @@ export function daySlots(rules: DayRules, bookings: Booking[], q: SlotQuery): Da
     if (startsInBreak) continue;
     if (!mayCrossBreak && rules.breaks.some((b) => overlaps(slot, b))) continue;
 
-    const clashing = bookings.filter((b) => overlaps(slot, b));
+    const all = bookings.filter((b) => overlaps(slot, b));
+    const away = !!q.staffId && all.some((b) => b.elsewhere && b.staffId === q.staffId);
+    const clashing = all.filter((b) => !b.elsewhere);
     const staffLoad = q.staffId ? clashing.filter((b) => b.staffId === q.staffId).length : 0;
     const roomLoad = q.roomId ? clashing.filter((b) => b.roomId === q.roomId).length : 0;
     const load = q.staffId ? staffLoad : clashing.length;
     const full = q.staffId ? staffLoad >= q.staffCapacity : clashing.length >= q.branchCapacity;
 
-    let status: SlotStatus = full || roomLoad >= 1 ? "full" : "open";
+    let status: SlotStatus = full || away || roomLoad >= 1 ? "full" : "open";
     if (q.notBefore != null && start < q.notBefore) status = "past";
     slots.push({ ...slot, status, load });
   }

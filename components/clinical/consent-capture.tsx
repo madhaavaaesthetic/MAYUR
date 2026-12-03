@@ -40,6 +40,11 @@ export function ConsentCapture({
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // Recorded in this session: say so straight away (the refreshed list can lag) and don't offer a second capture.
+  const [done, setDone] = useState(false);
+
+  if (done)
+    return <span className="rounded-full bg-status-completed-tint px-2.5 py-0.5 text-xs font-semibold text-status-completed">Signed just now</span>;
 
   if (!open)
     return (
@@ -152,6 +157,7 @@ export function ConsentCapture({
                   otp: method === "otp" ? otp : null,
                 });
                 if (res.error) return setError(res.error);
+                setDone(true);
                 setOpen(false);
                 setStrokes([]);
                 setOtp("");

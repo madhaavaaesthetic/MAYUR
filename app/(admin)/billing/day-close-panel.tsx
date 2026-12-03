@@ -23,6 +23,8 @@ export type DayFigures = {
   pendingPaise: number;
 };
 export type UnbilledVisit = { id: string; patient: string; time: string };
+/** Checked in (or in treatment) but never completed: must be completed or resolved before the closure. */
+export type OpenVisit = { id: string; patient: string; time: string; status: string };
 
 /** Daily financial closure (Accountant SOP 7.3): verify the day's figures, count cash, record handover. */
 export function DayClosePanel({
@@ -30,6 +32,7 @@ export function DayClosePanel({
   day,
   figures,
   unbilled,
+  openVisits = [],
   prepared,
   canWaive,
 }: {
@@ -37,6 +40,7 @@ export function DayClosePanel({
   day: string;
   figures: DayFigures;
   unbilled: UnbilledVisit[];
+  openVisits?: OpenVisit[];
   prepared: { by: string; at: string; difference: number; handedTo: string } | null;
   canWaive: boolean;
 }) {
@@ -71,6 +75,24 @@ export function DayClosePanel({
       />
       <div className="grid gap-5 p-5 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
+          {openVisits.length > 0 && (
+            <div className="rounded-[var(--radius-control)] border border-status-no-show/40 bg-status-no-show-tint p-3 text-sm">
+              <p className="font-semibold text-status-no-show">{openVisits.length} visit(s) were checked in but never completed</p>
+              <p className="mt-0.5 text-xs text-text-muted">Complete each visit (or record what happened) so it can be billed before the closure.</p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {openVisits.map((u) => (
+                  <li key={u.id} className="flex flex-wrap items-center gap-2">
+                    <span className="flex-1">
+                      {u.patient} · {u.time} · {u.status === "engaged" ? "in treatment" : "checked in"}
+                    </span>
+                    <Link href={`/appointments/${u.id}`} className={buttonClass("secondary", "sm")}>
+                      Open visit
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {unbilled.length > 0 && (
             <div className="rounded-[var(--radius-control)] border border-status-no-show/40 bg-status-no-show-tint p-3 text-sm">
               <p className="font-semibold text-status-no-show">Every service must be billed — {unbilled.length} completed visit(s) have no invoice</p>
@@ -139,7 +161,15 @@ export function DayClosePanel({
           <Field label="Cash handed over to" htmlFor="dc-to" required>
             <Input id="dc-to" value={v.handedTo} onChange={(e) => setV((x) => ({ ...x, handedTo: e.target.value }))} maxLength={120} placeholder="Name / safe / bank deposit" />
           </Field>
-          <Button type="button" disabled={pending || unbilled.length > 0} onClick={() => run(() => prepareDayClose(branchId, day, v))}>
+          <Button
+            type="button"
+            disabled={pending || unbilled.length > 0 || openVisits.length > 0}
+            onClick={() =>
+              counted !== null && diff !== 0 && v.note.trim().length < 5
+                ? setError("The counted cash differs from the system. Explain the difference in the note.")
+                : run(() => prepareDayClose(branchId, day, v))
+            }
+          >
             {prepared ? "Update closure" : "Save financial closure"}
           </Button>
           {prepared && prepared.difference !== 0 && <p className="text-xs text-destructive">Recorded difference: {inr(prepared.difference)}</p>}

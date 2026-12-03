@@ -7718,6 +7718,12 @@ export type Database = {
           business_id: string
           created_at: string
           email: string | null
+          employment_status: string
+          exit_effective_on: string | null
+          exit_reason: string | null
+          exit_recorded_at: string | null
+          exit_recorded_by: string | null
+          exit_remarks: string | null
           employee_code: string | null
           full_name: string
           home_branch_id: string
@@ -7741,6 +7747,12 @@ export type Database = {
           business_id: string
           created_at?: string
           email?: string | null
+          employment_status?: string
+          exit_effective_on?: string | null
+          exit_reason?: string | null
+          exit_recorded_at?: string | null
+          exit_recorded_by?: string | null
+          exit_remarks?: string | null
           employee_code?: string | null
           full_name: string
           home_branch_id: string
@@ -7764,6 +7776,12 @@ export type Database = {
           business_id?: string
           created_at?: string
           email?: string | null
+          employment_status?: string
+          exit_effective_on?: string | null
+          exit_reason?: string | null
+          exit_recorded_at?: string | null
+          exit_recorded_by?: string | null
+          exit_remarks?: string | null
           employee_code?: string | null
           full_name?: string
           home_branch_id?: string
@@ -9688,6 +9706,10 @@ export type Database = {
           phone: string
           visible: boolean
         }[]
+      }
+      staff_busy_elsewhere: {
+        Args: { p_branch: string; p_from: string; p_staff: string; p_to: string }
+        Returns: { ends_at: string; starts_at: string }[]
       }
       pay_payslips: {
         Args: {

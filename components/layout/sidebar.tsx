@@ -49,6 +49,7 @@ export type NavKey =
   | "reports"
   | "settings"
   | "audit"
+  | "activity"
   | "hr"
   | "payroll";
 
@@ -71,7 +72,7 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
   { key: "commissions", label: "Incentives", href: "/commissions", icon: BadgeIndianRupee },
   { key: "reports", label: "Reports", href: "/reports", icon: ChartColumn },
   { key: "settings", label: "Settings", href: "/settings", icon: Settings },
-  { key: "audit", label: "Audit log", href: "/audit", icon: ScrollText },
+  { key: "activity", label: "Activity log", href: "/activity", icon: ScrollText },
 ];
 
 /** Menu items the signed-in role can open. Shared by the desktop sidebar and the phone drawer. */

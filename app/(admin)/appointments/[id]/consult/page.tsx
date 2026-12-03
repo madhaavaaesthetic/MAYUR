@@ -14,6 +14,7 @@ import { ConsultForm } from "./consult-form";
 import { EnquiryForm } from "../../../enquiries/widgets";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonClass } from "@/components/ui/button";
+import { staffAtBranch } from "@/lib/branch-staff";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -50,7 +51,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
       .neq("appointment_id", a.id)
       .order("created_at", { ascending: false })
       .limit(5),
-    supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name"),
+    staffAtBranch(a.branch_id).then((data) => ({ data })),
     supabase.from("care_tasks").select("id, title, status, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", id).order("created_at"),
   ]);
   const staffOptions = (staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }));

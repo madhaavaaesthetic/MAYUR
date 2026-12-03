@@ -38,6 +38,12 @@ const busy = [
 const doc = daySlots(madhaav, busy, { ...base, durationMinutes: 30, staffId: "doc" });
 eq("doctor 10:00 full, 10:30 open", [doc.slots[0]!.status, doc.slots[1]!.status], ["full", "open"]);
 eq("other doctor open", daySlots(madhaav, busy, { ...base, durationMinutes: 30, staffId: "other" }).slots[0]!.status, "open");
+
+// Booked at another branch at 10:00 → no capacity left here, whatever the slot capacity; others unaffected
+const away = [{ start: t(10), end: t(10, 30), staffId: "doc", elsewhere: true }];
+const docAway = daySlots(madhaav, away, { ...base, durationMinutes: 30, staffId: "doc" });
+eq("doctor away 10:00 full, 10:30 open", [docAway.slots[0]!.status, docAway.slots[1]!.status], ["full", "open"]);
+eq("away booking doesn't fill the branch", daySlots(madhaav, away, { ...base, durationMinutes: 30 }).slots[0]!.status, "open");
 // Room is exclusive
 const room = daySlots(madhaav, [{ start: t(16), end: t(17), roomId: "laser" }], { ...base, durationMinutes: 30, roomId: "laser" });
 eq("room 16:00 & 16:30 full, 17:00 open", room.slots.filter((s) => s.start >= t(16) && s.start <= t(17)).map((s) => s.status), ["full", "full", "open"]);

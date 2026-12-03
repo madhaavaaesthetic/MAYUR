@@ -405,7 +405,11 @@ export async function prepareDayClose(
       discrepancy_note: input.note.trim().slice(0, 500),
     },
   });
-  if (error) return { error: /discrepancy_note|cash_counted_paise = cash_expected/.test(error.message) ? "The counted cash differs from the system. Explain the difference." : friendly(error, "Couldn't save the closure.") };
+  if (error) {
+    // The table's check constraint (difference needs a note) surfaces as a bare 23514 on day_close_checks.
+    const noteMissing = /discrepancy_note|cash_counted_paise = cash_expected/.test(error.message) || (error.code === "23514" && /day_close_checks/.test(error.message));
+    return { error: noteMissing ? "The counted cash differs from the system. Explain the difference in the note." : friendly(error, "Couldn't save the closure.") };
+  }
   revalidatePath("/billing");
   return {};
 }

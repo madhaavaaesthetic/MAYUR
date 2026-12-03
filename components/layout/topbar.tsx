@@ -31,6 +31,9 @@ export function Topbar({
   return (
     <header className="glass sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border !border-x-0 !border-t-0 px-3 sm:gap-4 md:px-8">
       <MobileNav visible={visible} />
+      {/* Patient search only for people who can see patients (HR and similar roles got "no permission"). */}
+      {visible.includes("patients") ? (
+        <>
       <Link href="/patients" className={iconButtonClass("default", "size-10 sm:hidden")} aria-label="Search patients">
         <Search aria-hidden />
       </Link>
@@ -46,6 +49,10 @@ export function Topbar({
           className="h-10 w-full rounded-full border border-border bg-surface-sunken pl-10 pr-4 text-sm placeholder:text-text-faint focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
       </form>
+        </>
+      ) : (
+        <div className="flex-1" />
+      )}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
         <LiveRefresh branchId={activeBranchId} />

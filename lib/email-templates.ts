@@ -142,3 +142,114 @@ Temporary password: <strong style="font-family:Consolas,Menlo,monospace;font-siz
   const text = [first ? `Hi ${first},` : "Hi,", "", title, intro, "", `Sign-in email: ${o.email}`, `Temporary password: ${o.password}`, "", "You will be asked to choose your own password the first time you sign in.", `Sign in: ${href}`].join("\n");
   return { subject: title, html, text };
 }
+
+export type ExitKind = "resigned" | "left" | "suspended" | "terminated" | "reinstated";
+
+/**
+ * Letter to a staff member who is removed (resigned / left / terminated), suspended, or reinstated after a
+ * suspension. Sent the moment it's recorded, signed by the person who recorded it, with their remarks.
+ */
+export function staffExitEmail(o: {
+  origin: string;
+  kind: ExitKind;
+  name: string;
+  employeeCode: string | null;
+  role: string;
+  branch: string;
+  business: string;
+  joinedOn: string | null;
+  effectiveOn: string;
+  reason: string | null;
+  remarks: string;
+  signer: { name: string; role: string; branch: string };
+  signedAt: string;
+  contact: string | null;
+}) {
+  const first = o.name.trim().split(/\s+/)[0] ?? o.name;
+  const subject = {
+    resigned: `Acceptance of your resignation — ${o.business}`,
+    left: `Relieving confirmation — ${o.business}`,
+    suspended: `Notice of suspension — ${o.business}`,
+    terminated: `Notice of termination of employment — ${o.business}`,
+    reinstated: `Your suspension has been lifted — ${o.business}`,
+  }[o.kind];
+  const opening = {
+    resigned: `This is to confirm that your resignation from ${o.business} (${o.branch}) has been accepted. Your last working day is ${o.effectiveOn}.`,
+    left: `This confirms that you have left the services of ${o.business} (${o.branch}) with effect from ${o.effectiveOn}.`,
+    suspended: `You are suspended from duty at ${o.business} (${o.branch}) with effect from ${o.effectiveOn}, pending review. During the suspension please do not attend the clinic or act for the clinic with patients unless you are asked to.`,
+    terminated: `Your employment with ${o.business} (${o.branch}) is terminated with effect from ${o.effectiveOn}.`,
+    reinstated: `Your suspension has been lifted. You may resume your duties at ${o.business} (${o.branch}) from ${o.effectiveOn}.`,
+  }[o.kind];
+  const next: string[] =
+    o.kind === "reinstated"
+      ? [
+          "Your MAYUR login works again. Sign in with your usual email and password (use Forgot password if needed).",
+          "Report to your Center Head on your first day back to pick up your schedule and pending work.",
+        ]
+      : [
+          "Your MAYUR login has been switched off. Patient records and clinic systems can no longer be opened with it.",
+          "Return all clinic property to your Center Head: ID card, keys, uniform, devices, and any patient files or documents.",
+          "Your open tasks have been passed back to your team. Hand over anything else that is pending.",
+          o.kind === "suspended"
+            ? "Pay during the suspension follows clinic policy. HR will contact you about the review."
+            : "Salary and dues up to the effective date are settled in the next pay cycle after clearance (property returned), as per clinic policy.",
+          ...(o.kind === "resigned" || o.kind === "left" ? ["Your relieving and experience letter is available from HR after clearance."] : []),
+          "Patient information you saw at work stays confidential after you leave, as agreed in your SOP acknowledgement.",
+        ];
+  const facts: [string, string][] = [
+    ["Name", o.name],
+    ...(o.employeeCode ? ([["Employee code", o.employeeCode]] as [string, string][]) : []),
+    ["Role", o.role],
+    ["Branch", o.branch],
+    ...(o.joinedOn ? ([["Joined on", o.joinedOn]] as [string, string][]) : []),
+    ["Effective date", o.effectiveOn],
+    ...(o.reason ? ([["Reason", o.reason]] as [string, string][]) : []),
+  ];
+  const para = (t: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;">${esc(t)}</p>`;
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f3f6fb;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6fb;padding:24px 12px;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#14213d;">
+<tr><td style="padding:24px 28px 8px;border-bottom:3px solid #0b4fb3;"><img src="${o.origin}/brand/mayur-logo-sm.png" alt="MAYUR" width="140" style="display:block;height:auto;border:0;"></td></tr>
+<tr><td style="padding:24px 28px 8px;">
+<p style="margin:0 0 12px;font-size:15px;color:#5b6b85;">Dear ${esc(first)},</p>
+<h1 style="margin:0 0 14px;font-size:20px;color:#14213d;">${esc(subject.split(" — ")[0]!)}</h1>
+${para(opening)}
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#f3f6fb;border-radius:12px;margin:0 0 16px;"><tr><td style="padding:12px 16px;font-size:14px;line-height:1.8;">
+${facts.map(([k, v]) => `<span style="color:#5b6b85;">${esc(k)}:</span> <strong>${esc(v)}</strong>`).join("<br>")}
+</td></tr></table>
+<p style="margin:0 0 6px;font-size:13px;font-weight:bold;color:#5b6b85;text-transform:uppercase;letter-spacing:.5px;">Remarks</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;white-space:pre-wrap;border-left:3px solid #0b4fb3;padding-left:12px;">${esc(o.remarks)}</p>
+<p style="margin:0 0 6px;font-size:13px;font-weight:bold;color:#5b6b85;text-transform:uppercase;letter-spacing:.5px;">What happens next</p>
+<ul style="margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.7;">${next.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+${o.contact ? para(`Questions: ${o.contact}`) : ""}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;"><tr><td style="font-size:15px;line-height:1.5;">
+<span style="font-family:'Brush Script MT','Segoe Script',cursive;font-size:24px;color:#0b4fb3;">${esc(o.signer.name)}</span><br>
+<strong>${esc(o.signer.name)}</strong><br>${esc(o.signer.role)} · ${esc(o.signer.branch)}<br>
+<span style="font-size:12px;color:#5b6b85;">Signed electronically in MAYUR on ${esc(o.signedAt)}</span>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:16px 28px 24px;border-top:1px solid #eee;font-size:12px;line-height:1.6;color:#5b6b85;">${esc(o.business)} · sent through MAYUR. Keep this email for your records.</td></tr>
+</table></td></tr></table></body></html>`;
+  const text = [
+    `Dear ${first},`,
+    "",
+    subject.split(" — ")[0],
+    "",
+    opening,
+    "",
+    ...facts.map(([k, v]) => `${k}: ${v}`),
+    "",
+    "Remarks:",
+    o.remarks,
+    "",
+    "What happens next:",
+    ...next.map((n) => `- ${n}`),
+    ...(o.contact ? ["", `Questions: ${o.contact}`] : []),
+    "",
+    `Signed: ${o.signer.name}, ${o.signer.role} · ${o.signer.branch}`,
+    `Signed electronically in MAYUR on ${o.signedAt}`,
+  ].join("\n");
+  return { subject, html, text };
+}

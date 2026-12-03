@@ -91,7 +91,7 @@ Borrowed patterns: patient master with unique MRN-style patient codes; billing/a
 | Role | Description | Scope |
 |---|---|---|
 | **Super Admin (Owner)** | Madhaav directors. Everything: branches, pricing, discount caps, subscriptions, all reports, settings. | All branches |
-| **Center Head (Branch Manager)** | Runs one branch: scheduling, billing, stock, branch staff, branch reports, SOP compliance (checklists, closure, complaints, incidents, audits, approvals). | Home branch |
+| **Center Head (Branch Manager)** | Runs one branch: scheduling, billing, stock, branch staff, branch reports, SOP compliance (checklists, closure, complaints, incidents, audits, approvals). Creates and manages users of every role below her (incl. Admin / HR, Accountant) for her center; removes / suspends / reinstates them with a signed letter emailed to the person; sees her center's payroll (view only) and her center staff's activity log (client decision 2026-12-03). | Home branch |
 | **Doctor / Dermatologist** | Consultations, Rx, treatment plans, clinical notes, photos, own calendar. | Assigned branches |
 | **Therapist / Beautician** | Executes procedure sessions, records body areas + consumption, session photos. | Home branch |
 | **Receptionist (Front Office)** | Enquiries, booking, registration incl. medical history, check-in/out, billing and payment collection, follow-ups, feedback, complaint registration. | Home branch |
@@ -99,7 +99,7 @@ Borrowed patterns: patient master with unique MRN-style patient codes; billing/a
 | **Counsellor / Sales** | Enquiry pipeline, quotations, follow-ups, package closures. | Home branch |
 | **Pharmacist / Store Keeper** | Pharmacy sales, Rx fulfilment, stock, POs, GRN, transfers. | Home branch |
 | **Accountant** | Billing, collections, receipts, daily reconciliation, inventory and purchase records, GST reports and exports. No clinical data. | Assigned branches |
-| **Admin / HR** | Attendance, leave, shift changes, training register, SOP acknowledgements, joining/exit, manpower reports. No clinical or financial data. | All branches |
+| **Admin / HR** | Attendance, leave, shift changes, training register, SOP acknowledgements, joining/exit, manpower reports. No clinical or financial data. | Own branches only (client decision 2026-12-03) |
 | **Patient** | Portal: book, reschedule, pay, view Rx/invoices/photos (where shared), shop products. | Self |
 
 Role duties follow the client SOP manuals (§6.17). Permissions are a configurable matrix (module × action: view/create/edit/delete/approve/export) seeded with the defaults above. Every role assignment carries: role + home branch + optional additional branches.
@@ -114,6 +114,8 @@ Role duties follow the client SOP manuals (§6.17). Permissions are a configurab
   Dashboard · Appointments · Patients · Enquiries & Quotations (AIQ) · Treatment Plans · Photos · Billing · Pharmacy & Stock · Services & Packages · Staff & Commissions · Messages · Reports · Settings
 - Top bar: global patient search (name/phone/ID), **business switcher**, **branch switcher**, notification bell, help, user menu.
 - Branch switcher filters every module; Super Admin gets an "All branches" option on list/report screens.
+- Activity log (client request 2026-12-03): every change made in MAYUR is logged; each person sees their own activity, the Center Head also sees all staff of her center, the Super Admin sees every change, filterable by center, person, area and date. Entries can't be edited or deleted.
+- Staff exit (client request 2026-12-03): Super Admin and Center Head record a staff member as resigned, left, suspended or terminated (effective date, reason, remarks, typed e-signature). The login is blocked at once, open tasks go back to the team, management is notified, and a signed letter (remarks, return of property, settlement, relieving letter, confidentiality) is emailed to the person. A suspension can be lifted (reinstated) the same way.
 
 **Patient portal** (mobile-first PWA at `book.{domain}` or `/portal`): Home · Book · My Appointments · My Treatments · Shop · Cart/Orders · Offers · Profile/Family · Notifications.
 

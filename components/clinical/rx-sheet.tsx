@@ -12,6 +12,8 @@ export type RxSheetData = {
   business: string;
   doctor: { full_name: string; specialization: string | null; registration_no: string | null } | null;
   patient: { full_name: string; code: string; gender: string | null; date_of_birth: string | null; phone: string | null };
+  /** Known allergies from the declared medical history ("None" when declared none); omitted when unknown. */
+  allergies?: string | null;
   diagnosis: string[];
   advice: string | null;
   followUpDate: string | null;
@@ -47,6 +49,12 @@ export function RxSheet({ d }: { d: RxSheetData }) {
           <span className="ml-2 font-mono text-xs text-text-muted">{d.patient.code}</span>
         </p>
         <p className="text-text-muted">Date: {formatDate(d.createdAt)}</p>
+        {d.allergies && (
+          <p className="w-full">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Allergies: </span>
+            <span className={d.allergies === "None" ? "" : "font-semibold text-destructive"}>{d.allergies}</span>
+          </p>
+        )}
       </section>
 
       {d.diagnosis.length > 0 && (

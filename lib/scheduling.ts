@@ -119,6 +119,27 @@ async function bookingsByDay(branchId: string, cal: BranchCalendar, from: string
   return byDay;
 }
 
+/** The provider's appointments at other branches in [from, to], as "elsewhere" bookings by local date. */
+async function busyElsewhere(staffId: string | null | undefined, branchId: string, cal: BranchCalendar, from: string, to: string, db?: Db) {
+  const byDay = new Map<string, Booking[]>();
+  if (!staffId) return byDay;
+  const supabase = await userDb(db);
+  const { data, error } = await supabase.rpc("staff_busy_elsewhere", {
+    p_staff: staffId,
+    p_branch: branchId,
+    p_from: zonedToUtcIso(from, 0, cal.timezone),
+    p_to: zonedToUtcIso(addDays(to, 1), 0, cal.timezone),
+  });
+  if (error) return byDay;
+  for (const a of data ?? []) {
+    const s = zonedParts(a.starts_at, cal.timezone);
+    const e = zonedParts(a.ends_at, cal.timezone);
+    const end = e.date === s.date ? e.minutes : 24 * 60;
+    byDay.set(s.date, [...(byDay.get(s.date) ?? []), { start: s.minutes, end, staffId, elsewhere: true }]);
+  }
+  return byDay;
+}
+
 async function staffOffDates(staffId: string | null | undefined, from: string, to: string, db?: Db) {
   if (!staffId) return new Set<string>();
   const supabase = await userDb(db);
@@ -144,16 +165,17 @@ export type AvailabilityInput = {
 export async function availability(input: AvailabilityInput, db?: Db): Promise<{ timezone: string; days: (DayResult & { date: string })[] }> {
   const to = addDays(input.from, Math.max(0, input.days - 1));
   const [settings, cal, providers] = await Promise.all([getBookingSettings(db), branchCalendar(input.branchId, input.from, to, db), branchProviders(input.branchId, db)]);
-  const [bookings, off] = await Promise.all([
+  const [bookings, off, away] = await Promise.all([
     bookingsByDay(input.branchId, cal, input.from, to, input.excludeAppointmentId, db, input.countTypes),
     staffOffDates(input.staffId, input.from, to, db),
+    busyElsewhere(input.staffId, input.branchId, cal, input.from, to, db),
   ]);
   const today = zonedToday(cal.timezone);
   const nowMinutes = zonedParts(new Date(), cal.timezone).minutes;
 
   const days = Array.from({ length: input.days }, (_, i) => {
     const date = addDays(input.from, i);
-    const result = daySlots(rulesFor(cal, date), bookings.get(date) ?? [], {
+    const result = daySlots(rulesFor(cal, date), [...(bookings.get(date) ?? []), ...(away.get(date) ?? [])], {
       slotMinutes: settings.slotMinutes,
       durationMinutes: input.durationMinutes,
       staffCapacity: settings.slotCapacity,

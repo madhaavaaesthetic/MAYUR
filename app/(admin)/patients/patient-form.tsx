@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/ui/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useMemo, useRef } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
@@ -32,6 +32,10 @@ export function PatientForm({
   const v = state.values ?? initial ?? {};
   const err = state.fieldErrors ?? {};
   const errorCount = Object.keys(err).length;
+  // Remount after every answer from the server: React only applies a <select>'s defaultValue on mount, so
+  // without this a failed save reset "Registering branch" (and the other dropdowns) to the first option.
+  const attempts = useRef(0);
+  const formKey = useMemo(() => ++attempts.current, [state]);
 
   // After a failed save, bring the first field that needs attention into view.
   useEffect(() => {
@@ -42,7 +46,7 @@ export function PatientForm({
   }, [state, errorCount]);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-6">
+    <form key={formKey} action={formAction} noValidate className="flex flex-col gap-6">
       {errorCount > 0 && (
         <FormMessage>
           Please fix the {errorCount} {errorCount === 1 ? "field" : "fields"} marked in red below, then save again.

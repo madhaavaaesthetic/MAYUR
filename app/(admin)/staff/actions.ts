@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { can, requireStaff, type StaffContext } from "@/lib/auth/staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { PRIVILEGED_ROLES, readStaffForm, staffSchema, type LoginState, type StaffFormState } from "./schema";
+import { canManageRole, EXIT_KINDS, exitSchema, readStaffForm, staffSchema, type ExitInput, type ExitState, type LoginState, type StaffFormState } from "./schema";
 
 function errorsOf(issues: { path: PropertyKey[]; message: string }[]) {
   const out: Record<string, string> = {};
@@ -17,8 +17,8 @@ function checkScope(
   ctx: StaffContext,
   data: { role_key: string; home_branch_id: string; extra_branch_ids: string[] },
 ): Record<string, string> | null {
-  if (!ctx.isSuperAdmin && (PRIVILEGED_ROLES as readonly string[]).includes(data.role_key)) {
-    return { role_key: "Only a super admin can assign this role." };
+  if (!canManageRole(ctx, data.role_key)) {
+    return { role_key: ctx.staff.roleKey === "branch_manager" ? "Only a super admin can assign this role." : "Only a super admin or the Center Head can assign this role." };
   }
   const allowed = new Set(ctx.branches.map((b) => b.id));
   if (!allowed.has(data.home_branch_id)) return { home_branch_id: "You can't add staff to that branch." };
@@ -89,12 +89,167 @@ export async function updateStaff(staffId: string, _prev: StaffFormState, formDa
   redirect(`/staff/${staffId}?saved=1`);
 }
 
-export async function setStaffActive(staffId: string, active: boolean) {
+const TASK_ROLE_KEYS = ["technician", "therapist", "doctor", "pharmacist", "counsellor", "front_desk", "branch_manager"];
+const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
+const istStamp = () => new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+type Target = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  user_id: string | null;
+  role_key: string;
+  business_id: string;
+  home_branch_id: string;
+  employee_code: string | null;
+  joined_on: string | null;
+  employment_status: string;
+  roles: { label: string } | null;
+  home: { name: string; phone: string | null; email: string | null } | null;
+  businesses: { name: string; legal_name: string | null } | null;
+};
+
+/** The person being removed / reinstated, read through RLS (so it must be someone you can see), plus scope checks. */
+async function exitTarget(staffId: string): Promise<{ ctx: StaffContext; t: Target } | { error: string }> {
   const ctx = await requireStaff();
-  if (!can(ctx, "staff", "edit") || staffId === ctx.staff.id) return;
+  if (!can(ctx, "staff", "remove")) return { error: "Only a super admin or the Center Head can remove, suspend or reinstate staff." };
+  if (staffId === ctx.staff.id) return { error: "You can't change your own employment status." };
   const supabase = await createClient();
-  await supabase.from("staff_profiles").update({ is_active: active }).eq("id", staffId);
+  const { data } = await supabase
+    .from("staff_profiles")
+    .select("id, full_name, email, user_id, role_key, business_id, home_branch_id, employee_code, joined_on, employment_status, roles(label), home:branches!staff_profiles_home_branch_id_fkey(name, phone, email), businesses(name, legal_name)")
+    .eq("id", staffId)
+    .maybeSingle();
+  const t = data as Target | null;
+  if (!t) return { error: "Staff member not found." };
+  if (!canManageRole(ctx, t.role_key)) return { error: "Only a super admin can remove or reinstate someone with this role." };
+  if (!ctx.isSuperAdmin && !ctx.branches.some((b) => b.id === t.home_branch_id)) return { error: "This staff member isn't in your center." };
+  return { ctx, t };
+}
+
+/** In-app note (also emailed by the dispatcher) to super admins and the branch's Center Head, except the actor. */
+async function tellManagers(ctx: StaffContext, t: Target, title: string, body: string) {
+  const admin = createAdminClient();
+  const { data: people } = await admin
+    .from("staff_profiles")
+    .select("id")
+    .eq("business_id", t.business_id)
+    .eq("is_active", true)
+    .or(`role_key.eq.super_admin,and(role_key.eq.branch_manager,home_branch_id.eq.${t.home_branch_id})`);
+  const rows = (people ?? []).filter((p) => p.id !== ctx.staff.id).map((p) => ({ business_id: t.business_id, recipient_staff_id: p.id, kind: "system", title, body, link: `/staff/${t.id}` }));
+  if (rows.length) await admin.from("staff_notifications").insert(rows);
+}
+
+async function sendExitLetter(ctx: StaffContext, t: Target, kind: "resigned" | "left" | "suspended" | "terminated" | "reinstated", effectiveOn: string, reason: string | null, remarks: string) {
+  let to = t.email;
+  if (!to && t.user_id) to = (await createAdminClient().auth.admin.getUserById(t.user_id)).data.user?.email ?? null;
+  if (!to) return { emailed: false, to: null, emailError: "No email address on this profile." };
+  const { sendEmail } = await import("@/lib/integrations/resend");
+  const { staffExitEmail } = await import("@/lib/email-templates");
+  const { appUrl } = await import("@/lib/site");
+  const signerBranch = ctx.activeBranch?.name ?? ctx.branches.find((b) => b.id === ctx.staff.homeBranchId)?.name ?? "";
+  const contact = [t.home?.phone, t.home?.email].filter(Boolean).join(" · ") || null;
+  const m = staffExitEmail({
+    origin: await appUrl(),
+    kind,
+    name: t.full_name,
+    employeeCode: t.employee_code,
+    role: t.roles?.label ?? t.role_key,
+    branch: t.home?.name ?? "",
+    business: t.businesses?.legal_name || t.businesses?.name || "Madhaav Aesthetic",
+    joinedOn: t.joined_on ? longDate(t.joined_on) : null,
+    effectiveOn: longDate(effectiveOn),
+    reason,
+    remarks,
+    signer: { name: ctx.staff.fullName, role: ctx.staff.roleLabel, branch: signerBranch },
+    signedAt: istStamp(),
+    contact,
+  });
+  try {
+    const r = await sendEmail({ audience: "staff", to, subject: m.subject, html: m.html, text: m.text, replyTo: ctx.staff.email ?? t.home?.email ?? undefined });
+    return "id" in r ? { emailed: true, to } : { emailed: false, to, emailError: r.error };
+  } catch {
+    return { emailed: false, to, emailError: "Email service unreachable." };
+  }
+}
+
+/**
+ * Remove (resigned / left / terminated) or suspend a staff member: profile switched off, login blocked,
+ * their open tasks passed back to their team, managers told, and a signed letter emailed to the person.
+ * Super admins: anyone. Center Head: staff of her center below her.
+ */
+export async function offboardStaff(staffId: string, input: ExitInput): Promise<ExitState> {
+  const parsed = exitSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const v = parsed.data;
+  const r = await exitTarget(staffId);
+  if ("error" in r) return { error: r.error };
+  const { ctx, t } = r;
+  if (!sameName(v.signature, ctx.staff.fullName)) return { error: `Sign by typing your full name exactly as "${ctx.staff.fullName}".` };
+  if (t.employment_status !== "active" && !(t.employment_status === "suspended" && v.kind !== "suspended")) {
+    return { error: t.employment_status === "suspended" ? "This person is already suspended." : "This person has already been removed." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("staff_profiles")
+    .update({
+      is_active: false,
+      employment_status: v.kind,
+      exit_reason: v.reason,
+      exit_remarks: v.remarks,
+      exit_effective_on: v.effectiveOn,
+      exit_recorded_by: ctx.staff.id,
+      exit_recorded_at: new Date().toISOString(),
+      ...(v.kind === "suspended" ? {} : { left_on: v.effectiveOn }),
+    })
+    .eq("id", staffId);
+  if (error) return { error: error.code === "42501" ? error.message : "Couldn't save. Please try again." };
+
+  const admin = createAdminClient();
+  // Block the login (an active session also loses access at once: the app only admits active profiles).
+  if (t.user_id) await admin.auth.admin.updateUserById(t.user_id, { ban_duration: "876000h" });
+  // Their open work goes back to their team so nothing is stuck with someone who can't sign in.
+  const { count } = await admin
+    .from("care_tasks")
+    .update({ assigned_staff_id: null, assigned_role: TASK_ROLE_KEYS.includes(t.role_key) ? t.role_key : "branch_manager", status: "open", started_at: null, started_by: null }, { count: "exact" })
+    .eq("assigned_staff_id", staffId)
+    .in("status", ["open", "in_progress"]);
+
+  const label = EXIT_KINDS[v.kind].verb;
+  await tellManagers(ctx, t, `${label}: ${t.full_name}`, `${ctx.staff.fullName} · effective ${longDate(v.effectiveOn)} · ${v.reason}`);
+  const mail = await sendExitLetter(ctx, t, v.kind, v.effectiveOn, v.reason, v.remarks);
+  revalidatePath("/staff");
   revalidatePath(`/staff/${staffId}`);
+  return { done: { ...mail, tasks: count ?? 0 } };
+}
+
+/** Lift a suspension (super admins may also bring back someone who left). Login unblocked, letter emailed. */
+export async function reinstateStaff(staffId: string, input: { remarks: string; signature: string; effectiveOn: string }): Promise<ExitState> {
+  const r = await exitTarget(staffId);
+  if ("error" in r) return { error: r.error };
+  const { ctx, t } = r;
+  if (t.employment_status === "active") return { error: "This person is already active." };
+  if (t.employment_status !== "suspended" && !ctx.isSuperAdmin) return { error: "Only a super admin can bring back someone who has left." };
+  const remarks = input.remarks.trim();
+  if (remarks.length < 5) return { error: "Write a short remark for the letter." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveOn)) return { error: "Choose the date they resume." };
+  if (!sameName(input.signature, ctx.staff.fullName)) return { error: `Sign by typing your full name exactly as "${ctx.staff.fullName}".` };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("staff_profiles")
+    .update({ is_active: true, employment_status: "active", left_on: null, exit_reason: null, exit_remarks: null, exit_effective_on: null, exit_recorded_by: null, exit_recorded_at: null })
+    .eq("id", staffId);
+  if (error) return { error: error.code === "42501" ? error.message : "Couldn't save. Please try again." };
+  if (t.user_id) await createAdminClient().auth.admin.updateUserById(t.user_id, { ban_duration: "none" });
+
+  await tellManagers(ctx, t, `Reinstated: ${t.full_name}`, `${ctx.staff.fullName} · from ${longDate(input.effectiveOn)}`);
+  const mail = await sendExitLetter(ctx, t, "reinstated", input.effectiveOn, null, remarks);
+  revalidatePath("/staff");
+  revalidatePath(`/staff/${staffId}`);
+  return { done: { ...mail, tasks: 0 } };
 }
 
 /** Readable temporary password: no 0/O/1/l/I confusion. */
@@ -123,8 +278,8 @@ export async function createStaffLogin(staffId: string, _prev: LoginState, formD
   const { data: target } = await supabase.from("staff_profiles").select("id, user_id, role_key, home_branch_id").eq("id", staffId).maybeSingle();
   if (!target) return { error: "Staff member not found." };
   if (target.user_id) return { error: "This staff member already has a login." };
-  if (!ctx.isSuperAdmin && (PRIVILEGED_ROLES as readonly string[]).includes(target.role_key)) {
-    return { error: "Only a super admin can create logins for this role." };
+  if (!canManageRole(ctx, target.role_key)) {
+    return { error: "You can't create a login for this role." };
   }
   if (!ctx.branches.some((b) => b.id === target.home_branch_id)) return { error: "This staff member isn't in your branches." };
 
@@ -176,7 +331,7 @@ export async function resetStaffPassword(staffId: string): Promise<LoginState> {
   if (!target?.user_id) return { error: "This staff member has no login yet." };
   if (target.id === ctx.staff.id) return { error: "Change your own password from Your account." };
   if (!target.is_active) return { error: "Reactivate this profile before resetting the password." };
-  if (!ctx.isSuperAdmin && (PRIVILEGED_ROLES as readonly string[]).includes(target.role_key)) return { error: "Only a super admin can reset this person's password." };
+  if (!canManageRole(ctx, target.role_key)) return { error: "You can't reset this person's password." };
   if (!ctx.isSuperAdmin && !ctx.branches.some((b) => b.id === target.home_branch_id)) return { error: "This staff member isn't in your branches." };
 
   const admin = createAdminClient();

@@ -26,6 +26,8 @@ export type EmailInput = {
 export type EmailResult = { id: string } | { error: string; skipped?: boolean };
 
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+/** Reserved names that can never receive mail (RFC 2606/6761): portal placeholders, test logins. */
+const UNDELIVERABLE = /\.(invalid|test|example|localhost)$|@example\.(com|net|org)$/;
 
 export function emailConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_PATIENTS && process.env.RESEND_FROM_STAFF);
@@ -39,7 +41,7 @@ export async function sendEmail(input: EmailInput): Promise<EmailResult> {
   const key = process.env.RESEND_API_KEY;
   const from = senderFor(input.audience);
   if (!key || !from) return { error: "Email is not configured.", skipped: true };
-  const to = (Array.isArray(input.to) ? input.to : [input.to]).map((t) => t.trim().toLowerCase()).filter((t) => EMAIL.test(t));
+  const to = (Array.isArray(input.to) ? input.to : [input.to]).map((t) => t.trim().toLowerCase()).filter((t) => EMAIL.test(t) && !UNDELIVERABLE.test(t));
   if (!to.length) return { error: "No valid recipient.", skipped: true };
   if (to.length > 50) return { error: "Too many recipients." };
   const subject = input.subject.replace(/[\r\n]+/g, " ").trim().slice(0, 200);

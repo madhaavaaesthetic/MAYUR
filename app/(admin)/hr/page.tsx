@@ -155,7 +155,9 @@ async function Team({ me, branchId, today, staffRows }: { me: string; branchId: 
   // Today's roster: everyone who works at this branch, with their usual shift and lunch batch.
   const here = new Set([...staffRows.filter((s) => s.home_branch_id === branchId).map((s) => s.id), ...(extra ?? []).map((e) => e.staff_id)]);
   const leaveToday = new Set((onLeave ?? []).map((l) => l.staff_id));
-  const checkedIn = new Set((att ?? []).map((a) => a.staff_id));
+  const checkedIn = new Set((att ?? []).filter((a) => !a.check_out_at).map((a) => a.staff_id));
+  const checkedOut = new Set((att ?? []).filter((a) => a.check_out_at).map((a) => a.staff_id));
+  const onBreak = new Set((att ?? []).filter((a) => a.on_break_since && !a.check_out_at).map((a) => a.staff_id));
   const roster = staffRows.filter((s) => here.has(s.id) && s.role_key !== "super_admin");
   const atReception = (att ?? []).filter((a) => (a.staff_profiles as { role_key: string } | null)?.role_key === "front_desk" && !a.check_out_at && !a.on_break_since).length;
   return (
@@ -191,7 +193,17 @@ async function Team({ me, branchId, today, staffRows }: { me: string; branchId: 
               </span>
               <span className="tabular-nums text-text-muted">{shiftText(s) ?? "No shift set"}</span>
               {s.lunch_batch ? <Badge tone="info">Lunch {s.lunch_batch}</Badge> : null}
-              {leaveToday.has(s.id) ? <Badge tone="warning">On leave</Badge> : checkedIn.has(s.id) ? <Badge tone="success">In</Badge> : <Badge>Not in yet</Badge>}
+              {leaveToday.has(s.id) ? (
+                <Badge tone="warning">On leave</Badge>
+              ) : onBreak.has(s.id) ? (
+                <Badge tone="info">On lunch</Badge>
+              ) : checkedIn.has(s.id) ? (
+                <Badge tone="success">In</Badge>
+              ) : checkedOut.has(s.id) ? (
+                <Badge>Checked out</Badge>
+              ) : (
+                <Badge>Not in yet</Badge>
+              )}
             </li>
           ))}
           {!roster.length && <li className="px-5 py-3 text-sm text-text-muted">No staff at this branch.</li>}

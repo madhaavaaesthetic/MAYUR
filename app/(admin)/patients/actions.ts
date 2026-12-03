@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
+import { uuidv7 } from "@/lib/utils";
 import { createPatientSchema, fieldErrors, medicalHistoryErrors, patientSchema, toRow, type PatientFormState } from "./schema";
 
 const formValues = (formData: FormData) =>
@@ -36,18 +37,22 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
     return { fieldErrors: { registered_branch_id: "You can't register patients at that branch." }, values };
   }
 
+  // Say who already has this number before trying (the insert alone can't name another branch).
+  const conflict = await phoneConflict(parsed.data.phone);
+  if (conflict.existing) return { error: "A patient with this mobile number is already registered.", existing: conflict.existing, values };
+  if (conflict.otherBranch !== undefined) return { error: otherBranchMessage(conflict.otherBranch), values };
+
+  // The id is made here and the row isn't read back: the patient becomes visible through a trigger.
+  const id = uuidv7();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("patients")
-    .insert({
-      ...toRow(parsed.data),
-      business_id: ctx.staff.businessId,
-      registered_branch_id: parsed.data.registered_branch_id,
-      medical_history_declared_at: new Date().toISOString(),
-      medical_history_declared_by: ctx.staff.id,
-    })
-    .select("id")
-    .single();
+  const { error } = await supabase.from("patients").insert({
+    id,
+    ...toRow(parsed.data),
+    business_id: ctx.staff.businessId,
+    registered_branch_id: parsed.data.registered_branch_id,
+    medical_history_declared_at: new Date().toISOString(),
+    medical_history_declared_by: ctx.staff.id,
+  });
 
   if (error) {
     if (error.code === "23505") {
@@ -59,7 +64,7 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
   }
 
   revalidatePath("/patients");
-  redirect(`/patients/${data.id}?created=1`);
+  redirect(`/patients/${id}?created=1`);
 }
 
 export async function updatePatient(patientId: string, _prev: PatientFormState, formData: FormData): Promise<PatientFormState> {

@@ -15,7 +15,7 @@ export default async function StaffPage() {
   const [{ data: staff }, { data: extra }] = await Promise.all([
     supabase
       .from("staff_profiles")
-      .select("id, full_name, role_key, specialization, phone, user_id, is_active, home:branches!staff_profiles_home_branch_id_fkey(code), roles(label, sort)")
+      .select("id, full_name, role_key, specialization, phone, user_id, is_active, employment_status, home:branches!staff_profiles_home_branch_id_fkey(code), roles(label, sort)")
       .order("is_active", { ascending: false })
       .order("full_name"),
     supabase.from("staff_branches").select("staff_id, branches(code)"),
@@ -77,7 +77,17 @@ export default async function StaffPage() {
                     </td>
                     <td className="px-5 py-3 tabular-nums">{formatPhone(s.phone)}</td>
                     <td className="px-5 py-3">
-                      {!s.is_active ? <Badge>Inactive</Badge> : s.user_id ? <Badge tone="success">Active</Badge> : <Badge tone="warning">No login</Badge>}
+                      {s.employment_status === "suspended" ? (
+                        <Badge tone="warning">Suspended</Badge>
+                      ) : s.employment_status && s.employment_status !== "active" ? (
+                        <Badge>{s.employment_status === "terminated" ? "Terminated" : s.employment_status === "resigned" ? "Resigned" : "Left"}</Badge>
+                      ) : !s.is_active ? (
+                        <Badge>Inactive</Badge>
+                      ) : s.user_id ? (
+                        <Badge tone="success">Active</Badge>
+                      ) : (
+                        <Badge tone="warning">No login</Badge>
+                      )}
                     </td>
                   </tr>
                 );

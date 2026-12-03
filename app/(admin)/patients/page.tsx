@@ -16,7 +16,11 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const ctx = await requirePermission("patients", "view");
   const { q = "", page = "1", scope } = await searchParams;
   const pageNo = Math.max(1, Number.parseInt(page, 10) || 1);
+  // With one branch picked in the top bar, list that branch's patients (registered there or seen there);
+  // "all" widens to every branch the person works at. Registered-only stays available.
+  const multi = ctx.branches.length > 1 && !!ctx.activeBranch;
   const onlyBranch = scope === "branch" && ctx.activeBranch;
+  const linkedBranch = multi && !onlyBranch && scope !== "all" ? ctx.activeBranch : null;
 
   const supabase = await createClient();
 
@@ -29,7 +33,8 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
 
   let query = supabase
     .from("patients")
-    .select("id, code, full_name, phone, gender, date_of_birth, is_active, created_at, branches!patients_registered_branch_id_fkey(code)", {
+    // Every patient has a patient_branches row for each branch they belong to (registered / visited / billed).
+    .select("id, code, full_name, phone, gender, date_of_birth, is_active, created_at, branches!patients_registered_branch_id_fkey(code), patient_branches!inner(branch_id)", {
       count: "exact",
     })
     .order("created_at", { ascending: false })
@@ -44,11 +49,12 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     query = query.or(filters.join(","));
   }
   if (onlyBranch) query = query.eq("registered_branch_id", ctx.activeBranch!.id);
+  if (linkedBranch) query = query.eq("patient_branches.branch_id", linkedBranch.id);
 
   const { data: patients, count } = await query;
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const link = (p: number) => `/patients?${new URLSearchParams({ ...(q && { q }), ...(onlyBranch && { scope: "branch" }), page: String(p) })}`;
+  const link = (p: number) => `/patients?${new URLSearchParams({ ...(q && { q }), ...(onlyBranch && { scope: "branch" }), ...(scope === "all" && { scope: "all" }), page: String(p) })}`;
 
   return (
     <>
@@ -93,8 +99,12 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
           </div>
           {ctx.activeBranch && (
             <label className="flex items-center gap-2 text-sm text-text-muted">
-              <input type="checkbox" name="scope" value="branch" defaultChecked={!!onlyBranch} className="size-4 accent-[var(--color-primary)]" />
-              Registered at {ctx.activeBranch.name} only
+              <span className="sr-only">Show</span>
+              <select name="scope" defaultValue={onlyBranch ? "branch" : linkedBranch || !multi ? "" : "all"} className="h-10 rounded-[var(--radius-control)] border border-border bg-shell px-2 text-sm">
+                <option value="">{multi ? `Patients of ${ctx.activeBranch.name}` : "All patients"}</option>
+                <option value="branch">Registered at {ctx.activeBranch.name} only</option>
+                {multi && <option value="all">All my branches</option>}
+              </select>
             </label>
           )}
           <button type="submit" className={buttonClass("secondary", "md")}>

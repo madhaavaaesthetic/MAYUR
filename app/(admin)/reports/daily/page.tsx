@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { Card, EmptyState, PageHeader } from "@/components/ui/card";
-import { requireStaff } from "@/lib/auth/staff";
+import { requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToday } from "@/lib/time";
@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Daily branch report" };
 
 /** Daily Branch Performance Report (SOP 13.1) — the 8 SOP figures for one branch and day. */
 export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ branch?: string; date?: string }> }) {
-  const ctx = await requireStaff();
+  // Same gate as the Reports menu (the page used to open for anyone who typed the address).
+  const ctx = await requirePermission("reports", "view");
   const sp = await searchParams;
   const branch = ctx.branches.find((b) => b.id === sp.branch) ?? ctx.activeBranch ?? ctx.branches[0];
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : zonedToday("Asia/Kolkata");

@@ -68,7 +68,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
       {current.key === "alerts" && <AlertsTab branchId={branch.id} />}
       {current.key === "dispense" && <DispenseTab branchId={branch.id} canSell={can(ctx, "billing", "create")} />}
       {current.key === "purchases" && <PurchasesTab branchId={branch.id} products={products} canCreate={create} receive={sp.receive === "1"} />}
-      {current.key === "transfers" && <TransfersTab branchId={branch.id} branches={ctx.branches.map((b) => ({ id: b.id, name: b.name }))} products={products} canCreate={create} />}
+      {current.key === "transfers" && <TransfersTab branchId={branch.id} branches={await allBranches()} products={products} canCreate={create} />}
       {current.key === "adjust" && <AdjustTab branchId={branch.id} products={products} canEdit={edit} canAdjust={can(ctx, "pharmacy", "approve")} />}
       {current.key === "requests" && <RequestsTab branchId={branch.id} canHandle={edit} products={products} />}
       {current.key === "products" && (
@@ -546,4 +546,11 @@ async function LedgerTab({ branchId }: { branchId: string }) {
       </div>
     </Card>
   );
+}
+
+/** Every active branch of the business: stock can be asked from / sent to any of them, not only your own. */
+async function allBranches() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("branches").select("id, name").eq("is_active", true).order("name");
+  return data ?? [];
 }

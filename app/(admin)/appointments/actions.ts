@@ -7,7 +7,7 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { availability } from "@/lib/scheduling";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToUtcIso } from "@/lib/time";
-import { normalizeIndianPhone } from "@/lib/utils";
+import { normalizeIndianPhone, uuidv7 } from "@/lib/utils";
 
 const uuid = z.string().uuid();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -79,11 +79,11 @@ export async function quickRegisterPatient(input: { branchId: string; name: stri
   const gender = ["female", "male", "other", "undisclosed"].includes(input.gender ?? "") ? input.gender! : null;
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  // Not read back in the same statement (RETURNING is checked before the branch-link trigger has run).
+  const id = uuidv7();
+  const { error } = await supabase
     .from("patients")
-    .insert({ business_id: ctx.staff.businessId, registered_branch_id: input.branchId, full_name: name, phone, gender, source: "Walk-in" })
-    .select("id, code, full_name, phone")
-    .single();
+    .insert({ id, business_id: ctx.staff.businessId, registered_branch_id: input.branchId, full_name: name, phone, gender, source: "Walk-in" });
   if (error?.code === "23505") {
     const { data: existing } = await supabase.from("patients").select("id, code, full_name, phone").eq("phone", phone).maybeSingle();
     if (existing) return { patient: { id: existing.id, code: existing.code, name: existing.full_name, phone: existing.phone }, existing: true };
@@ -91,7 +91,9 @@ export async function quickRegisterPatient(input: { branchId: string; name: stri
     const { data: other } = await supabase.rpc("patient_phone_conflicts", { p_phones: [phone] });
     return { error: `This mobile number is already registered at ${other?.[0]?.branch_name ?? "another branch"}. Ask a super admin to share the patient with your branch.` };
   }
-  if (error || !data) return { error: "Couldn't register the patient." };
+  if (error) return { error: "Couldn't register the patient." };
+  const { data } = await supabase.from("patients").select("id, code, full_name, phone").eq("id", id).maybeSingle();
+  if (!data) return { error: "Couldn't register the patient." };
   revalidatePath("/patients");
   return { patient: { id: data.id, code: data.code, name: data.full_name, phone: data.phone } };
 }

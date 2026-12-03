@@ -8,6 +8,7 @@ import { describeConsultation, type FieldSpec, type RxItem } from "@/lib/clinica
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { TaskWork } from "./task-work";
+import { staffAtBranch } from "@/lib/branch-staff";
 
 export const metadata: Metadata = { title: "Task" };
 
@@ -56,7 +57,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           .limit(3)
       : Promise.resolve({ data: [] }),
     supabase.from("body_parts").select("id, name, parent_id").eq("is_active", true).order("sort"),
-    supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name"),
+    staffAtBranch(t.branch_id).then((data) => ({ data })),
   ]);
   const partName = new Map((bodyParts ?? []).map((b) => [b.id, b.name]));
   const appt = t.appointments as { id: string; ref: string; starts_at: string; branches: { timezone: string } | null } | null;

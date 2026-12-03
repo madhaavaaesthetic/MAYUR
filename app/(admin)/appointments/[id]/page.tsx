@@ -21,6 +21,7 @@ import { JourneyStepper, type JourneyStep } from "@/components/appointments/jour
 import { RescheduleLinkButton } from "@/components/appointments/reschedule-link";
 import { FeedbackForm, ReviewPrompt } from "../../quality/widgets";
 import { reviewSettings } from "@/lib/settings";
+import { staffAtBranch } from "@/lib/branch-staff";
 
 export const metadata: Metadata = { title: "Appointment" };
 
@@ -71,7 +72,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const [{ data: visitTasks }, { data: staffRows }, { data: txRecords }] = await Promise.all([
     supabase.from("care_tasks").select("id, title, status, priority, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", a.id).order("created_at"),
     can(ctx, "tasks", "create")
-      ? supabase.from("staff_profiles").select("id, full_name, role_key").eq("is_active", true).order("full_name")
+      ? staffAtBranch(branch.id).then((data) => ({ data }))
       : Promise.resolve({ data: [] as { id: string; full_name: string; role_key: string }[] }),
     supabase.from("treatment_records").select("id, procedure_name, performer_name, performer_role, performed_at, follow_up_date, no_follow_up_reason").eq("appointment_id", a.id).order("performed_at"),
   ]);

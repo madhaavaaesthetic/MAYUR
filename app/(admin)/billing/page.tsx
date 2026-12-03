@@ -74,6 +74,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           supabase.rpc("day_close_figures", { p_branch: branch.id, p_day: date }),
           supabase.from("unbilled_visits").select("id, starts_at, patients(full_name)").eq("branch_id", branch.id).eq("visit_date", date),
           supabase.from("day_close_checks").select("prepared_at, difference_paise, cash_handed_to, staff_profiles(full_name)").eq("branch_id", branch.id).eq("day", date).maybeSingle(),
+          supabase
+            .from("appointments")
+            .select("id, starts_at, status, patients(full_name), guest_name")
+            .eq("branch_id", branch.id)
+            .in("status", ["checked_in", "engaged"])
+            .gte("starts_at", zonedToUtcIso(date, 0, "Asia/Kolkata"))
+            .lt("starts_at", zonedToUtcIso(addDays(date, 1), 0, "Asia/Kolkata")),
         ])
       : null;
   const fig = (closure?.[0].data ?? null) as Record<string, unknown> | null;
@@ -180,6 +187,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             id: u.id!,
             patient: (u.patients as { full_name: string } | null)?.full_name ?? "Patient",
             time: new Date(u.starts_at!).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }),
+          }))}
+          openVisits={(closure[3].data ?? []).map((u) => ({
+            id: u.id,
+            patient: (u.patients as { full_name: string } | null)?.full_name ?? u.guest_name ?? "Patient",
+            time: new Date(u.starts_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }),
+            status: u.status,
           }))}
           prepared={
             closure[2].data

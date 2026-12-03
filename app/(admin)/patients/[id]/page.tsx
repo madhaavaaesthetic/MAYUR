@@ -325,16 +325,22 @@ export default async function PatientPage({
         </div>
       </Card>
 
-      <AlertNote patientId={p.id} note={p.alert_note} canEdit={can(ctx, "patients", "edit")} />
-      <div className="mb-6">
-        <MedicalHistoryCard
-          patientId={p.id}
-          history={(p.medical_history ?? null) as MedicalHistory | null}
-          declaredAt={p.medical_history_declared_at}
-          reviewedAt={p.medical_history_reviewed_at}
-          canEdit={can(ctx, "patients", "edit")}
-        />
-      </div>
+      {/* Clinical details (allergies, conditions, medicines) only for people who look after the patient:
+          clinical staff and the front desk who record them. Not for accounts-only roles (PRD: no clinical data). */}
+      {(can(ctx, "clinical", "view") || can(ctx, "patients", "edit")) && (
+        <>
+          <AlertNote patientId={p.id} note={p.alert_note} canEdit={can(ctx, "patients", "edit")} />
+          <div className="mb-6">
+            <MedicalHistoryCard
+              patientId={p.id}
+              history={(p.medical_history ?? null) as MedicalHistory | null}
+              declaredAt={p.medical_history_declared_at}
+              reviewedAt={p.medical_history_reviewed_at}
+              canEdit={can(ctx, "patients", "edit")}
+            />
+          </div>
+        </>
+      )}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4">
