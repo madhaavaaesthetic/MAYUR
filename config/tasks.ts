@@ -32,7 +32,13 @@ export type TaskStatus = keyof typeof TASK_STATUSES;
 
 export const TASK_OUTCOMES = ["Completed as planned", "Partly completed", "Not done — patient declined", "Not done — contraindication found", "Referred back to doctor"] as const;
 
-export type TaskDetails = { steps?: string[]; parameters?: { label: string; value: string }[]; service_id?: string | null };
+export type TaskDetails = {
+  steps?: string[];
+  parameters?: { label: string; value: string }[];
+  service_id?: string | null;
+  /** Products the doctor chose when prescribing the procedure. */
+  products?: { product_id: string; qty: number }[];
+};
 export type TaskReport = {
   notes?: string;
   steps_done?: string[];

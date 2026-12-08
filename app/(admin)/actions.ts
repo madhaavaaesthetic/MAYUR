@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
 import { BRANCH_COOKIE, requireStaff } from "@/lib/auth/staff";
 
 export async function switchBranch(formData: FormData) {
@@ -12,5 +11,5 @@ export async function switchBranch(formData: FormData) {
 
   const cookieStore = await cookies();
   cookieStore.set(BRANCH_COOKIE, value, { path: "/", httpOnly: true, sameSite: "lax", secure: true, maxAge: 60 * 60 * 24 * 365 });
-  revalidatePath("/", "layout");
+  // The caller refreshes the page afterwards (see the branch picker in the top bar).
 }

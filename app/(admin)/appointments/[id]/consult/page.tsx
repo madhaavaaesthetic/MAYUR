@@ -15,6 +15,8 @@ import { EnquiryForm } from "../../../enquiries/widgets";
 import { BackLink } from "@/components/ui/back-link";
 import { buttonClass } from "@/components/ui/button";
 import { staffAtBranch } from "@/lib/branch-staff";
+import { zonedToday } from "@/lib/time";
+import { ProcedureOrder, type OrderService } from "./procedure-order";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -52,9 +54,45 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
       .order("created_at", { ascending: false })
       .limit(5),
     staffAtBranch(a.branch_id).then((data) => ({ data })),
-    supabase.from("care_tasks").select("id, title, status, assigned_role, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)").eq("appointment_id", id).order("created_at"),
+    // Tasks from this visit, including procedures booked from it (their task sits on the new appointment).
+    supabase
+      .from("care_tasks")
+      .select("id, title, status, assigned_role, due_at, appointment_id, consultation_id, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)")
+      .eq("patient_id", a.patient_id)
+      .gte("created_at", a.starts_at.slice(0, 10))
+      .order("created_at"),
   ]);
   const staffOptions = (staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }));
+  const thisVisitTasks = (visitTasks ?? []).filter((t) => t.appointment_id === a.id || (consult?.id && t.consultation_id === consult.id));
+
+  // Prescribing a procedure: treatments priced at this clinic with their usual products, who can do them, and stock here.
+  const canOrder = can(ctx, "clinical", "create") && can(ctx, "appointments", "create");
+  let order: { services: OrderService[]; products: { id: string; name: string; unit: string | null; onHand: number }[]; today: string } | null = null;
+  if (canOrder) {
+    const [{ data: oSvc }, { data: oPrices }, { data: oRecipes }, { data: oProducts }, { data: oLevels }, { data: oBranch }] = await Promise.all([
+      supabase.from("services").select("id, name, duration_minutes, service_categories(name, sort)").eq("is_active", true).order("name"),
+      supabase.from("service_branch_prices").select("service_id").eq("branch_id", a.branch_id).eq("is_available", true),
+      supabase.from("consumption_recipes").select("service_id, items"),
+      supabase.from("products").select("id, name, unit").eq("is_active", true).order("name"),
+      supabase.from("stock_levels").select("product_id, on_hand, expired_qty").eq("branch_id", a.branch_id),
+      supabase.from("branches").select("timezone").eq("id", a.branch_id).maybeSingle(),
+    ]);
+    const priced = new Set((oPrices ?? []).map((p) => p.service_id));
+    const recipeOf = new Map((oRecipes ?? []).map((r) => [r.service_id, ((r.items ?? []) as { product_id: string; qty: number }[]).map((i) => ({ productId: i.product_id, qty: Number(i.qty) }))]));
+    const stock = new Map((oLevels ?? []).map((l) => [l.product_id, Number(l.on_hand ?? 0) - Number(l.expired_qty ?? 0)]));
+    order = {
+      today: zonedToday(oBranch?.timezone ?? "Asia/Kolkata"),
+      services: (oSvc ?? [])
+        .filter((s) => priced.has(s.id))
+        .map((s) => {
+          const cat = s.service_categories as { name: string; sort: number } | null;
+          return { id: s.id, name: s.name, category: cat?.name ?? "Other", sort: cat?.sort ?? 99, minutes: s.duration_minutes ?? 30, recipe: recipeOf.get(s.id) ?? [] };
+        })
+        .sort((x, y) => x.sort - y.sort || x.name.localeCompare(y.name))
+        .map(({ sort: _sort, ...s }) => s),
+      products: (oProducts ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, onHand: stock.get(p.id) ?? 0 })),
+    };
+  }
   const canForward = can(ctx, "enquiries", "create");
   const [{ data: forwarded }, { data: svcList }] = canForward
     ? await Promise.all([
@@ -128,14 +166,29 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
         <section className="mt-6 rounded-[var(--radius-card)] border border-border bg-surface p-5">
           <h2 className="text-base font-semibold text-text">Hand off</h2>
           <p className="mb-3 text-sm text-text-muted">Send work to the team. They are notified and file a report that appears here and on the patient record.</p>
-          {(visitTasks ?? []).length > 0 && (
+          {canOrder && order && (
+            <div className="mb-4">
+              <ProcedureOrder
+                consultAppointmentId={a.id}
+                patientId={a.patient_id}
+                branchId={a.branch_id}
+                today={order.today}
+                services={order.services}
+                performers={staffOptions.filter((s) => s.role === "technician" || s.role === "therapist" || s.role === "doctor")}
+                products={order.products}
+                canManual={can(ctx, "appointments", "manual_slot")}
+              />
+            </div>
+          )}
+          {thisVisitTasks.length > 0 && (
             <ul className="mb-3 divide-y divide-border rounded-[var(--radius-control)] border border-border text-sm">
-              {(visitTasks ?? []).map((tk) => (
+              {thisVisitTasks.map((tk) => (
                 <li key={tk.id}>
                   <Link href={`/tasks/${tk.id}`} className="flex justify-between gap-3 px-3 py-2 hover:bg-shell">
                     <span>{tk.title}</span>
                     <span className="text-text-muted">
-                      {(tk.assignee as { full_name: string } | null)?.full_name ?? tk.assigned_role} · {tk.status.replace("_", " ")}
+                      {(tk.assignee as { full_name: string } | null)?.full_name ?? tk.assigned_role}
+                      {tk.appointment_id !== a.id && tk.due_at ? ` · ${new Date(tk.due_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}` : ""} · {tk.status.replace("_", " ")}
                     </span>
                   </Link>
                 </li>
@@ -151,7 +204,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
               consultationId={consult?.id ?? null}
               defaultKind="procedure"
               defaultTitle={serviceNames ? `${serviceNames} — ${patient.full_name}` : ""}
-              buttonLabel="Procedure → technician"
+              buttonLabel={canOrder ? "Other procedure task" : "Procedure → technician"}
             />
             {rx?.id && (
               <AssignTask

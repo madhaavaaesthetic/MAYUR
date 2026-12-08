@@ -91,9 +91,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={`Welcome, ${ctx.staff.fullName.split(" ").slice(0, 2).join(" ")}`}
         actions={
           can(ctx, "patients", "create") && (
-            <Link href="/patients/new" className={buttonClass()}>
-              <UserPlus className="size-4" aria-hidden /> Register patient
-            </Link>
+            <span className="flex flex-wrap gap-2">
+              {can(ctx, "appointments", "create") && (
+                <Link href="/appointments/walk-in" className={buttonClass()}>
+                  <UserPlus className="size-4" aria-hidden /> Walk-in
+                </Link>
+              )}
+              <Link href="/patients/new" className={buttonClass("secondary")}>
+                Register patient
+              </Link>
+            </span>
           )
         }
       />

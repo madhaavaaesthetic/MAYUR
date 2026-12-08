@@ -2450,6 +2450,67 @@ export type Database = {
           },
         ]
       }
+      desk_otp_requests: {
+        Row: {
+          attempts: number
+          branch_id: string
+          business_id: string
+          created_at: string
+          id: string
+          phone: string
+          requested_by: string
+          status: string
+          verification_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          branch_id: string
+          business_id: string
+          created_at?: string
+          id?: string
+          phone: string
+          requested_by: string
+          status?: string
+          verification_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          phone?: string
+          requested_by?: string
+          status?: string
+          verification_id?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "desk_otp_requests_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_otp_requests_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "desk_otp_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discount_caps: {
         Row: {
           business_id: string
@@ -4748,6 +4809,8 @@ export type Database = {
           medical_history_reviewed_by: string | null
           notes: string | null
           phone: string | null
+          phone_verified_at: string | null
+          phone_verified_by: string | null
           portal_user_id: string | null
           profession: string | null
           referred_by: string | null
@@ -4777,6 +4840,8 @@ export type Database = {
           medical_history_reviewed_by?: string | null
           notes?: string | null
           phone?: string | null
+          phone_verified_at?: string | null
+          phone_verified_by?: string | null
           portal_user_id?: string | null
           profession?: string | null
           referred_by?: string | null
@@ -4806,6 +4871,8 @@ export type Database = {
           medical_history_reviewed_by?: string | null
           notes?: string | null
           phone?: string | null
+          phone_verified_at?: string | null
+          phone_verified_by?: string | null
           portal_user_id?: string | null
           profession?: string | null
           referred_by?: string | null

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "@/components/ui/link";
-import { useRef } from "react";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Building2, CircleHelp, LogOut, Search } from "lucide-react";
 import { Avatar } from "@/components/ui/card";
 import { LiveRefresh } from "./live-refresh";
@@ -27,7 +28,17 @@ export function Topbar({
   user: { name: string; role: string };
   visible: NavKey[];
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  const [switching, startSwitch] = useTransition();
+  // Switch, then fetch the page again: the page must be drawn in a request that already carries the new
+  // branch (drawing it in the switch request itself showed the old branch until the next navigation).
+  const pickBranch = (value: string) =>
+    startSwitch(async () => {
+      const fd = new FormData();
+      fd.set("branch", value);
+      await switchBranch(fd);
+      router.refresh();
+    });
 
   return (
     <header className="glass sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border !border-x-0 !border-t-0 px-3 sm:gap-4 md:px-8">
@@ -57,7 +68,7 @@ export function Topbar({
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
         <LiveRefresh branchId={activeBranchId} />
-        <form ref={formRef} action={switchBranch} className="relative">
+        <div className="relative">
           <Building2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden />
           <label htmlFor="branch-switcher" className="sr-only">
             Branch
@@ -66,7 +77,9 @@ export function Topbar({
             id="branch-switcher"
             name="branch"
             defaultValue={activeBranchId ?? "all"}
-            onChange={() => formRef.current?.requestSubmit()}
+            onChange={(e) => pickBranch(e.target.value)}
+            disabled={switching}
+            aria-busy={switching}
             className="h-10 max-w-[8.5rem] appearance-none truncate rounded-full border border-border bg-surface pl-9 pr-3 text-sm font-semibold text-text focus:outline-none focus:ring-2 focus:ring-accent/40 sm:max-w-none sm:pr-8"
           >
             {allowAll && <option value="all">All branches</option>}
@@ -76,7 +89,7 @@ export function Topbar({
               </option>
             ))}
           </select>
-        </form>
+        </div>
 
         <Link href="/help" className="hidden rounded-full p-2 text-text-muted hover:bg-blush/40 hover:text-text sm:inline-flex" title="Help" aria-label="Help">
           <CircleHelp className="size-[18px]" aria-hidden />

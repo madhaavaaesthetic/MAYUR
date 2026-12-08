@@ -36,7 +36,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
     );
   }
 
-  const { catalog, staff, roundToRupee } = await loadBillingCatalog(supabase, ctx.branches.map((b) => b.id));
+  const { catalog, consumables, staff, roundToRupee } = await loadBillingCatalog(supabase, ctx.branches.map((b) => b.id));
   const p = inv.patients as { id: string; code: string; full_name: string; phone: string | null };
   const items = [...((inv.invoice_items ?? []) as {
     sort: number; kind: string; ref_id: string | null; description: string; sac_code: string | null; qty: number; rate_paise: number;
@@ -67,6 +67,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
         branches={ctx.branches}
         initialBranchId={inv.branch_id}
         catalog={catalog}
+        consumables={consumables}
         staff={staff}
         initialPatient={{ id: p.id, code: p.code, name: p.full_name, phone: p.phone }}
         initialLines={lines}

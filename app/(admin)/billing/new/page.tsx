@@ -18,7 +18,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   const supabase = await createClient();
   const branchIds = ctx.branches.map((b) => b.id);
 
-  const { catalog, products, staff, roundToRupee } = await loadBillingCatalog(supabase, branchIds);
+  const { catalog, consumables, products, staff, roundToRupee } = await loadBillingCatalog(supabase, branchIds);
 
   // Prefill from an appointment ("Bill this visit") or a patient profile.
   let patient: PatientPick | null = null;
@@ -181,6 +181,16 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     }
   }
 
+  // Consumables recorded on this visit's treatment records, offered as one-tap lines.
+  let usedConsumables: { id: string; qty: number }[] = [];
+  if (appointmentId && consumables.length) {
+    const { data: tx } = await supabase.from("treatment_records").select("products").eq("appointment_id", appointmentId);
+    const ids = new Set(consumables.map((c) => c.id));
+    const qty = new Map<string, number>();
+    for (const r of tx ?? []) for (const p of (r.products ?? []) as { product_id: string; qty: number }[]) if (ids.has(p.product_id)) qty.set(p.product_id, (qty.get(p.product_id) ?? 0) + Number(p.qty));
+    usedConsumables = [...qty].map(([id, q]) => ({ id, qty: q }));
+  }
+
   return (
     <>
       <PageHeader eyebrow="Billing" title="New invoice" />
@@ -189,6 +199,8 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         branches={ctx.branches}
         initialBranchId={branchIds.includes(branchId) ? branchId : branchIds[0]!}
         catalog={catalog}
+        consumables={consumables}
+        usedConsumables={usedConsumables}
         staff={staff}
         initialPatient={patient}
         initialLines={lines}

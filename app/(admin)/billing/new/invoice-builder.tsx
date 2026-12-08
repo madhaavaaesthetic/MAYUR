@@ -14,7 +14,16 @@ import { cn, formatPhone } from "@/lib/utils";
 import { searchPatients } from "../../appointments/actions";
 import { createInvoice, updateInvoice } from "../actions";
 
-export type CatalogItem = { kind: LineKind; id: string; name: string; sacCode: string | null; gstPct: number; prices: Record<string, number> };
+export type CatalogItem = {
+  kind: LineKind;
+  id: string;
+  name: string;
+  sacCode: string | null;
+  gstPct: number;
+  prices: Record<string, number>;
+  /** A clinic consumable: added as an "other" line, so saving the invoice takes no stock. */
+  consumable?: boolean;
+};
 export type PatientPick = { id: string; code: string; name: string; phone: string | null };
 
 /** Editable row: money fields stay as typed text until the invoice is built. */
@@ -81,6 +90,10 @@ export function InvoiceBuilder(props: {
   branches: { id: string; code: string; name: string }[];
   initialBranchId: string;
   catalog: CatalogItem[];
+  /** Clinic consumables (syringes, gauze…) that can be charged to the patient. */
+  consumables?: CatalogItem[];
+  /** Consumables the treatment record says were used on this visit, offered as one-tap lines. */
+  usedConsumables?: { id: string; qty: number }[];
   staff: { id: string; name: string; role: string }[];
   initialPatient: PatientPick | null;
   initialLines: DraftLine[];
@@ -137,12 +150,29 @@ export function InvoiceBuilder(props: {
     }
   }, [rows, props.roundToRupee]);
 
-  function addCatalog(c: CatalogItem) {
+  function addCatalog(c: CatalogItem, qty = 1) {
     setRows((rs) => [
       ...rs,
-      toRow({ kind: c.kind, refId: c.id, description: c.name, sacCode: c.sacCode, qty: 1, ratePaise: c.prices[branchId] ?? 0, discount: null, gstPct: c.gstPct, mode: "incl", taxable: c.gstPct > 0, performedBy: null }),
+      toRow({
+        kind: c.kind,
+        refId: c.consumable ? null : c.id,
+        description: c.name,
+        sacCode: c.sacCode,
+        qty,
+        ratePaise: c.prices[branchId] ?? 0,
+        discount: null,
+        gstPct: c.gstPct,
+        mode: "incl",
+        taxable: c.gstPct > 0,
+        performedBy: null,
+      }),
     ]);
   }
+  const consumables = props.consumables ?? [];
+  const suggested = (props.usedConsumables ?? []).flatMap((u) => {
+    const c = consumables.find((x) => x.id === u.id);
+    return c && !rows.some((r) => r.kind === "other" && r.description === c.name) ? [{ c, qty: u.qty }] : [];
+  });
 
   function saveEdit() {
     setError(null);
@@ -321,7 +351,18 @@ export function InvoiceBuilder(props: {
               })}
             </ul>
           )}
-          <div className="border-t border-border px-5 py-3">
+          {suggested.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3 text-sm">
+              <span className="text-text-muted">Used in the treatment:</span>
+              {suggested.map(({ c, qty }) => (
+                <button key={c.id} type="button" onClick={() => addCatalog(c, qty)} className={buttonClass("ghost", "sm")}>
+                  <Plus className="size-3.5" aria-hidden /> {c.name} × {qty}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 border-t border-border px-5 py-3">
+            {consumables.length > 0 && <CatalogPicker catalog={consumables} branchId={branchId} onPick={addCatalog} placeholder="Add consumable used (syringe, gauze…)" />}
             <button
               type="button"
               onClick={() => setRows((rs) => [...rs, toRow({ kind: "other", refId: null, description: "", sacCode: null, qty: 1, ratePaise: 0, discount: null, gstPct: 18, mode: "incl", taxable: true, performedBy: null })])}
@@ -403,7 +444,17 @@ function Sum({ label, v, muted }: { label: string; v: number | undefined; muted?
   );
 }
 
-function CatalogPicker({ catalog, branchId, onPick }: { catalog: CatalogItem[]; branchId: string; onPick: (c: CatalogItem) => void }) {
+function CatalogPicker({
+  catalog,
+  branchId,
+  onPick,
+  placeholder = "Add service or package…",
+}: {
+  catalog: CatalogItem[];
+  branchId: string;
+  onPick: (c: CatalogItem) => void;
+  placeholder?: string;
+}) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -428,9 +479,9 @@ function CatalogPicker({ catalog, branchId, onPick }: { catalog: CatalogItem[]; 
         onKeyDown={onKeyDown}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder="Add service or package…"
+        placeholder={placeholder}
         className="h-9 pl-9"
-        aria-label="Search the catalog"
+        aria-label={placeholder}
       />
       {open && matches.length > 0 && (
         <ul className="absolute right-0 z-20 mt-1 max-h-80 w-96 max-w-[90vw] overflow-auto rounded-[var(--radius-control)] border border-border bg-surface shadow-[var(--shadow-pop)]">
@@ -448,7 +499,7 @@ function CatalogPicker({ catalog, branchId, onPick }: { catalog: CatalogItem[]; 
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-text">{c.name}</span>
                     <span className="text-xs text-text-muted">
-                      {LINE_KINDS[c.kind]} · GST {c.gstPct}%
+                      {c.consumable ? "Consumable" : LINE_KINDS[c.kind]} · GST {c.gstPct}%
                     </span>
                   </span>
                   <span className="shrink-0 tabular-nums text-text-muted">{price == null ? "No price" : formatINR(price, { compact: true })}</span>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { appUrl } from "@/lib/site";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
+import { QrSvg } from "@/components/qr-svg";
 import { CalendarPlus, HeartPulse, Smartphone } from "lucide-react";
 import { MadhaavLogo, PoweredByMayur } from "@/components/brand/madhaav";
 import { PrintButton } from "@/app/(admin)/billing/invoice-actions";
@@ -10,21 +10,6 @@ import { requirePermission } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Sign-up poster" };
-
-/** QR as plain SVG rects (no injected markup). */
-function QrSvg({ text, className }: { text: string; className?: string }) {
-  const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
-  const n = qr.modules.size;
-  const quiet = 2;
-  const cells: React.ReactNode[] = [];
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.modules.get(y, x)) cells.push(<rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width={1.02} height={1.02} />);
-  return (
-    <svg viewBox={`0 0 ${n + quiet * 2} ${n + quiet * 2}`} className={className} role="img" aria-label={`QR code for ${text}`} shapeRendering="crispEdges">
-      <rect width="100%" height="100%" fill="#fff" />
-      <g fill="#3a1d18">{cells}</g>
-    </svg>
-  );
-}
 
 /** A4 poster for reception: walk-ins scan, verify their mobile, fill details and book on their own phone. */
 export default async function SignupPosterPage({ params }: { params: Promise<{ id: string }> }) {
@@ -65,7 +50,7 @@ export default async function SignupPosterPage({ params }: { params: Promise<{ i
           ))}
         </ol>
         <p className="font-mono text-xs text-text-muted">{url.replace(/^https?:\/\//, "")}</p>
-        <p className="mt-auto text-sm text-text-muted">Already registered? Sign in with your mobile number on the same page. Need help? Ask our reception.</p>
+        <p className="mt-auto text-sm text-text-muted">Registered at our reception? Scan, enter the same mobile number and you are signed in to your account. Need help? Ask our reception.</p>
         <PoweredByMayur />
       </div>
     </div>

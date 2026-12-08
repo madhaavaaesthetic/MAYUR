@@ -30,6 +30,12 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
   let taskId: string | null = null;
   let services: TxService[] = [];
   let initialParams: { label: string; value: string }[] = [];
+  // Products the doctor chose when prescribing the procedure: they replace the clinic's usual recipe.
+  let planned: { serviceId: string | null; items: { productId: string; qty: number }[] } | null = null;
+  const plannedFrom = (details: unknown) => {
+    const d = details as { service_id?: string; products?: { product_id: string; qty: number }[] } | null;
+    return d?.products?.length ? { serviceId: d.service_id ?? null, items: d.products.map((x) => ({ productId: x.product_id, qty: Number(x.qty) })) } : null;
+  };
   let back = "/appointments";
   let title = "Treatment";
 
@@ -42,6 +48,7 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
     appointmentId = t.appointment_id;
     sessionId = t.package_session_id;
     initialParams = ((t.details as { parameters?: { label: string; value: string }[] } | null)?.parameters ?? []).filter((p) => p.label);
+    planned = plannedFrom(t.details);
     back = `/tasks/${t.id}`;
     title = t.title;
   } else if (sp.session && uuid.test(sp.session)) {
@@ -77,11 +84,23 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
     services = ((a?.appointment_services ?? []) as { services: ServiceRow | null }[]).flatMap((x) => toSvc(x.services));
   }
 
+  // Recording straight from a prescribed procedure appointment: use the doctor's product list too.
+  if (!taskId && appointmentId) {
+    const { data: ordered } = await supabase.from("care_tasks").select("details").eq("appointment_id", appointmentId).eq("kind", "procedure").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    planned = plannedFrom(ordered?.details);
+  }
+
   if (services.length) {
     const { data: recipes } = await supabase.from("consumption_recipes").select("service_id, items").in("service_id", services.map((s) => s.id));
     for (const s of services) {
       const r = (recipes ?? []).find((x) => x.service_id === s.id);
       s.recipe = ((r?.items ?? []) as { product_id: string; qty: number }[]).map((i) => ({ productId: i.product_id, qty: Number(i.qty) }));
+    }
+    if (planned) {
+      const target = services.find((s) => s.id === planned!.serviceId) ?? services[0]!;
+      target.recipe = planned.items;
+      // Open on the prescribed treatment.
+      services = [target, ...services.filter((s) => s !== target)];
     }
   }
 

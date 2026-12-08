@@ -27,6 +27,12 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
 
   const patient = t.patients as { id: string; full_name: string; code: string; gender: string | null; date_of_birth: string | null; phone: string | null; alert_note: string | null } | null;
   const details = (t.details ?? {}) as TaskDetails;
+  const plannedIds = (details.products ?? []).map((p) => p.product_id);
+  const { data: plannedRows } = plannedIds.length ? await supabase.from("products").select("id, name, unit").in("id", plannedIds) : { data: [] };
+  const planned = (details.products ?? []).map((p) => {
+    const row = (plannedRows ?? []).find((r) => r.id === p.product_id);
+    return { name: row?.name ?? "Product", qty: p.qty, unit: row?.unit ?? "" };
+  });
   const report = t.report as TaskReport | null;
   const st = TASK_STATUSES[t.status as TaskStatus];
   const assignee = (t.assignee as { full_name: string } | null)?.full_name ?? (t.assigned_role ? TASK_ROLES[t.assigned_role as keyof typeof TASK_ROLES] ?? t.assigned_role : "—");
@@ -84,6 +90,21 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             </div>
           </div>
           {t.instructions && <p className="mt-4 whitespace-pre-line rounded-[var(--radius-control)] bg-primary-tint px-4 py-3 text-sm text-text">{t.instructions}</p>}
+          {planned.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Products to use (chosen by the doctor)</p>
+              <ul className="text-sm">
+                {planned.map((p, i) => (
+                  <li key={i} className="flex justify-between gap-3 border-b border-border/60 py-0.5">
+                    <span>{p.name}</span>
+                    <span className="font-semibold">
+                      {p.qty} {p.unit}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {!!(details.steps?.length || details.parameters?.length) && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {details.steps?.length ? (

@@ -219,7 +219,7 @@ export function PlanEditor({
       <div className="flex flex-col gap-3">
         <Card className="p-3">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setPhotoId(null)} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "face_front" ? "border-primary bg-primary-tint text-peacock-deep" : "border-border")} disabled={ro}>
+            <button type="button" onClick={() => (setPhotoId(null), setDiagram("face_front"))} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "face_front" ? "border-primary bg-primary-tint text-peacock-deep" : "border-border")} disabled={ro}>
               Face diagram
             </button>
             <button type="button" onClick={() => (setPhotoId(null), setDiagram("scalp_top"))} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", !photoId && diagram === "scalp_top" ? "border-primary bg-primary-tint text-peacock-deep" : "border-border")} disabled={ro}>
