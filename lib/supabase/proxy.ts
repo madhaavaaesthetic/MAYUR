@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { supabaseEnv } from "./env";
+import { timedFetch } from "./timed-fetch";
 
 /**
  * Refreshes the Supabase session cookie on every request and returns the verified claims.
@@ -11,6 +12,7 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, publishableKey, {
+    global: { fetch: timedFetch },
     cookies: {
       getAll() {
         return request.cookies.getAll();

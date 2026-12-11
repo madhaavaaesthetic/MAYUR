@@ -16,6 +16,10 @@ export default defineConfig({
     previewUrls: false,
     // Request logs for debugging. Query strings are redacted: patient searches put names/phones in the URL.
     observability: { enabled: true, redactQueryString: true },
+    // Run next to the database (Supabase, AWS Mumbai). Indian visitors are often served from Marseille,
+    // Paris or Singapore, and every page makes several Supabase calls in a row: from there each one was
+    // a ~120 ms round trip to Mumbai (~0.5 s per page). Placed in Mumbai they take a few ms.
+    placement: { region: "aws:ap-south-1" },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

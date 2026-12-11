@@ -2,6 +2,7 @@ import "server-only";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/types";
 import { supabaseEnv } from "./env";
+import { timedFetch } from "./timed-fetch";
 
 /**
  * Secret-key client that BYPASSES Row Level Security.
@@ -14,5 +15,6 @@ export function createAdminClient() {
 
   return createSupabaseClient<Database>(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: timedFetch },
   });
 }

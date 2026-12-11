@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/db/types";
 import { supabaseEnv } from "./env";
+import { timedFetch } from "./timed-fetch";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
@@ -13,6 +14,7 @@ export async function createClient() {
   const { url, publishableKey } = supabaseEnv();
 
   return createServerClient<Database>(url, publishableKey, {
+    global: { fetch: timedFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();
