@@ -47,6 +47,7 @@ export async function fetchAvailability(input: {
     staffId: input.staffId || null,
     roomId: input.roomId || null,
     excludeAppointmentId: input.excludeAppointmentId,
+    staffBooking: true,
   });
 }
 
@@ -144,6 +145,7 @@ export async function bookAppointment(input: BookingInput): Promise<{ error?: st
     durationMinutes: v.durationMinutes,
     staffId: v.staffId,
     roomId: v.roomId,
+    staffBooking: true,
   });
   const slot = days[0]?.slots.find((s) => s.start === v.startMinutes);
   const manualAllowed = v.manual && can(ctx, "appointments", "manual_slot");
@@ -233,6 +235,7 @@ export async function rescheduleAppointment(input: {
     staffId: input.staffId,
     roomId: input.roomId,
     excludeAppointmentId: appt.id,
+    staffBooking: true,
   });
   const slot = days[0]?.slots.find((s) => s.start === input.startMinutes);
   if (!(input.manual && can(ctx, "appointments", "manual_slot")) && slot?.status !== "open") {

@@ -15,14 +15,17 @@ type Item = { key: string; href: string; who: string; what: string; when: string
  * PRD §6.6 / SOP: one place for everything that needs chasing — enquiry follow-ups, patient follow-up calls,
  * review visits the doctor asked for, package sessions not yet booked, and overdue delegated tasks.
  */
-export default async function FollowupsPage({ searchParams }: { searchParams: Promise<{ mine?: string }> }) {
+export default async function FollowupsPage({ searchParams }: { searchParams: Promise<{ mine?: string; days?: string }> }) {
   const ctx = await requireStaff();
-  const { mine: mineParam } = await searchParams;
+  const { mine: mineParam, days: daysParam } = await searchParams;
   const mine = mineParam === "1";
+  // How far ahead to look. Review dates are usually weeks away, so the default shows the next month.
+  const RANGES = [7, 30, 90] as const;
+  const days = RANGES.find((d) => String(d) === daysParam) ?? 30;
   const me = ctx.staff.id;
   const branchIds = ctx.activeBranch ? [ctx.activeBranch.id] : ctx.branches.map((b) => b.id);
   const today = zonedToday("Asia/Kolkata");
-  const soon = addDays(today, 3);
+  const soon = addDays(today, days);
   const nowIso = new Date().toISOString();
   const supabase = await createClient();
   const canEnq = can(ctx, "enquiries", "view");
@@ -191,9 +194,21 @@ export default async function FollowupsPage({ searchParams }: { searchParams: Pr
         eyebrow={`Follow-ups · ${ctx.activeBranch?.name ?? "all my branches"}`}
         title="What needs chasing"
         actions={
-          <Link href={mine ? "/followups" : "/followups?mine=1"} className={buttonClass("secondary", "sm")}>
-            {mine ? "Show everyone's" : "Only mine"}
-          </Link>
+          <span className="flex flex-wrap items-center gap-2">
+            {RANGES.map((d) => (
+              <Link
+                key={d}
+                href={`/followups?days=${d}${mine ? "&mine=1" : ""}`}
+                className={buttonClass(d === days ? "primary" : "ghost", "sm")}
+                aria-current={d === days ? "true" : undefined}
+              >
+                Next {d} days
+              </Link>
+            ))}
+            <Link href={`/followups?days=${days}${mine ? "" : "&mine=1"}`} className={buttonClass("secondary", "sm")}>
+              {mine ? "Show everyone's" : "Only mine"}
+            </Link>
+          </span>
         }
       />
       <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -208,7 +223,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: Pr
           </a>
         ))}
       </dl>
-      {total === 0 && <p className="mb-5 text-sm text-text-muted">Nothing due in the next three days.</p>}
+      {total === 0 && <p className="mb-5 text-sm text-text-muted">Nothing due in the next {days} days.</p>}
       <div className="flex flex-col gap-5">
         {groups
           .filter((g) => g.items.length)

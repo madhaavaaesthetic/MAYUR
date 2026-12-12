@@ -56,7 +56,7 @@ export async function orderProcedure(raw: ProcedureOrderInput): Promise<Procedur
   const minutes = Math.min(480, Math.max(10, svc.duration_minutes ?? 30));
 
   // Same slot check as the booking wizard: the technician may have been booked since the form loaded.
-  const { timezone, days } = await availability({ branchId: visit.branch_id, from: v.date, days: 1, durationMinutes: minutes, staffId: v.staffId, roomId: null });
+  const { timezone, days } = await availability({ branchId: visit.branch_id, from: v.date, days: 1, durationMinutes: minutes, staffId: v.staffId, roomId: null, staffBooking: true });
   const slot = days[0]?.slots.find((s) => s.start === v.startMinutes);
   if (!(v.manual && can(ctx, "appointments", "manual_slot")) && slot?.status !== "open") {
     return { error: slot?.status === "full" ? "That time just filled up. Pick another slot." : "That time isn't free for them. Pick a slot from the list." };

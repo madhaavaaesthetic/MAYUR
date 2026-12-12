@@ -159,6 +159,11 @@ export type AvailabilityInput = {
   branchCapacity?: number;
   /** Only count these appointment types against capacity (default: all). */
   countTypes?: string[];
+  /**
+   * Staff booking at the desk: today's slots are open from the one in progress now (no minimum
+   * notice; the patient may be standing at reception). Patients and the website keep the notice.
+   */
+  staffBooking?: boolean;
 };
 
 /** Slot results for each day in the range — drives the date strip (OFF/FULL) and the slot grid. */
@@ -183,7 +188,14 @@ export async function availability(input: AvailabilityInput, db?: Db): Promise<{
       staffId: input.staffId,
       roomId: input.roomId,
       staffOff: off.has(date),
-      notBefore: date < today ? 24 * 60 : date === today ? nowMinutes + settings.minNoticeMinutes : undefined,
+      notBefore:
+        date < today
+          ? 24 * 60
+          : date === today
+            ? input.staffBooking
+              ? nowMinutes - Math.max(5, settings.slotMinutes) + 1
+              : nowMinutes + settings.minNoticeMinutes
+            : undefined,
     });
     return { date, ...result };
   });

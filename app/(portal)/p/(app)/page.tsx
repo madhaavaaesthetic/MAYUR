@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { CalendarPlus, FileSignature, FileText, HeartPulse, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
+import { CalendarCheck, CalendarPlus, FileSignature, FileText, HeartPulse, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
 import { pendingConsents } from "@/lib/portal-consents";
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
@@ -64,6 +64,22 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   ]);
   const toSign = consents.filter((c) => !c.optional).length;
 
+  // Review date the doctor (or the treatment record) set: the soonest one from today on.
+  const [{ data: cReview }, { data: tReview }] = await Promise.all([
+    createAdminClient().from("consultations").select("follow_up_date").eq("patient_id", me.patientId).gte("follow_up_date", today).order("follow_up_date").limit(1).maybeSingle(),
+    createAdminClient().from("treatment_records").select("follow_up_date, procedure_name").eq("patient_id", me.patientId).gte("follow_up_date", today).order("follow_up_date").limit(1).maybeSingle(),
+  ]);
+  const review = [
+    cReview?.follow_up_date ? { date: cReview.follow_up_date, why: "Review with your doctor" } : null,
+    tReview?.follow_up_date ? { date: tReview.follow_up_date, why: `Review after ${tReview.procedure_name ?? "your treatment"}` } : null,
+  ]
+    .filter((r): r is { date: string; why: string } => !!r)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  // Already booked from three days before the review date: show the booking instead of asking again.
+  const reviewBooked = review
+    ? appointments.some((a) => ACTIVE.has(a.status) && new Date(a.starts_at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) >= new Date(new Date(`${review.date}T00:00:00Z`).getTime() - 3 * 86400000).toISOString().slice(0, 10))
+    : false;
+
   return (
     <>
       <LiveRefresh branchId={null} />
@@ -124,6 +140,21 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
             </Link>
           )}
         </div>
+      )}
+
+      {review && (
+        <Link
+          href={reviewBooked ? "/p/visits" : "/p/book"}
+          className="flex items-start gap-3 rounded-[var(--radius-card)] border border-primary/30 bg-primary-tint px-4 py-3 text-sm hover:border-primary"
+        >
+          <CalendarCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <span>
+            <span className="block font-semibold">Follow-up on {dd(review.date)}</span>
+            <span className="text-text-muted">
+              {review.why}. {reviewBooked ? "Your visit is booked." : "Tap to book a time that suits you."}
+            </span>
+          </span>
+        </Link>
       )}
 
       {emiDue && emiPlan && (
