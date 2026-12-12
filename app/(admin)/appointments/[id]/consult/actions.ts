@@ -8,7 +8,7 @@ import { pendingConsents } from "@/lib/portal-consents";
 import { availability } from "@/lib/scheduling";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { zonedToUtcIso } from "@/lib/time";
+import { zonedToday, zonedToUtcIso } from "@/lib/time";
 
 const uuid = z.string().uuid();
 
@@ -88,6 +88,9 @@ export async function orderProcedure(raw: ProcedureOrderInput): Promise<Procedur
   if (bookError || !appointmentId) {
     return { error: bookError && ["23514", "42501", "P0001", "23P01"].includes(bookError.code ?? "") ? bookError.message : "Couldn't book the procedure. Please try again." };
   }
+
+  // Prescribed for today: the patient is already here, so they go straight into the technician's queue.
+  if (v.date === zonedToday(timezone)) await supabase.from("appointments").update({ status: "checked_in" }).eq("id", appointmentId);
 
   const { data: consult } = await supabase.from("consultations").select("id").eq("appointment_id", visit.id).maybeSingle();
   const { error: taskError } = await supabase.rpc("create_care_task", {

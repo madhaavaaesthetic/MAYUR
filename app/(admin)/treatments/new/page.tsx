@@ -86,8 +86,18 @@ export default async function NewTreatmentPage({ searchParams }: { searchParams:
 
   // Recording straight from a prescribed procedure appointment: use the doctor's product list too.
   if (!taskId && appointmentId) {
-    const { data: ordered } = await supabase.from("care_tasks").select("details").eq("appointment_id", appointmentId).eq("kind", "procedure").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: ordered } = await supabase
+      .from("care_tasks")
+      .select("id, details, status, assigned_staff_id, assigned_role")
+      .eq("appointment_id", appointmentId)
+      .eq("kind", "procedure")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     planned = plannedFrom(ordered?.details);
+    // Recording it from the appointment also files the technician's task, when it is theirs to file.
+    const mine = ordered && (ordered.assigned_staff_id === ctx.staff.id || (!ordered.assigned_staff_id && ordered.assigned_role === ctx.staff.roleKey) || ctx.isSuperAdmin);
+    if (mine && (ordered.status === "open" || ordered.status === "in_progress")) taskId = ordered.id;
   }
 
   if (services.length) {

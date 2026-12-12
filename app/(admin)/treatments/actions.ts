@@ -92,6 +92,14 @@ export async function recordTreatment(raw: TreatmentInput): Promise<{ error?: st
   if (v.saveRecipe && v.serviceId && !v.noProducts && v.products.length) {
     await supabase.rpc("save_consumption_recipe", { p_service: v.serviceId, p_items: v.products.map((p) => ({ product_id: p.productId, qty: p.qty })) });
   }
+  // The procedure is done once it's recorded: close the visit so it can't turn into a no-show later.
+  // Status moves one step at a time (scheduled/confirmed → checked in → completed).
+  if (v.appointmentId) {
+    const visit = () => supabase.from("appointments").update({ status: "checked_in" }).eq("id", v.appointmentId!).eq("type", "procedure");
+    await visit().in("status", ["scheduled", "confirmed"]);
+    await supabase.from("appointments").update({ status: "completed" }).eq("id", v.appointmentId).eq("type", "procedure").in("status", ["checked_in", "engaged"]);
+    revalidatePath("/appointments");
+  }
   revalidatePath(`/patients/${v.patientId}`);
   if (v.appointmentId) revalidatePath(`/appointments/${v.appointmentId}`);
   if (v.taskId) revalidatePath(`/tasks/${v.taskId}`);
