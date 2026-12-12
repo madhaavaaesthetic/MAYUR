@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Sidebar, type NavKey } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
@@ -5,6 +6,8 @@ import { SopGate } from "@/components/hr/sop-gate";
 import { DraftScope } from "@/components/drafts";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
+import { loadWorkday, type Workday as WorkdayData } from "@/lib/workday";
+import { Workday } from "@/components/layout/workday";
 
 // Every page here depends on the signed-in user; never cache or prerender.
 export const dynamic = "force-dynamic";
@@ -59,24 +62,51 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
   }
 
+  // Start-of-day cards, new-task pop-up and the attention dots stream in after the page: they never hold it up.
+  const empty: WorkdayData = { date: "", cards: [], newTasks: [], attention: [] };
+  const workday = gate ? Promise.resolve(empty) : loadWorkday(ctx).catch(() => empty);
+  const topbarProps = {
+    branches: ctx.branches,
+    activeBranchId: ctx.activeBranch?.id ?? null,
+    allowAll: ctx.isSuperAdmin,
+    user: { name: ctx.staff.fullName, role: ctx.staff.roleLabel },
+    visible,
+  };
+
   return (
     <div className="flex min-h-screen bg-canvas print:bg-white">
       <div className="contents print:hidden">
-        <Sidebar visible={visible} />
+        <Suspense fallback={<Sidebar visible={visible} />}>
+          <SidebarWithAttention visible={visible} workday={workday} />
+        </Suspense>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="contents print:hidden">
-          <Topbar
-            branches={ctx.branches}
-            activeBranchId={ctx.activeBranch?.id ?? null}
-            allowAll={ctx.isSuperAdmin}
-            user={{ name: ctx.staff.fullName, role: ctx.staff.roleLabel }}
-            visible={visible}
-          />
+          <Suspense fallback={<Topbar {...topbarProps} />}>
+            <TopbarWithAttention props={topbarProps} workday={workday} />
+          </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <WorkdayLayer staffId={ctx.staff.id} workday={workday} />
+        </Suspense>
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0"><DraftScope ownerId={ctx.staff.id}>{gate ?? children}</DraftScope>
         </main>
       </div>
     </div>
   );
+}
+
+async function SidebarWithAttention({ visible, workday }: { visible: NavKey[]; workday: Promise<WorkdayData> }) {
+  const w = await workday;
+  return <Sidebar visible={visible} attention={w.attention.filter((k) => visible.includes(k))} />;
+}
+
+async function TopbarWithAttention({ props, workday }: { props: React.ComponentProps<typeof Topbar>; workday: Promise<WorkdayData> }) {
+  const w = await workday;
+  return <Topbar {...props} attention={w.attention.filter((k) => props.visible.includes(k))} />;
+}
+
+async function WorkdayLayer({ staffId, workday }: { staffId: string; workday: Promise<WorkdayData> }) {
+  const w = await workday;
+  return <Workday staffId={staffId} cards={w.cards} newTasks={w.newTasks} />;
 }

@@ -35,6 +35,8 @@ export function LiveRefresh({ branchId }: { branchId: string | null }) {
       .channel(`mayur-live-${branchId ?? "all"}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "appointments", ...branchFilter }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "patients" }, refresh)
+      // A task sent to this person (RLS shows only theirs and their branch's) pops up without a reload.
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "care_tasks" }, refresh)
       // Invoices change when a payment lands (cash at the desk or Razorpay's webhook).
       .on("postgres_changes", { event: "*", schema: "public", table: "invoices", ...branchFilter }, refresh)
       .subscribe((status) => {

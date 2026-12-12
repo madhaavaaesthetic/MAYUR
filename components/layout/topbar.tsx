@@ -21,12 +21,14 @@ export function Topbar({
   allowAll,
   user,
   visible,
+  attention,
 }: {
   branches: Branch[];
   activeBranchId: string | null;
   allowAll: boolean;
   user: { name: string; role: string };
   visible: NavKey[];
+  attention?: NavKey[];
 }) {
   const router = useRouter();
   const [switching, startSwitch] = useTransition();
@@ -42,7 +44,7 @@ export function Topbar({
 
   return (
     <header className="glass sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border !border-x-0 !border-t-0 px-3 sm:gap-4 md:px-8">
-      <MobileNav visible={visible} />
+      <MobileNav visible={visible} attention={attention} />
       {/* Patient search only for people who can see patients (HR and similar roles got "no permission"). */}
       {visible.includes("patients") ? (
         <>

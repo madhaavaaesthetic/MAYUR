@@ -76,9 +76,10 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: typeof Users; soo
 ];
 
 /** Menu items the signed-in role can open. Shared by the desktop sidebar and the phone drawer. */
-function NavList({ visible, onNavigate }: { visible: NavKey[]; onNavigate?: () => void }) {
+function NavList({ visible, attention = [], onNavigate }: { visible: NavKey[]; attention?: NavKey[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   const allowed = new Set(visible);
+  const flagged = new Set(attention);
   return (
     <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
       <ul className="flex flex-col gap-0.5">
@@ -99,6 +100,11 @@ function NavList({ visible, onNavigate }: { visible: NavKey[]; onNavigate?: () =
                 {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-sidebar-active" aria-hidden />}
                 <Icon className={cn("size-5", active && "text-sidebar-active")} aria-hidden />
                 {item.label}
+                {flagged.has(item.key) && !active && (
+                  <span className="ml-auto size-2.5 animate-pulse rounded-full bg-[#facc15] shadow-[0_0_8px_2px_rgba(250,204,21,0.7)]" title="Needs attention">
+                    <span className="sr-only">needs attention</span>
+                  </span>
+                )}
               </Link>
             </li>
           );
@@ -116,19 +122,19 @@ function Logo({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function Sidebar({ visible }: { visible: NavKey[] }) {
+export function Sidebar({ visible, attention }: { visible: NavKey[]; attention?: NavKey[] }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col bg-sidebar text-sidebar-text md:flex">
       <div className="px-5 pb-4 pt-5">
         <Logo />
       </div>
-      <NavList visible={visible} />
+      <NavList visible={visible} attention={attention} />
     </aside>
   );
 }
 
 /** Phones and small tablets (below md): a menu button that opens the same navigation as a drawer. */
-export function MobileNav({ visible }: { visible: NavKey[] }) {
+export function MobileNav({ visible, attention }: { visible: NavKey[]; attention?: NavKey[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -146,8 +152,9 @@ export function MobileNav({ visible }: { visible: NavKey[] }) {
   }, [open]);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={iconButtonClass("default", "size-10 md:hidden")} aria-label="Open menu" aria-expanded={open}>
+      <button type="button" onClick={() => setOpen(true)} className={iconButtonClass("default", "relative size-10 md:hidden")} aria-label="Open menu" aria-expanded={open}>
         <Menu className="!size-5" aria-hidden />
+        {!!attention?.length && <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-[#facc15] shadow-[0_0_6px_2px_rgba(250,204,21,0.7)]" aria-hidden />}
       </button>
       {/* Rendered on <body>: the top bar's frosted-glass backdrop-filter would otherwise trap this
           fixed drawer inside the 64px bar (only a strip of the menu showed on phones). */}
@@ -163,7 +170,7 @@ export function MobileNav({ visible }: { visible: NavKey[] }) {
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <NavList visible={visible} onNavigate={() => setOpen(false)} />
+            <NavList visible={visible} attention={attention} onNavigate={() => setOpen(false)} />
           </aside>
         </div>,
         document.body,
