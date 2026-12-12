@@ -38,23 +38,25 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const userId = claimsData?.claims?.sub;
   if (!userId) return null;
 
-  const { data: staff } = await supabase
-    .from("staff_profiles")
-    .select("id, full_name, email, role_key, business_id, home_branch_id, roles(label)")
-    .eq("user_id", userId)
-    .eq("is_active", true)
-    .maybeSingle();
+  // One round trip: the profile with its role, permissions and extra branches embedded, alongside the
+  // branch list. Every page pays for this, and each trip to the database costs real time from the edge.
+  const [{ data: staff }, { data: allBranches }] = await Promise.all([
+    supabase
+      .from("staff_profiles")
+      .select("id, full_name, email, role_key, business_id, home_branch_id, roles(label, role_permissions(module, action)), staff_branches(branch_id)")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabase.from("branches").select("id, code, name").eq("is_active", true).order("name"),
+  ]);
   if (!staff) return null;
 
   const isSuperAdmin = staff.role_key === "super_admin";
+  const role = staff.roles as { label: string; role_permissions: { module: string; action: string }[] } | null;
+  const perms = role?.role_permissions ?? [];
+  const extra = (staff.staff_branches ?? []) as { branch_id: string }[];
 
-  const [{ data: perms }, { data: allBranches }, { data: extra }] = await Promise.all([
-    supabase.from("role_permissions").select("module, action").eq("role_key", staff.role_key),
-    supabase.from("branches").select("id, code, name").eq("is_active", true).order("name"),
-    supabase.from("staff_branches").select("branch_id").eq("staff_id", staff.id),
-  ]);
-
-  const allowed = new Set([staff.home_branch_id, ...(extra ?? []).map((r) => r.branch_id)]);
+  const allowed = new Set([staff.home_branch_id, ...extra.map((r) => r.branch_id)]);
   const branches = (allBranches ?? []).filter((b) => isSuperAdmin || allowed.has(b.id));
 
   const cookieStore = await cookies();
@@ -71,12 +73,12 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
       fullName: staff.full_name,
       email: staff.email,
       roleKey: staff.role_key,
-      roleLabel: (staff.roles as { label: string } | null)?.label ?? staff.role_key,
+      roleLabel: role?.label ?? staff.role_key,
       businessId: staff.business_id,
       homeBranchId: staff.home_branch_id,
     },
     isSuperAdmin,
-    permissions: new Set((perms ?? []).map((p) => `${p.module}.${p.action}`)),
+    permissions: new Set(perms.map((p) => `${p.module}.${p.action}`)),
     branches,
     activeBranch,
   };

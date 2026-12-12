@@ -10,9 +10,12 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient();
+  // The SOP check doesn't depend on the staff context: start it now so both load in the same round trip.
+  const pendingSopQuery = supabase.rpc("my_pending_sop").then((r) => r); // .then() sends it now (builders are lazy)
   const ctx = await requireStaff();
   // Second guard (proxy.ts is the first): nothing renders for someone still on a temporary password.
-  const { data: claimData } = await (await createClient()).auth.getClaims();
+  const { data: claimData } = await supabase.auth.getClaims();
   if ((claimData?.claims?.app_metadata as { must_change_password?: boolean } | undefined)?.must_change_password === true) redirect("/set-password");
 
   const visible: NavKey[] = ["dashboard", "tasks", "commissions"];
@@ -34,8 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (can(ctx, "payroll", "view")) visible.push("payroll");
 
   // SOP 17–18: nobody works in MAYUR before acknowledging the current SOP for their role.
-  const supabase = await createClient();
-  const { data: pendingSop } = await supabase.rpc("my_pending_sop");
+  const { data: pendingSop } = await pendingSopQuery;
   let gate: React.ReactNode = null;
   if (pendingSop) {
     const [{ data: doc }, { data: me }] = await Promise.all([

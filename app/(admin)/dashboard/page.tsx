@@ -37,8 +37,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   }
 
   const canSeePatients = can(ctx, "patients", "view");
-  const [{ count: patientCount }, { count: todayCount }, { data: recent }] = canSeePatients
-    ? await Promise.all([
+  // Every query below is independent: start them together so the page waits for one round trip, not three.
+  const patientsBatch = canSeePatients
+    ? Promise.all([
         patientsQuery,
         todayQuery,
         (branch
@@ -48,7 +49,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           .order("created_at", { ascending: false })
           .limit(5),
       ])
-    : [{ count: 0 }, { count: 0 }, { data: [] }];
+    : Promise.resolve([{ count: 0 }, { count: 0 }, { data: [] }] as const);
 
   // Today's appointments (India time) for the active branch, or every accessible branch.
   const canSeeAppts = can(ctx, "appointments", "view");
@@ -62,18 +63,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     .not("status", "in", "(draft,cancelled)")
     .order("starts_at");
   if (branch) apptQuery = apptQuery.eq("branch_id", branch.id);
-  const todayAppts = canSeeAppts ? ((await apptQuery).data ?? []) : [];
+  const apptsBatch = canSeeAppts ? apptQuery : Promise.resolve({ data: [] as never[] });
+  const setupBatch = ctx.isSuperAdmin
+    ? Promise.all([
+        supabase.from("branches").select("name, gstin"),
+        supabase.from("services").select("id", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("service_branch_prices").select("service_id", { count: "exact", head: true }),
+        supabase.from("staff_profiles").select("full_name, user_id").eq("is_active", true),
+        supabase.from("packages").select("id", { count: "exact", head: true }).eq("is_active", false),
+      ])
+    : null;
+  const [[{ count: patientCount }, { count: todayCount }, { data: recent }], { data: apptRows }, setup] = await Promise.all([patientsBatch, apptsBatch, setupBatch]);
+  const todayAppts = apptRows ?? [];
 
   // Setup checklist for super admins: what still needs the clinic's input.
   let checklist: { done: boolean; text: string; href?: string }[] = [];
-  if (ctx.isSuperAdmin) {
-    const [{ data: branches }, { count: services }, { count: priced }, { data: staff }, { count: inactivePackages }] = await Promise.all([
-      supabase.from("branches").select("name, gstin"),
-      supabase.from("services").select("id", { count: "exact", head: true }).eq("is_active", true),
-      supabase.from("service_branch_prices").select("service_id", { count: "exact", head: true }),
-      supabase.from("staff_profiles").select("full_name, user_id").eq("is_active", true),
-      supabase.from("packages").select("id", { count: "exact", head: true }).eq("is_active", false),
-    ]);
+  if (setup) {
+    const [{ data: branches }, { count: services }, { count: priced }, { data: staff }, { count: inactivePackages }] = setup;
     const noGstin = (branches ?? []).filter((b) => !b.gstin).map((b) => b.name);
     const noLogin = (staff ?? []).filter((s) => !s.user_id).map((s) => s.full_name);
     checklist = [
