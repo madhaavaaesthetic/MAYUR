@@ -1,6 +1,7 @@
 "use client";
 
 import { EMPTY_PRODUCT, EMPTY_VENDOR } from "@/lib/pharmacy-forms";
+import { PRODUCT_UNITS } from "@/lib/clinical";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
@@ -111,7 +112,8 @@ export function ProductForm({ initial, categories, label }: { initial: ProductIn
             <option value="both">Both</option>
           </Select>
         </Field>
-        {f("unit", "Unit * (tube, vial, strip, ml…)", { maxLength: 20 })}
+        {f("unit", "Unit * (vial, ml, strip, tube…)", { maxLength: 20, list: "product-units" })}
+        <datalist id="product-units">{PRODUCT_UNITS.map((u) => <option key={u} value={u} />)}</datalist>
         {f("packSize", "Units per purchase pack", { inputMode: "decimal" })}
         {f("hsn", "HSN code", { inputMode: "numeric", maxLength: 8 })}
         {f("gstPct", "GST %", { inputMode: "decimal" })}

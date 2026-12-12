@@ -24,7 +24,11 @@ export const EMPTY_RX: RxItem = { drug: "", strength: "", dose: "", frequency: "
 
 /** Common Indian prescription shorthand, offered as suggestions (free text is always allowed). */
 export const FREQUENCIES = ["OD (once daily)", "BD (twice daily)", "TDS (three times)", "QID (four times)", "HS (at bedtime)", "SOS (as needed)", "Alternate days", "Once a week"];
-export const ROUTES = ["Oral", "Topical", "Scalp application", "Intralesional", "Shampoo", "Face wash"];
+export const ROUTES = ["Oral", "Topical", "Scalp application", "Intralesional", "Injection (IM)", "Injection (IV)", "Subcutaneous", "Intradermal", "Shampoo", "Face wash"];
+/** Dose suggestions: tablets and capsules, injectables by vial or ml, and topical amounts. Free text is still allowed. */
+export const DOSES = ["1 tablet", "½ tablet", "1 capsule", "1 vial", "½ vial", "1 ampoule", "0.5 ml", "1 ml", "2 ml", "5 ml", "10 ml", "1 sachet", "2 drops", "Thin layer", "Pea-sized amount"];
+/** Pack / stock units for medicines and consumables (pharmacy product form). */
+export const PRODUCT_UNITS = ["tablet", "capsule", "strip", "vial", "ampoule", "ml", "bottle", "tube", "sachet", "kit", "piece", "syringe", "box", "g"];
 
 /** Keeps only values that belong to the template's fields, typed to the field kind. */
 export function cleanConsultationData(schema: FieldSpec[], data: Record<string, unknown>) {

@@ -103,7 +103,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   } else if (sp.appointment) {
     const { data: ap } = await supabase
       .from("appointments")
-      .select("id, branch_id, staff_id, patients(id, code, full_name, phone), appointment_services(service_id)")
+      .select("id, branch_id, staff_id, starts_at, patients(id, code, full_name, phone), appointment_services(service_id)")
       .eq("id", sp.appointment)
       .maybeSingle();
     const p = ap?.patients as { id: string; code: string; full_name: string; phone: string | null } | null;
@@ -117,6 +117,56 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         if (!c) return [];
         return [{ kind: c.kind, refId: c.id, description: c.name, sacCode: c.sacCode, qty: 1, ratePaise: c.prices[ap.branch_id] ?? 0, discount: null, gstPct: c.gstPct, mode: "incl" as const, taxable: c.gstPct > 0, performedBy: ap.staff_id }];
       });
+
+      // One bill for the whole day's visit: the patient's other appointments here today that aren't
+      // billed yet (e.g. the procedure the doctor prescribed after the consultation) join this invoice,
+      // and everything recorded as used in their treatments is listed at the end, prices editable.
+      const day = new Date(ap.starts_at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      const [{ data: sameDay }, { data: billed }] = await Promise.all([
+        supabase
+          .from("appointments")
+          .select("id, staff_id, appointment_services(service_id)")
+          .eq("patient_id", p.id)
+          .eq("branch_id", ap.branch_id)
+          .neq("id", ap.id)
+          .in("status", ["checked_in", "engaged", "completed"])
+          .gte("starts_at", `${day}T00:00:00+05:30`)
+          .lt("starts_at", `${day}T23:59:59+05:30`),
+        supabase.from("invoices").select("appointment_id").eq("patient_id", p.id).neq("status", "void").not("appointment_id", "is", null),
+      ]);
+      const billedIds = new Set((billed ?? []).map((b) => b.appointment_id));
+      const extraVisits = (sameDay ?? []).filter((x) => !billedIds.has(x.id));
+      for (const x of extraVisits) {
+        for (const { service_id } of (x.appointment_services ?? []) as { service_id: string }[]) {
+          const c = catalog.find((y) => y.id === service_id);
+          if (!c || lines.some((l) => l.refId === c.id)) continue;
+          lines.push({ kind: c.kind, refId: c.id, description: c.name, sacCode: c.sacCode, qty: 1, ratePaise: c.prices[ap.branch_id] ?? 0, discount: null, gstPct: c.gstPct, mode: "incl" as const, taxable: c.gstPct > 0, performedBy: x.staff_id });
+        }
+      }
+      const visitIds = [ap.id, ...extraVisits.map((x) => x.id)];
+      const { data: tx } = await supabase.from("treatment_records").select("products").in("appointment_id", visitIds);
+      const used = new Map<string, number>();
+      for (const r of tx ?? []) for (const u of (r.products ?? []) as { product_id: string; qty: number }[]) used.set(u.product_id, (used.get(u.product_id) ?? 0) + Number(u.qty));
+      if (used.size) {
+        const { data: prods } = await supabase.from("products").select("id, name, strength, unit, hsn, gst_pct, selling_price_paise, cost_paise").in("id", [...used.keys()]);
+        for (const pr of prods ?? []) {
+          const gst = Number(pr.gst_pct);
+          // Plain line (not a stock line): the treatment record already took this from stock.
+          lines.push({
+            kind: "other",
+            refId: null,
+            description: `${[pr.name, pr.strength].filter(Boolean).join(" ")} (${pr.unit}) · used in treatment`,
+            sacCode: pr.hsn,
+            qty: used.get(pr.id)!,
+            ratePaise: pr.selling_price_paise || pr.cost_paise || 0,
+            discount: null,
+            gstPct: gst,
+            mode: "incl" as const,
+            taxable: gst > 0,
+            performedBy: null,
+          });
+        }
+      }
     }
   } else if (sp.rx) {
     // Dispense a prescription: each medicine matched to a pharmacy product by name / salt.
@@ -181,16 +231,6 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     }
   }
 
-  // Consumables recorded on this visit's treatment records, offered as one-tap lines.
-  let usedConsumables: { id: string; qty: number }[] = [];
-  if (appointmentId && consumables.length) {
-    const { data: tx } = await supabase.from("treatment_records").select("products").eq("appointment_id", appointmentId);
-    const ids = new Set(consumables.map((c) => c.id));
-    const qty = new Map<string, number>();
-    for (const r of tx ?? []) for (const p of (r.products ?? []) as { product_id: string; qty: number }[]) if (ids.has(p.product_id)) qty.set(p.product_id, (qty.get(p.product_id) ?? 0) + Number(p.qty));
-    usedConsumables = [...qty].map(([id, q]) => ({ id, qty: q }));
-  }
-
   return (
     <>
       <PageHeader eyebrow="Billing" title="New invoice" />
@@ -200,7 +240,6 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         initialBranchId={branchIds.includes(branchId) ? branchId : branchIds[0]!}
         catalog={catalog}
         consumables={consumables}
-        usedConsumables={usedConsumables}
         staff={staff}
         initialPatient={patient}
         initialLines={lines}

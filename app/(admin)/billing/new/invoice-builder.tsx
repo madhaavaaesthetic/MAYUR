@@ -426,7 +426,7 @@ export function InvoiceBuilder(props: {
             <Button type="button" variant="secondary" onClick={() => submit(false)} disabled={saving}>
               Create invoice only
             </Button>
-            <p className="text-xs text-text-muted">Next you choose how it&apos;s paid: cash, card, UPI or EMI (Savein etc.), or a split of these.</p>
+            <p className="text-xs text-text-muted">Next you choose how it&apos;s paid: cash, card, UPI or EMI (Savein, Fibe etc.), or a split of these.</p>
           </div>
           )}
         </Card>

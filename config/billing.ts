@@ -16,8 +16,8 @@ export type PaymentMethod = keyof typeof PAYMENT_METHODS;
 /** Methods staff can pick by hand (Razorpay arrives through its webhook). */
 export const MANUAL_METHODS: PaymentMethod[] = ["cash", "upi", "card", "emi", "bank", "wallet", "other"];
 
-/** EMI financing partners. Savein is the clinic's provider; others can be typed in. */
-export const EMI_PROVIDERS = ["Savein", "Bajaj Finserv", "Other"] as const;
+/** EMI financing partners. Savein and Fibe are the clinic's providers; others can be typed in. */
+export const EMI_PROVIDERS = ["Savein", "Fibe", "Bajaj Finserv", "Other"] as const;
 export const EMI_TENURES = [3, 6, 9, 12, 18, 24] as const;
 export const EMI_INSTALMENT_STATUS = {
   due: { label: "Due", tone: "warning" },
