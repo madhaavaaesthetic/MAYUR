@@ -27,7 +27,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (can(ctx, "appointments", "view")) visible.push("appointments");
   if (can(ctx, "patients", "view")) visible.push("patients");
   if (can(ctx, "enquiries", "view")) visible.push("enquiries");
-  if (can(ctx, "billing", "view")) visible.push("billing");
+  // Doctors don't use Billing (clinic decision, 12 Dec 2026; the permission itself is removed in migration 076).
+  if (can(ctx, "billing", "view") && ctx.staff.roleKey !== "doctor") visible.push("billing");
   if (can(ctx, "pharmacy", "view")) visible.push("pharmacy");
   if (can(ctx, "catalog", "view")) visible.push("catalog");
   if (can(ctx, "staff", "view")) visible.push("staff");
