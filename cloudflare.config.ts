@@ -16,11 +16,11 @@ export default defineConfig({
     previewUrls: false,
     // Request logs for debugging. Query strings are redacted: patient searches put names/phones in the URL.
     observability: { enabled: true, redactQueryString: true },
-    // Smart Placement: Cloudflare measures each route and runs the Worker near the database (Supabase,
-    // Mumbai) only where that is faster. Indian visitors are often served from Marseille or Paris, where
-    // every database call is a long round trip; forcing Mumbai (11-12 Dec) added a hop to every request
-    // and real-user time-to-first-byte did not improve, so the choice is left to measurement.
-    placement: { mode: "smart" },
+    // Run next to the database (Supabase, AWS Mumbai). Indian visitors are served from Paris/Marseille,
+    // and every page makes many Supabase calls; from there each is a long round trip to Mumbai.
+    // Smart Placement (12-17 Dec) chose to stay put: responses carried "cf-placement: local-CDG" and even
+    // /help took 0.9-2.5 s. Targeted placement pays one edge->Mumbai hop per request instead of one per query.
+    placement: { region: "aws:ap-south-1" },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
