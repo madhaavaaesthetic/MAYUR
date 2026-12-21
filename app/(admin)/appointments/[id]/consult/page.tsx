@@ -42,7 +42,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
     medical_history_reviewed_at: string | null;
   };
 
-  const [{ data: templates }, { data: rxTemplates }, { data: consult }, { data: history }, { data: staffRows }, { data: visitTasks }] = await Promise.all([
+  const [{ data: templates }, { data: rxTemplates }, { data: consult }, { data: history }, { data: staffRows }, { data: visitTasks }, { data: medicineRows }] = await Promise.all([
     supabase.from("consultation_templates").select("id, name, specialty, schema").eq("is_active", true).order("sort"),
     supabase.from("rx_templates").select("id, name, items, doctor_id").eq("is_active", true).order("name"),
     supabase.from("consultations").select("id, template_id, chief_complaint, data, diagnosis, advice, follow_up_date, sop, prescriptions(id, items, notes, patient_visible)").eq("appointment_id", a.id).maybeSingle(),
@@ -61,6 +61,8 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
       .eq("patient_id", a.patient_id)
       .gte("created_at", a.starts_at.slice(0, 10))
       .order("created_at"),
+    // Medicines the clinic stocks (prescription and over-the-counter), suggested while typing a medicine.
+    supabase.from("products").select("id, name, strength, generic_name, unit").eq("is_active", true).in("kind", ["rx", "otc"]).order("name"),
   ]);
   const staffOptions = (staffRows ?? []).map((s) => ({ id: s.id, name: s.full_name, role: s.role_key }));
   const thisVisitTasks = (visitTasks ?? []).filter((t) => t.appointment_id === a.id || (consult?.id && t.consultation_id === consult.id));
@@ -147,6 +149,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
         canShareTemplates={ctx.isSuperAdmin}
         templates={(templates ?? []).map((t) => ({ id: t.id, name: t.name, specialty: t.specialty, schema: t.schema as FieldSpec[] }))}
         rxTemplates={(rxTemplates ?? []).map((t) => ({ id: t.id, name: t.name, items: t.items as RxItem[], mine: t.doctor_id === ctx.staff.id }))}
+        medicines={(medicineRows ?? []).map((m) => ({ id: m.id, name: m.name, strength: m.strength, generic: m.generic_name, unit: m.unit }))}
         initial={{
           templateId: consult?.template_id ?? templates?.[0]?.id ?? null,
           chiefComplaint: consult?.chief_complaint ?? "",

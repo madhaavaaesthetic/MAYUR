@@ -28,7 +28,8 @@ export function Topbar({
   allowAll: boolean;
   user: { name: string; role: string };
   visible: NavKey[];
-  attention?: NavKey[];
+  /** Menu tabs with something waiting; a promise so the bar renders at once and the dots stream in. */
+  attention?: Promise<NavKey[]>;
 }) {
   const router = useRouter();
   const [switching, startSwitch] = useTransition();

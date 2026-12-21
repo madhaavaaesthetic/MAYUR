@@ -83,9 +83,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="contents print:hidden">
-          <Suspense fallback={<Topbar {...topbarProps} />}>
-            <TopbarWithAttention props={topbarProps} workday={workday} />
-          </Suspense>
+          <Topbar {...topbarProps} attention={workday.then((w) => w.attention.filter((k) => visible.includes(k)))} />
         </div>
         <Suspense fallback={null}>
           <WorkdayLayer staffId={ctx.staff.id} workday={workday} />
@@ -100,11 +98,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 async function SidebarWithAttention({ visible, workday }: { visible: NavKey[]; workday: Promise<WorkdayData> }) {
   const w = await workday;
   return <Sidebar visible={visible} attention={w.attention.filter((k) => visible.includes(k))} />;
-}
-
-async function TopbarWithAttention({ props, workday }: { props: React.ComponentProps<typeof Topbar>; workday: Promise<WorkdayData> }) {
-  const w = await workday;
-  return <Topbar {...props} attention={w.attention.filter((k) => props.visible.includes(k))} />;
 }
 
 async function WorkdayLayer({ staffId, workday }: { staffId: string; workday: Promise<WorkdayData> }) {

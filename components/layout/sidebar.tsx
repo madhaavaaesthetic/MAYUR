@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "@/components/ui/link";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
@@ -134,7 +134,16 @@ export function Sidebar({ visible, attention }: { visible: NavKey[]; attention?:
 }
 
 /** Phones and small tablets (below md): a menu button that opens the same navigation as a drawer. */
-export function MobileNav({ visible, attention }: { visible: NavKey[]; attention?: NavKey[] }) {
+/** Phone menu dots arrive after the page (a promise from the server), so the top bar never waits or remounts. */
+function AttentionDot({ attention }: { attention: Promise<NavKey[]> }) {
+  const keys = use(attention);
+  return keys.length ? <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-[#facc15] shadow-[0_0_6px_2px_rgba(250,204,21,0.7)]" aria-hidden /> : null;
+}
+function DrawerNav({ visible, attention, onNavigate }: { visible: NavKey[]; attention: Promise<NavKey[]>; onNavigate: () => void }) {
+  return <NavList visible={visible} attention={use(attention)} onNavigate={onNavigate} />;
+}
+
+export function MobileNav({ visible, attention }: { visible: NavKey[]; attention?: Promise<NavKey[]> }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -154,7 +163,11 @@ export function MobileNav({ visible, attention }: { visible: NavKey[]; attention
     <>
       <button type="button" onClick={() => setOpen(true)} className={iconButtonClass("default", "relative size-10 md:hidden")} aria-label="Open menu" aria-expanded={open}>
         <Menu className="!size-5" aria-hidden />
-        {!!attention?.length && <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-[#facc15] shadow-[0_0_6px_2px_rgba(250,204,21,0.7)]" aria-hidden />}
+        {attention && (
+          <Suspense fallback={null}>
+            <AttentionDot attention={attention} />
+          </Suspense>
+        )}
       </button>
       {/* Rendered on <body>: the top bar's frosted-glass backdrop-filter would otherwise trap this
           fixed drawer inside the 64px bar (only a strip of the menu showed on phones). */}
@@ -170,7 +183,13 @@ export function MobileNav({ visible, attention }: { visible: NavKey[]; attention
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <NavList visible={visible} attention={attention} onNavigate={() => setOpen(false)} />
+            {attention ? (
+              <Suspense fallback={<NavList visible={visible} onNavigate={() => setOpen(false)} />}>
+                <DrawerNav visible={visible} attention={attention} onNavigate={() => setOpen(false)} />
+              </Suspense>
+            ) : (
+              <NavList visible={visible} onNavigate={() => setOpen(false)} />
+            )}
           </aside>
         </div>,
         document.body,

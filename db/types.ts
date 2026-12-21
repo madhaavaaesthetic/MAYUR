@@ -9750,6 +9750,7 @@ export type Database = {
         Returns: undefined
       }
       my_pending_sop: { Args: never; Returns: string }
+      my_workday: { Args: { p_branch: string | null; p_operator: boolean }; Returns: Json }
       patient_data_export: { Args: { p_patient: string }; Returns: Json }
       leave_balances: {
         Args: { p_on?: string }

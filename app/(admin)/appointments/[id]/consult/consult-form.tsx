@@ -8,6 +8,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
 import { DOSES, EMPTY_RX, FREQUENCIES, ROUTES, type FieldSpec, type RxItem } from "@/lib/clinical";
+import { MedicinePicker, type MedicineOption } from "@/components/clinical/medicine-picker";
 import { cn } from "@/lib/utils";
 import { saveConsultation, saveRxTemplate } from "../../../clinical/actions";
 import { CONSULT_SOP_STEPS } from "@/config/sop";
@@ -21,6 +22,7 @@ export function ConsultForm({
   canShareTemplates,
   templates,
   rxTemplates,
+  medicines = [],
   initial,
 }: {
   appointmentId: string;
@@ -28,6 +30,8 @@ export function ConsultForm({
   canShareTemplates: boolean;
   templates: Template[];
   rxTemplates: RxTemplate[];
+  /** The clinic's medicines (pharmacy Rx and OTC products) offered while typing a medicine. */
+  medicines?: MedicineOption[];
   initial: {
     templateId: string | null;
     chiefComplaint: string;
@@ -267,7 +271,15 @@ export function ConsultForm({
         <div className="flex flex-col gap-3 p-5">
           {rx.map((r, i) => (
             <div key={i} className="grid gap-2 rounded-[var(--radius-control)] border border-border p-3 md:grid-cols-[2fr_1fr_1fr_1.3fr_1fr_auto]">
-              <Input aria-label="Medicine" placeholder="Medicine" value={r.drug} onChange={(e) => setRxField(i, "drug", e.target.value)} disabled={ro} />
+              <MedicinePicker
+                value={r.drug}
+                onChange={(text) => setRxField(i, "drug", text)}
+                onPick={(m) =>
+                  setRx((all) => all.map((x, j) => (j === i ? { ...x, drug: m.name, strength: x.strength.trim() ? x.strength : (m.strength ?? "") } : x)))
+                }
+                medicines={medicines}
+                disabled={ro}
+              />
               <Input aria-label="Strength" placeholder="Strength (mg, ml…)" list="strength" value={r.strength} onChange={(e) => setRxField(i, "strength", e.target.value)} disabled={ro} />
               <Input aria-label="Dose" placeholder="Dose (tablet, vial, ml…)" list="dose" value={r.dose} onChange={(e) => setRxField(i, "dose", e.target.value)} disabled={ro} />
               <Input aria-label="Frequency" placeholder="Frequency" list="freq" value={r.frequency} onChange={(e) => setRxField(i, "frequency", e.target.value)} disabled={ro} />
