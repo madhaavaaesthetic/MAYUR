@@ -9751,6 +9751,7 @@ export type Database = {
       }
       my_pending_sop: { Args: never; Returns: string }
       my_workday: { Args: { p_branch: string | null; p_operator: boolean }; Returns: Json }
+      portal_treatment_journey: { Args: never; Returns: Json }
       patient_data_export: { Args: { p_patient: string }; Returns: Json }
       leave_balances: {
         Args: { p_on?: string }

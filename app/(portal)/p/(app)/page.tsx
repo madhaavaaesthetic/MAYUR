@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { CalendarCheck, CalendarPlus, FileSignature, FileText, HeartPulse, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
+import { CalendarCheck, CalendarPlus, ChartNoAxesGantt, FileSignature, FileText, HeartPulse, ReceiptIndianRupee, ShoppingBag, Star } from "lucide-react";
 import { pendingConsents } from "@/lib/portal-consents";
 import { LiveRefresh } from "@/components/layout/live-refresh";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
@@ -108,6 +108,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           { href: "/p/book", label: "Book a visit", icon: CalendarPlus },
           { href: "/p/bills", label: due > 0 ? `Pay ${formatINR(due)}` : "Bills", icon: ReceiptIndianRupee },
           { href: "/p/treatments", label: "Treatments & Rx", icon: FileText },
+          { href: "/p/journey", label: "Treatment chart", icon: ChartNoAxesGantt },
           ...(settings.shopEnabled ? [{ href: "/p/shop", label: "Shop", icon: ShoppingBag }] : []),
         ].map((q) => (
           <Link key={q.href} href={q.href} className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-center text-sm font-semibold text-text hover:border-primary">

@@ -220,7 +220,12 @@ export function ConsultForm({
             <Textarea id="adv" value={advice} onChange={(e) => setAdvice(e.target.value)} disabled={ro} maxLength={2000} />
           </Field>
           <Field label="Next step" htmlFor="next" hint="Needed when there is no follow-up date, e.g. treatment plan, procedure booked, review only." className="md:col-span-2">
-            <Input id="next" value={String(sop.next_step ?? "")} onChange={(e) => setSop((s) => ({ ...s, next_step: e.target.value }))} disabled={ro} maxLength={300} />
+            <Input id="next" list="next-steps" value={String(sop.next_step ?? "")} onChange={(e) => setSop((s) => ({ ...s, next_step: e.target.value }))} disabled={ro} maxLength={300} />
+            <datalist id="next-steps">
+              {["Consultation only — no procedure", "Procedure prescribed", "Medicines only", "Review on the follow-up date", "Counselling / quotation"].map((x) => (
+                <option key={x} value={x} />
+              ))}
+            </datalist>
           </Field>
         </div>
         <fieldset className="mt-5 rounded-[var(--radius-control)] border border-border bg-shell p-4">

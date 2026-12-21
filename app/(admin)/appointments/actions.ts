@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { availability } from "@/lib/scheduling";
+import { handOffProcedure } from "@/lib/procedure-handoff";
 import { createClient } from "@/lib/supabase/server";
 import { zonedToUtcIso } from "@/lib/time";
 import { normalizeIndianPhone, uuidv7 } from "@/lib/utils";
@@ -120,6 +121,8 @@ const bookingSchema = z
     manual: z.boolean(),
     packageSessionId: uuid.nullable().optional(),
     billNow: z.boolean().optional(),
+    /** Procedure-only booking: hand the chosen person a task with the service's usual products. */
+    procedureTask: z.boolean().optional(),
   })
   .refine((v) => v.patientId || (v.guestName && v.guestPhone && (v.status === "tentative" || v.status === "draft")), {
     message: "Choose a patient. Enquiry holds without a registered patient must be tentative.",
@@ -178,6 +181,22 @@ export async function bookAppointment(input: BookingInput): Promise<{ error?: st
   // Generated RPC types mark every argument non-null; SQL accepts nulls for the optional ones.
   const { data: id, error } = await supabase.rpc("book_appointment", args as unknown as Parameters<typeof supabase.rpc<"book_appointment">>[1]);
   if (error || !id) return { error: friendly(error, "Couldn't book the appointment. Please try again.") };
+
+  // Procedure-only booking: same hand-off as a doctor's order (task for the person doing it, consent reminder).
+  if (v.procedureTask && v.type === "procedure" && v.staffId && v.patientId) {
+    const { data: pt } = await supabase.from("patients").select("full_name").eq("id", v.patientId).maybeSingle();
+    await handOffProcedure(supabase, {
+      businessId: ctx.staff.businessId,
+      branchId: v.branchId,
+      patientId: v.patientId,
+      patientName: pt?.full_name ?? "patient",
+      appointmentId: id,
+      serviceIds: v.serviceIds,
+      staffId: v.staffId,
+      startsAt,
+      instructions: v.notes ?? "",
+    });
+  }
 
   // Booking a package session: link it so the session follows the appointment's status.
   let linkNote = "";

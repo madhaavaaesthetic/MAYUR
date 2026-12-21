@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { CalendarPlus, ChevronLeft, ChevronRight, Flag, UserPlus } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Flag, Syringe, UserPlus } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/card";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES, type AppointmentStatus, type AppointmentType } from "@/config/statuses";
@@ -138,6 +138,9 @@ export default async function AppointmentsPage({
                   <UserPlus className="size-4" aria-hidden /> Walk-in
                 </Link>
               )}
+              <Link href="/appointments/new?mode=procedure" className={buttonClass("secondary")}>
+                <Syringe className="size-4" aria-hidden /> Book procedure
+              </Link>
               <Link href="/appointments/new" className={buttonClass()}>
                 <CalendarPlus className="size-4" aria-hidden /> Book appointment
               </Link>

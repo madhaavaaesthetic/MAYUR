@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
 import { packageProgress, type SessionStatus } from "@/lib/packages";
 import { requirePatient } from "@/lib/portal";
+import Link from "@/components/ui/link";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Treatments & prescriptions" };
 
@@ -17,6 +19,9 @@ export default async function TreatmentsPage() {
   ]);
   return (
     <>
+      <Link href="/p/journey" className={buttonClass("secondary", "sm", "self-start")}>
+        See my treatment chart, visit by visit
+      </Link>
       <Card>
         <CardHeader eyebrow="Treatments" title="My packages" />
         {(packages ?? []).length ? (

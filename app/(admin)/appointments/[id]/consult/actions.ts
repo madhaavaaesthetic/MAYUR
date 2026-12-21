@@ -135,3 +135,46 @@ export async function orderProcedure(raw: ProcedureOrderInput): Promise<Procedur
     ...(taskError ? { error: `Booked with ${performer.full_name}, but the task didn't go through: ${taskError.message}` } : {}),
   };
 }
+
+/**
+ * The doctor ends the consultation visit from the consultation page. A patient who only wanted advice is
+ * not bound to a procedure: the visit closes as "Consultation only". If a procedure was prescribed, the
+ * consultation still closes (the procedure has its own appointment and task).
+ */
+export async function finishConsultation(appointmentId: string): Promise<{ error?: string; outcome?: string }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "clinical", "create")) return { error: "Only the doctor can finish the consultation." };
+  const id = uuid.safeParse(appointmentId);
+  if (!id.success) return { error: "Unknown visit." };
+  const supabase = await createClient();
+
+  const { data: visit } = await supabase.from("appointments").select("id, status, patient_id").eq("id", id.data).maybeSingle();
+  if (!visit) return { error: "Couldn't find this visit." };
+  if (visit.status === "completed") return { outcome: "Already finished." };
+  if (!["scheduled", "confirmed", "checked_in", "engaged"].includes(visit.status)) return { error: `This visit is ${visit.status.replace("_", " ")}; it can't be finished.` };
+
+  const { data: consult } = await supabase.from("consultations").select("id, sop, follow_up_date").eq("appointment_id", visit.id).maybeSingle();
+  if (!consult) return { error: "Save the consultation first, then finish the visit." };
+
+  const { count: procedures } = await supabase.from("care_tasks").select("id", { count: "exact", head: true }).eq("consultation_id", consult.id).eq("kind", "procedure").neq("status", "cancelled");
+  const outcome = procedures ? "Procedure prescribed" : "Consultation only — no procedure";
+  const sop = (consult.sop ?? {}) as Record<string, unknown>;
+  // Record the outcome so reports and the next doctor see why the visit ended here.
+  if (!String(sop.next_step ?? "").trim()) {
+    await supabase.from("consultations").update({ sop: { ...sop, next_step: outcome } }).eq("id", consult.id);
+  }
+
+  // Status moves one step at a time: scheduled/confirmed → checked in → completed.
+  if (visit.status === "scheduled" || visit.status === "confirmed") {
+    const { error } = await supabase.from("appointments").update({ status: "checked_in" }).eq("id", visit.id);
+    if (error) return { error: error.code === "23514" ? error.message : "Couldn't check the patient in." };
+  }
+  const { error } = await supabase.from("appointments").update({ status: "completed" }).eq("id", visit.id);
+  if (error) return { error: error.code === "23514" ? error.message : "Couldn't finish the visit." };
+
+  revalidatePath(`/appointments/${visit.id}`);
+  revalidatePath(`/appointments/${visit.id}/consult`);
+  revalidatePath("/appointments");
+  if (visit.patient_id) revalidatePath(`/patients/${visit.patient_id}`);
+  return { outcome };
+}

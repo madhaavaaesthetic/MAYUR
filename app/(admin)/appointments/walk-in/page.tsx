@@ -70,6 +70,13 @@ export default async function WalkInPage({ searchParams }: { searchParams: Promi
     .filter((p) => p.role_key === "doctor")
     .map((p) => ({ id: p.id, name: p.full_name, waiting: waiting.get(p.id) ?? 0 }))
     .sort((a, b) => a.waiting - b.waiting || a.name.localeCompare(b.name));
+  // Procedure-only walk-ins: whoever can do the procedure (technicians and therapists first).
+  const ROLE_ORDER: Record<string, number> = { technician: 0, therapist: 1, doctor: 2 };
+  const performers = people
+    .filter((p) => p.role_key in ROLE_ORDER)
+    .map((p) => ({ id: p.id, name: `${p.full_name} · ${p.role_key === "technician" ? "Technician" : p.role_key === "therapist" ? "Therapist" : "Doctor"}`, waiting: waiting.get(p.id) ?? 0, order: ROLE_ORDER[p.role_key]! }))
+    .sort((a, b) => a.order - b.order || a.waiting - b.waiting || a.name.localeCompare(b.name))
+    .map(({ order: _order, ...p }) => p);
   const priced = new Set((prices ?? []).map((p) => p.service_id));
   const visitOptions = (services ?? [])
     .filter((s) => priced.has(s.id))
@@ -89,6 +96,7 @@ export default async function WalkInPage({ searchParams }: { searchParams: Promi
       <WalkInForm
         branch={{ id: branch.id, name: branch.name }}
         doctors={doctors}
+        performers={performers}
         services={visitOptions.map(({ id, name, category }) => ({ id, name, category }))}
         defaultServiceId={consult?.id ?? null}
         otpLength={OTP_LENGTH}

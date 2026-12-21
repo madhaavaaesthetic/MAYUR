@@ -29,9 +29,12 @@ export function WalkInForm({
   defaultServiceId,
   otpLength,
   canBill,
+  performers = [],
 }: {
   branch: { id: string; name: string };
   doctors: Doctor[];
+  /** Technicians, therapists and doctors, for a walk-in who only wants a procedure. */
+  performers?: Doctor[];
   services: Service[];
   defaultServiceId: string | null;
   otpLength: number;
@@ -56,6 +59,11 @@ export function WalkInForm({
   const [pregnancy, setPregnancy] = useState("");
   const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? "");
   const [serviceId, setServiceId] = useState(defaultServiceId ?? "");
+  // Consultation with a doctor (default), or a procedure only: no consultation, straight to the person doing it.
+  const [visit, setVisit] = useState<"consultation" | "procedure">("consultation");
+  const [performerId, setPerformerId] = useState(performers[0]?.id ?? "");
+  const [procedureId, setProcedureId] = useState("");
+  const procedureServices = services.filter((s) => s.category !== "Consultation");
   const [complaint, setComplaint] = useState("");
   const [done, setDone] = useState<Done | null>(null);
 
@@ -116,6 +124,11 @@ export function WalkInForm({
       }
       if (effectiveGender === "female" && !pregnancy) return "Ask about pregnancy / breast-feeding.";
     }
+    if (visit === "procedure") {
+      if (!performerId) return "Choose who will do the procedure.";
+      if (!procedureId) return "Choose the procedure.";
+      return null;
+    }
     if (!doctorId && doctors.length) return "Choose the doctor.";
     return null;
   })();
@@ -135,9 +148,10 @@ export function WalkInForm({
         allergies: health.allergies.none ? null : health.allergies.text.trim() || null,
         medications: health.medications.none ? null : health.medications.text.trim() || null,
         pregnancy: (pregnancy || null) as "no" | "pregnant" | "breastfeeding" | null,
-        doctorId: doctorId || null,
-        serviceId: serviceId || null,
+        doctorId: (visit === "procedure" ? performerId : doctorId) || null,
+        serviceId: (visit === "procedure" ? procedureId : serviceId) || null,
         complaint: complaint.trim(),
+        visit,
       });
       if (!res.appointmentId) return setError(res.error ?? "Couldn't register the walk-in.");
       setDone({
@@ -145,7 +159,7 @@ export function WalkInForm({
         patient: res.patient!,
         joinUrl: res.joinUrl!,
         verified: !!res.verified,
-        doctor: doctors.find((d) => d.id === doctorId)?.name ?? null,
+        doctor: visit === "procedure" ? (performers.find((d) => d.id === performerId)?.name ?? null) : (doctors.find((d) => d.id === doctorId)?.name ?? null),
         warning: res.error,
       });
     });
@@ -168,7 +182,7 @@ export function WalkInForm({
             </Link>
             {canBill && (
               <Link href={`/billing/new?appointment=${done.appointmentId}`} className={buttonClass("secondary", "sm")}>
-                Take consultation fee
+                {visit === "procedure" ? "Bill the procedure" : "Take consultation fee"}
               </Link>
             )}
             <button type="button" onClick={reset} className={buttonClass("secondary", "sm")}>
@@ -307,40 +321,91 @@ export function WalkInForm({
         ) : (
           <p className="text-sm text-text-muted">Medical history is on file; the doctor reviews it in the consultation.</p>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Doctor" htmlFor="wi-doc" required hint={doctors.length ? "Sorted by fewest patients waiting." : "No doctor works at this clinic: all doctors are told."}>
-            <Select id="wi-doc" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} disabled={!doctors.length}>
-              {doctors.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                  {d.waiting ? ` · ${d.waiting} waiting` : " · free"}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Visit for" htmlFor="wi-svc">
-            <Select id="wi-svc" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-              {[...new Set(services.map((s) => s.category))].map((c) => (
-                <optgroup key={c} label={c}>
-                  {services
-                    .filter((s) => s.category === c)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </Select>
-          </Field>
+        <div role="radiogroup" aria-label="Here for" className="flex flex-wrap gap-2">
+          {(
+            [
+              ["consultation", "Consultation with a doctor"],
+              ["procedure", "Procedure only"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={visit === k}
+              onClick={() => setVisit(k)}
+              disabled={k === "procedure" && (!performers.length || !procedureServices.length)}
+              className={buttonClass(visit === k ? "primary" : "secondary", "sm")}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+        {visit === "procedure" ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Done by" htmlFor="wi-perf" required hint="Gets the task with the usual products. Sorted by fewest waiting.">
+              <Select id="wi-perf" value={performerId} onChange={(e) => setPerformerId(e.target.value)}>
+                {performers.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                    {d.waiting ? ` · ${d.waiting} waiting` : " · free"}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Procedure" htmlFor="wi-proc" required hint="Any consent form for it goes to the patient's portal to sign first.">
+              <Select id="wi-proc" value={procedureId} onChange={(e) => setProcedureId(e.target.value)}>
+                <option value="">Choose…</option>
+                {[...new Set(procedureServices.map((s) => s.category))].map((c) => (
+                  <optgroup key={c} label={c}>
+                    {procedureServices
+                      .filter((s) => s.category === c)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Doctor" htmlFor="wi-doc" required hint={doctors.length ? "Sorted by fewest patients waiting." : "No doctor works at this clinic: all doctors are told."}>
+              <Select id="wi-doc" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} disabled={!doctors.length}>
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                    {d.waiting ? ` · ${d.waiting} waiting` : " · free"}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Visit for" htmlFor="wi-svc">
+              <Select id="wi-svc" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+                {[...new Set(services.map((s) => s.category))].map((c) => (
+                  <optgroup key={c} label={c}>
+                    {services
+                      .filter((s) => s.category === c)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        )}
         <Field label="Concern (optional)" htmlFor="wi-why">
           <Input id="wi-why" value={complaint} onChange={(e) => setComplaint(e.target.value)} maxLength={500} placeholder="e.g. hair fall for 3 months" />
         </Field>
         <div className="flex flex-wrap items-center justify-end gap-3">
           {problem && mobileReady && <span className="text-sm text-text-muted">{problem}</span>}
           <Button type="button" pending={pending} disabled={!!problem} onClick={submit}>
-            Check in &amp; send to doctor
+            {visit === "procedure" ? "Check in & send for the procedure" : "Check in & send to doctor"}
           </Button>
         </div>
       </Card>

@@ -7,6 +7,7 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { staffAtBranch } from "@/lib/branch-staff";
 import { OtpServiceError, OTP_LENGTH, sendOtp, validateOtp } from "@/lib/integrations/twofactor";
 import { appUrl } from "@/lib/site";
+import { handOffProcedure } from "@/lib/procedure-handoff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { zonedParts, zonedToday, zonedToUtcIso } from "@/lib/time";
@@ -123,6 +124,8 @@ const walkInInput = z
     doctorId: uuid.nullable(),
     serviceId: uuid.nullable(),
     complaint: text(500),
+    /** "procedure": the patient came only for a procedure (no consultation); doctorId is then the person doing it. */
+    visit: z.enum(["consultation", "procedure"]).optional(),
   })
   .refine((v) => v.otpRequestId || (v.skipReason && v.skipReason.length >= 3), { message: "Verify the mobile with the code, or say why it can't be verified now." });
 export type WalkInInput = z.infer<typeof walkInInput>;
@@ -138,6 +141,17 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
   const d = await deskContext(v.branchId);
   if ("error" in d) return { error: d.error };
   const { ctx } = d;
+
+  // Procedure-only walk-in: check the person and the procedure before registering anyone.
+  const procedure = v.visit === "procedure";
+  const people = await staffAtBranch(v.branchId);
+  if (procedure) {
+    const who = people.find((p) => p.id === v.doctorId);
+    if (!who || !["technician", "therapist", "doctor"].includes(who.role_key)) return { error: "Choose who will do the procedure." };
+    if (!v.serviceId) return { error: "Choose the procedure." };
+    const { data: pickedSvc } = await (await createClient()).from("services").select("code, is_active").eq("id", v.serviceId).maybeSingle();
+    if (!pickedSvc?.is_active || pickedSvc.code === "CONSULT") return { error: "Choose a procedure, not a consultation." };
+  }
   const phone = normalizeIndianPhone(v.phone);
   if (!phone) return { error: "Enter a valid 10-digit mobile number." };
   const admin = createAdminClient();
@@ -196,8 +210,7 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
   }
   if (v.otpRequestId) await admin.from("desk_otp_requests").update({ status: "used" }).eq("id", v.otpRequestId);
 
-  // Who sees the patient: the chosen doctor, or every doctor at the clinic.
-  const people = await staffAtBranch(v.branchId);
+  // Who sees the patient: the chosen doctor (or the person doing the procedure), or every doctor at the clinic.
   const doctors = people.filter((p) => p.role_key === "doctor");
   if (v.doctorId && !people.some((p) => p.id === v.doctorId)) return { error: "That doctor doesn't work at this clinic." };
 
@@ -206,18 +219,18 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
   const { data: svc } = v.serviceId
     ? await supabase.from("services").select("id, duration_minutes").eq("id", v.serviceId).maybeSingle()
     : await supabase.from("services").select("id, duration_minutes").eq("code", "CONSULT").eq("is_active", true).maybeSingle();
-  const minutes = Math.min(120, Math.max(10, svc?.duration_minutes ?? 15));
+  const minutes = Math.min(procedure ? 480 : 120, Math.max(10, svc?.duration_minutes ?? 15));
   const nowMin = Math.floor(zonedParts(new Date(), tz).minutes / 5) * 5;
   const startsAt = zonedToUtcIso(zonedToday(tz), nowMin, tz);
   const endsAt = new Date(new Date(startsAt).getTime() + minutes * 60_000).toISOString();
-  const notes = [v.complaint && `Walk-in: ${v.complaint}`, verified ? "Mobile verified by SMS code." : `Mobile not verified: ${v.skipReason}`].filter(Boolean).join("\n");
+  const notes = [procedure ? "Walk-in for a procedure (no consultation)." : null, v.complaint && `Walk-in: ${v.complaint}`, verified ? "Mobile verified by SMS code." : `Mobile not verified: ${v.skipReason}`].filter(Boolean).join("\n");
 
   const args = {
     p_branch_id: v.branchId,
     p_patient_id: patient.id,
     p_guest_name: null,
     p_guest_phone: null,
-    p_type: "consultation",
+    p_type: procedure ? "procedure" : "consultation",
     p_status: "confirmed",
     p_starts_at: startsAt,
     p_ends_at: endsAt,
@@ -231,6 +244,23 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
   if (bookError || !appointmentId) return { error: bookError?.code === "23514" || bookError?.code === "42501" ? bookError.message : "Registered the patient, but couldn't book the visit. Book it from the calendar." };
   const { error: inError } = await supabase.from("appointments").update({ status: "checked_in" }).eq("id", appointmentId);
 
+  // Procedure-only: the person doing it gets the task (usual products) and the patient the consent reminder.
+  let handOffNote: string | undefined;
+  if (procedure && svc) {
+    const res = await handOffProcedure(supabase, {
+      businessId: ctx.staff.businessId,
+      branchId: v.branchId,
+      patientId: patient.id,
+      patientName: patient.name,
+      appointmentId,
+      serviceIds: [svc.id],
+      staffId: v.doctorId!,
+      startsAt,
+      instructions: v.complaint,
+    });
+    handOffNote = res.note;
+  }
+
   const recipients = v.doctorId ? [v.doctorId] : doctors.map((p) => p.id);
   if (recipients.length) {
     await admin.from("staff_notifications").insert(
@@ -240,8 +270,8 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
           business_id: ctx.staff.businessId,
           recipient_staff_id: r,
           kind: "system",
-          title: `Walk-in waiting: ${patient!.name}`,
-          body: [branch?.code, v.complaint || "Consultation"].filter(Boolean).join(" · "),
+          title: `${procedure ? "Walk-in for procedure" : "Walk-in waiting"}: ${patient!.name}`,
+          body: [branch?.code, v.complaint || (procedure ? "Procedure" : "Consultation")].filter(Boolean).join(" · "),
           link: `/appointments/${appointmentId}`,
         })),
     );
@@ -254,6 +284,6 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
     patient: { id: patient.id, code: patient.code, name: patient.name },
     joinUrl: `${await appUrl()}/p/join?branch=${encodeURIComponent(branch?.code ?? "")}`,
     verified,
-    ...(inError ? { error: `Booked, but couldn't check the patient in: ${inError.message}` } : {}),
+    ...(inError ? { error: `Booked, but couldn't check the patient in: ${inError.message}` } : handOffNote ? { error: handOffNote } : {}),
   };
 }

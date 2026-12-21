@@ -36,6 +36,7 @@ export function BookingWizard({
   initialServiceIds = [],
   packageSession = null,
   canBill = false,
+  mode = "any",
 }: {
   branch: { id: string; name: string; code: string };
   today: string;
@@ -50,13 +51,16 @@ export function BookingWizard({
   /** Booking a package session: the appointment is linked to it after booking. */
   packageSession?: { id: string; label: string } | null;
   canBill?: boolean;
+  /** "procedure": procedure-only booking (type fixed, person doing it gets a task). */
+  mode?: "any" | "procedure";
 }) {
+  const procedureOnly = mode === "procedure";
   const [step, setStep] = useState(initialPatient ? 1 : 0);
   const [patient, setPatient] = useState<PatientPick | null>(initialPatient);
   const [guest, setGuest] = useState<{ name: string; phone: string } | null>(null);
   const [serviceIds, setServiceIds] = useState<string[]>(initialServiceIds);
-  const [type, setType] = useState<(typeof TYPES)[number]["value"]>("consultation");
-  const [typeTouched, setTypeTouched] = useState(false);
+  const [type, setType] = useState<(typeof TYPES)[number]["value"]>(procedureOnly ? "procedure" : "consultation");
+  const [typeTouched, setTypeTouched] = useState(procedureOnly);
   const [duration, setDuration] = useState(30);
   const [durationTouched, setDurationTouched] = useState(false);
   const [staffId, setStaffId] = useState<string | null>(null);
@@ -72,7 +76,7 @@ export function BookingWizard({
   // Half-made booking kept in this tab (per branch, patient and package session), so checking the
   // calendar or the patient's file and coming back doesn't start it over.
   const draft = useDraft(
-    `booking:${branch.id}:${initialPatient?.id ?? ""}:${packageSession?.id ?? ""}:${initialServiceIds.join(",")}`,
+    `booking${procedureOnly ? "-procedure" : ""}:${branch.id}:${initialPatient?.id ?? ""}:${packageSession?.id ?? ""}:${initialServiceIds.join(",")}`,
     { step, patient, guest, serviceIds, type, typeTouched, duration, durationTouched, staffId, roomId, slot, status, source, notes, billNow },
     (d) => {
       const known = new Set(services.map((x) => x.id));
@@ -111,7 +115,7 @@ export function BookingWizard({
     if (guest) setStatus("tentative");
   }, [guest]);
 
-  const canNext = [!!patient || (!!guest && guest.name.trim().length > 1 && guest.phone.trim().length >= 10), serviceIds.length > 0, !!slot, true][step]!;
+  const canNext = [!!patient || (!!guest && guest.name.trim().length > 1 && guest.phone.trim().length >= 10), serviceIds.length > 0, !!slot && (!procedureOnly || !!staffId), true][step]!;
 
   function submit() {
     if (!slot) return;
@@ -133,6 +137,7 @@ export function BookingWizard({
         notes: notes.trim() || null,
         source,
         manual: slot.manual,
+        procedureTask: procedureOnly,
         packageSessionId: packageSession?.id ?? null,
         billNow: billNow && !guest,
       }));
@@ -184,7 +189,7 @@ export function BookingWizard({
             </div>
             <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
               <Field label="Appointment type" htmlFor="type">
-                <Select id="type" value={type} onChange={(e) => (setType(e.target.value as typeof type), setTypeTouched(true))}>
+                <Select id="type" value={type} onChange={(e) => (setType(e.target.value as typeof type), setTypeTouched(true))} disabled={procedureOnly}>
                   {TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
                       {t.label}
@@ -210,12 +215,17 @@ export function BookingWizard({
         {step === 2 && (
           <Card className="p-5">
             <div className="mb-5 grid gap-4 sm:grid-cols-2">
-              <Field label={needsDoctor ? "Doctor" : "Doctor / therapist"} htmlFor="staff" hint="Optional. Choosing one checks their own calendar and leave.">
+              <Field
+                label={procedureOnly ? "Done by" : needsDoctor ? "Doctor" : "Doctor / therapist"}
+                htmlFor="staff"
+                hint={procedureOnly ? "Technician, therapist or doctor. They get the task and the products to use." : "Optional. Choosing one checks their own calendar and leave."}
+              >
                 <Select id="staff" value={staffId ?? ""} onChange={(e) => (setStaffId(e.target.value || null), setSlot(null))}>
-                  <option value="">Any available</option>
+                  <option value="">{procedureOnly ? "Choose who will do it…" : "Any available"}</option>
                   {eligibleProviders.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
+                      {procedureOnly ? ` · ${p.roleKey === "technician" ? "Technician" : p.roleKey === "therapist" ? "Therapist" : "Doctor"}` : ""}
                     </option>
                   ))}
                 </Select>

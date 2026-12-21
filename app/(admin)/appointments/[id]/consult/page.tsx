@@ -17,6 +17,7 @@ import { buttonClass } from "@/components/ui/button";
 import { staffAtBranch } from "@/lib/branch-staff";
 import { zonedToday } from "@/lib/time";
 import { ProcedureOrder, type OrderService } from "./procedure-order";
+import { FinishVisit } from "./finish-visit";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -26,7 +27,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
   const supabase = await createClient();
   const { data: a } = await supabase
     .from("appointments")
-    .select("id, ref, starts_at, patient_id, branch_id, patients(full_name, code, phone, gender, date_of_birth, alert_note, medical_history, medical_history_declared_at, medical_history_reviewed_at), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+    .select("id, ref, status, starts_at, patient_id, branch_id, patients(full_name, code, phone, gender, date_of_birth, alert_note, medical_history, medical_history_declared_at, medical_history_reviewed_at), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
     .eq("id", id)
     .maybeSingle();
   if (!a || !a.patient_id) notFound();
@@ -57,7 +58,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
     // Tasks from this visit, including procedures booked from it (their task sits on the new appointment).
     supabase
       .from("care_tasks")
-      .select("id, title, status, assigned_role, due_at, appointment_id, consultation_id, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)")
+      .select("id, title, kind, status, assigned_role, due_at, appointment_id, consultation_id, assignee:staff_profiles!care_tasks_assigned_staff_id_fkey(full_name)")
       .eq("patient_id", a.patient_id)
       .gte("created_at", a.starts_at.slice(0, 10))
       .order("created_at"),
@@ -113,11 +114,16 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
         title={patient.full_name}
         back={<BackLink href={`/appointments/${a.id}`}>Appointment</BackLink>}
         actions={
-          can(ctx, "clinical", "create") && (
-            <Link href={`/patients/${a.patient_id}/plans/new${consult?.id ? `?consultation=${consult.id}` : ""}`} className={buttonClass("secondary", "sm")}>
-              Treatment plan (face markup)
+          <span className="flex flex-wrap gap-2">
+            <Link href={`/patients/${a.patient_id}?tab=chart`} className={buttonClass("secondary", "sm")}>
+              Treatment chart
             </Link>
-          )
+            {can(ctx, "clinical", "create") && (
+              <Link href={`/patients/${a.patient_id}/plans/new${consult?.id ? `?consultation=${consult.id}` : ""}`} className={buttonClass("secondary", "sm")}>
+                Treatment plan (face markup)
+              </Link>
+            )}
+          </span>
         }
       />
       <p className="-mt-3 mb-5 text-sm text-text-muted">
@@ -164,6 +170,15 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
           prescriptionId: rx?.id ?? null,
         }}
       />
+
+      {can(ctx, "clinical", "create") && (
+        <FinishVisit
+          appointmentId={a.id}
+          status={a.status}
+          saved={!!consult?.id}
+          procedureOrdered={thisVisitTasks.some((t) => t.kind === "procedure" && t.status !== "cancelled")}
+        />
+      )}
 
       {can(ctx, "tasks", "create") && (
         <section className="mt-6 rounded-[var(--radius-card)] border border-border bg-surface p-5">

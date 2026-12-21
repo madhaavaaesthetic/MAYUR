@@ -26,6 +26,10 @@ import { packageProgress, type SessionStatus } from "@/lib/packages";
 import { createClient } from "@/lib/supabase/server";
 import { ageFrom, cn, formatDate, formatDateTime, formatPhone } from "@/lib/utils";
 import { setPatientActive } from "../actions";
+import { TreatmentChart } from "@/components/clinical/treatment-chart";
+import { PrintButton } from "@/components/ui/print-button";
+import { loadStaffJourney } from "@/lib/treatment-journey-staff";
+import { zonedToday } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Patient" };
 
@@ -33,6 +37,7 @@ const TABS = [
   { key: "overview", label: "Overview" },
   { key: "appointments", label: "Appointments" },
   { key: "clinical", label: "Clinical & Rx" },
+  { key: "chart", label: "Treatment chart" },
   { key: "packages", label: "Packages" },
   { key: "billing", label: "Billing" },
   { key: "photos", label: "Photos" },
@@ -93,6 +98,10 @@ export default async function PatientPage({
   const age = ageFrom(p.date_of_birth);
   const tabs = TABS.filter((t) => !("superAdmin" in t) || ctx.isSuperAdmin);
   const current = tabs.find((t) => t.key === tab) ?? tabs[0]!;
+
+  // Treatment chart: every course visit by visit (loaded only on its tab).
+  const chartToday = zonedToday("Asia/Kolkata");
+  const journey = current.key === "chart" ? await loadStaffJourney(supabase, p.id, chartToday) : null;
 
   const history =
     current.key === "history"
@@ -295,9 +304,14 @@ export default async function PatientPage({
           </div>
           <div className="flex flex-wrap gap-2">
             {p.is_active && can(ctx, "appointments", "create") && (
-              <Link href={`/appointments/new?patient=${p.id}`} className={buttonClass("primary", "sm")}>
-                Book appointment
-              </Link>
+              <>
+                <Link href={`/appointments/new?patient=${p.id}`} className={buttonClass("primary", "sm")}>
+                  Book appointment
+                </Link>
+                <Link href={`/appointments/new?patient=${p.id}&mode=procedure`} className={buttonClass("secondary", "sm")}>
+                  Book procedure
+                </Link>
+              </>
             )}
             {p.is_active && can(ctx, "billing", "create") && (
               <Link href={`/billing/new?patient=${p.id}`} className={buttonClass("secondary", "sm")}>
@@ -876,6 +890,19 @@ export default async function PatientPage({
         </div>
       )}
 
+
+      {current.key === "chart" && journey && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-text">Treatment chart</h2>
+              <p className="text-sm text-text-muted">Every course visit by visit: what was done, products, who did it, and what&apos;s next. The patient sees the same chart (without internal notes) in their portal.</p>
+            </div>
+            <PrintButton label="Print chart" />
+          </div>
+          <TreatmentChart courses={journey.courses} consultations={journey.consultations} audience="staff" today={chartToday} />
+        </section>
+      )}
 
       {current.key === "history" && (
         <Card>
