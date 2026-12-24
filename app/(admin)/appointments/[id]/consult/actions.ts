@@ -159,6 +159,10 @@ export async function finishConsultation(appointmentId: string): Promise<{ error
   const { count: procedures } = await supabase.from("care_tasks").select("id", { count: "exact", head: true }).eq("consultation_id", consult.id).eq("kind", "procedure").neq("status", "cancelled");
   const outcome = procedures ? "Procedure prescribed" : "Consultation only — no procedure";
   const sop = (consult.sop ?? {}) as Record<string, unknown>;
+  // A prescribed procedure needs the treatment steps (options, risks, suitability) on the consultation.
+  if (procedures && sop.outcome === "consult_only") {
+    return { error: "A procedure was prescribed: set the outcome to \"Treatment recommended\", confirm the treatment steps and save, then finish." };
+  }
   // Record the outcome so reports and the next doctor see why the visit ended here.
   if (!String(sop.next_step ?? "").trim()) {
     await supabase.from("consultations").update({ sop: { ...sop, next_step: outcome } }).eq("id", consult.id);

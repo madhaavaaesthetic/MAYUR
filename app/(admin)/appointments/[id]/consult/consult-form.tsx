@@ -11,7 +11,7 @@ import { DOSES, EMPTY_RX, FREQUENCIES, ROUTES, type FieldSpec, type RxItem } fro
 import { MedicinePicker, type MedicineOption } from "@/components/clinical/medicine-picker";
 import { cn } from "@/lib/utils";
 import { saveConsultation, saveRxTemplate } from "../../../clinical/actions";
-import { CONSULT_SOP_STEPS } from "@/config/sop";
+import { CONSULT_OUTCOMES, consultOutcomeOf, consultStepsFor, type ConsultOutcome } from "@/config/sop";
 
 type Template = { id: string; name: string; specialty: string; schema: FieldSpec[] };
 type RxTemplate = { id: string; name: string; items: RxItem[]; mine: boolean };
@@ -219,7 +219,12 @@ export function ConsultForm({
           <Field label="Advice" htmlFor="adv" className="md:col-span-2">
             <Textarea id="adv" value={advice} onChange={(e) => setAdvice(e.target.value)} disabled={ro} maxLength={2000} />
           </Field>
-          <Field label="Next step" htmlFor="next" hint="Needed when there is no follow-up date, e.g. treatment plan, procedure booked, review only." className="md:col-span-2">
+          <Field
+            label="Next step"
+            htmlFor="next"
+            hint={consultOutcomeOf(sop) === "consult_only" ? "Optional for a consultation-only visit." : "Needed when there is no follow-up date, e.g. treatment plan, procedure booked, review only."}
+            className="md:col-span-2"
+          >
             <Input id="next" list="next-steps" value={String(sop.next_step ?? "")} onChange={(e) => setSop((s) => ({ ...s, next_step: e.target.value }))} disabled={ro} maxLength={300} />
             <datalist id="next-steps">
               {["Consultation only — no procedure", "Procedure prescribed", "Medicines only", "Review on the follow-up date", "Counselling / quotation"].map((x) => (
@@ -229,16 +234,40 @@ export function ConsultForm({
           </Field>
         </div>
         <fieldset className="mt-5 rounded-[var(--radius-control)] border border-border bg-shell p-4">
-          <legend className="px-1 text-[13px] font-semibold text-text">Consultation SOP (Doctor SOP 4.1) — confirm each step</legend>
+          <legend className="px-1 text-[13px] font-semibold text-text">Outcome &amp; consultation SOP (Doctor SOP 4.1)</legend>
+          {/* Consultation only skips the treatment steps; a prescribed procedure needs "Treatment recommended". */}
+          <div role="radiogroup" aria-label="Outcome of this consultation" className="mb-3 grid gap-2 sm:grid-cols-2">
+            {(Object.keys(CONSULT_OUTCOMES) as ConsultOutcome[]).map((k) => {
+              const on = consultOutcomeOf(sop) === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={ro}
+                  onClick={() => setSop((x) => ({ ...x, outcome: k }))}
+                  className={`rounded-[var(--radius-control)] border px-3 py-2 text-left text-sm transition-colors ${on ? "border-primary bg-primary-tint text-text" : "border-border bg-surface text-text-muted hover:border-primary/50"}`}
+                >
+                  <span className="block font-semibold text-text">{CONSULT_OUTCOMES[k].label}</span>
+                  <span className="block text-xs">{CONSULT_OUTCOMES[k].hint}</span>
+                </button>
+              );
+            })}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            {CONSULT_SOP_STEPS.map((s) => (
+            {consultStepsFor(consultOutcomeOf(sop)).map((s) => (
               <label key={s.key} className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={sop[s.key] === true} onChange={(e) => setSop((x) => ({ ...x, [s.key]: e.target.checked }))} disabled={ro} />
                 <span>{s.label}</span>
               </label>
             ))}
           </div>
-          <p className="mt-2 text-xs text-text-muted">Informed consent (step 7) is captured on the patient&apos;s Consents tab by a clinical professional.</p>
+          {consultOutcomeOf(sop) === "treatment" ? (
+            <p className="mt-2 text-xs text-text-muted">Informed consent (step 7) is captured on the patient&apos;s Consents tab by a clinical professional.</p>
+          ) : (
+            <p className="mt-2 text-xs text-text-muted">No procedure, so no treatment steps or consent are needed. Save, then finish the visit below.</p>
+          )}
         </fieldset>
       </Card>
 

@@ -81,28 +81,40 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const serviceIds = ((a.appointment_services ?? []) as { service_id: string }[]).map((x) => x.service_id);
   const { data: fb } = patient ? await supabase.from("patient_feedback").select("id, rating, review_requested_at").eq("appointment_id", a.id).maybeSingle() : { data: null };
   const review = patient ? await reviewSettings(branch.id) : { url: null, minRating: 4 };
-  const [{ data: consults }, { data: plans }, { data: cDocs }, { data: cAcc }] = patient
+  const [{ data: consults }, { data: plans }, { data: cDocs }, { data: cAcc }, { data: orderedBy }] = patient
     ? await Promise.all([
         supabase.from("consultations").select("id, appointment_id, follow_up_date").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(5),
         supabase.from("treatment_plans").select("id, status").eq("patient_id", patient.id).neq("status", "declined").limit(5),
         supabase.from("consent_documents").select("id, kind, service_id").eq("status", "published").in("kind", ["treatment", "procedure"]),
         supabase.from("consent_acceptances").select("consent_document_id").eq("patient_id", patient.id),
+        // A procedure came from a consultation when its task points at one (the doctor's "Prescribe procedure").
+        supabase.from("care_tasks").select("consultation_id").eq("appointment_id", a.id).not("consultation_id", "is", null).limit(1),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
   const signedDocs = new Set((cAcc ?? []).map((x) => x.consent_document_id));
   const consentMissing = (cDocs ?? []).filter((d) => !signedDocs.has(d.id) && (d.kind === "treatment" || (d.service_id && serviceIds.includes(d.service_id)))).length;
   const isProcedure = a.type === "procedure";
+  // Procedure only (booked or walked in for the procedure, or a package session): no consultation or
+  // counselling steps; those belong to visits that start with the doctor.
+  const doctorOrdered = (orderedBy ?? []).length > 0;
+  const procedureOnly = isProcedure && !doctorOrdered;
   const thisConsult = (consults ?? []).find((c) => c.appointment_id === a.id);
   const tx = txRecords ?? [];
   const journey: JourneyStep[] = patient
     ? [
         { key: "booking", label: "Booking", owner: "Reception", done: true },
         { key: "registration", label: "Registration", owner: "Reception", done: !!patient.medical_history_declared_at, note: patient.medical_history_declared_at ? undefined : "Medical history missing", href: `/patients/${patient.id}/edit` },
-        { key: "consultation", label: "Consultation", owner: "Doctor", done: isProcedure ? (consults ?? []).length > 0 : !!thisConsult, href: `/appointments/${a.id}/consult` },
-        { key: "plan", label: "Recommendation", owner: "Doctor", done: (plans ?? []).length > 0 || !!thisConsult || isProcedure },
+        ...(procedureOnly
+          ? []
+          : [
+              { key: "consultation", label: "Consultation", owner: "Doctor", done: isProcedure ? doctorOrdered || (consults ?? []).length > 0 : !!thisConsult, href: `/appointments/${a.id}/consult` },
+              { key: "plan", label: "Recommendation", owner: "Doctor", done: (plans ?? []).length > 0 || !!thisConsult || isProcedure },
+            ]),
         ...(isProcedure
           ? [
-              { key: "counselling", label: "Counselling & cost", owner: "Counsellor", done: (plans ?? []).some((p) => p.status === "accepted" || p.status === "completed") || (visitInvoices ?? []).length > 0 || !!pkgSession },
+              ...(procedureOnly
+                ? []
+                : [{ key: "counselling", label: "Counselling & cost", owner: "Counsellor", done: (plans ?? []).some((p) => p.status === "accepted" || p.status === "completed") || (visitInvoices ?? []).length > 0 || !!pkgSession }]),
               { key: "consent", label: "Informed consent", owner: "Clinical", done: consentMissing === 0, note: consentMissing ? `${consentMissing} form(s) to sign` : undefined, href: `/patients/${patient.id}?tab=consents` },
               { key: "billing", label: "Billing & payment", owner: "Reception / Accounts", done: (visitInvoices ?? []).length > 0 || !!pkgSession, href: `/billing/new?appointment=${a.id}` },
               { key: "treatment", label: "Treatment", owner: "Clinical", done: tx.length > 0, href: `/treatments/new?appointment=${a.id}` },

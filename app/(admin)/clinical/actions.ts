@@ -5,7 +5,7 @@ import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { cleanConsultationData, rxItem, type FieldSpec } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
-import { CONSULT_SOP_STEPS, sopError } from "@/config/sop";
+import { consultOutcomeOf, consultStepsFor, sopError } from "@/config/sop";
 
 const uuid = z.string().uuid();
 
@@ -35,10 +35,14 @@ export async function saveConsultation(raw: ConsultationInput): Promise<{ error?
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the consultation." };
   const v = parsed.data;
-  const missing = CONSULT_SOP_STEPS.find((s) => v.sop[s.key] !== true);
+  // Consultation only (advice / medicines): the treatment steps and a next step don't apply.
+  const outcome = consultOutcomeOf(v.sop);
+  const steps = consultStepsFor(outcome);
+  const missing = steps.find((s) => v.sop[s.key] !== true);
   if (missing) return { error: `Consultation SOP: confirm "${missing.label}".` };
   if (!v.chiefComplaint) return { error: "Record the patient's concern (chief complaint)." };
-  if (!v.followUpDate && !String(v.sop.next_step ?? "").trim()) return { error: "Schedule the treatment or a follow-up date (Doctor SOP step 9)." };
+  const nextStep = String(v.sop.next_step ?? "").trim() || (outcome === "consult_only" ? "Consultation only — no procedure" : "");
+  if (outcome === "treatment" && !v.followUpDate && !nextStep) return { error: "Schedule the treatment or a follow-up date (Doctor SOP step 9)." };
   const supabase = await createClient();
 
   const { data: appt } = await supabase.from("appointments").select("id, branch_id, business_id, patient_id, staff_id").eq("id", v.appointmentId).maybeSingle();
@@ -63,7 +67,7 @@ export async function saveConsultation(raw: ConsultationInput): Promise<{ error?
     diagnosis: v.diagnosis,
     advice: v.advice || null,
     follow_up_date: v.followUpDate,
-    sop: Object.fromEntries([...CONSULT_SOP_STEPS.map((s) => [s.key, true]), ["next_step", String(v.sop.next_step ?? "").trim()]]),
+    sop: { ...Object.fromEntries(steps.map((s) => [s.key, true])), outcome, next_step: nextStep },
   };
 
   // A medicine line with details but no medicine name would be dropped silently: stop and say so.

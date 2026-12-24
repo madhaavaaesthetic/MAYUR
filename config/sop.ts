@@ -2,14 +2,28 @@
 
 /** Doctor SOP 4.1 — General consultation steps the doctor confirms (the rest are fields on the form). */
 export const CONSULT_SOP_STEPS = [
-  { key: "identity_verified", label: "Patient identity verified" },
-  { key: "history_reviewed", label: "Medical history, allergies and current medications reviewed" },
-  { key: "assessment_done", label: "Relevant assessment done (skin / hair & scalp)" },
-  { key: "options_explained", label: "Treatment options explained" },
-  { key: "risks_explained", label: "Risks, benefits and limitations discussed" },
-  { key: "contraindications_checked", label: "Suitability and contraindications checked" },
+  { key: "identity_verified", label: "Patient identity verified", treatmentOnly: false },
+  { key: "history_reviewed", label: "Medical history, allergies and current medications reviewed", treatmentOnly: false },
+  { key: "assessment_done", label: "Relevant assessment done (skin / hair & scalp)", treatmentOnly: false },
+  { key: "options_explained", label: "Treatment options explained", treatmentOnly: true },
+  { key: "risks_explained", label: "Risks, benefits and limitations discussed", treatmentOnly: true },
+  { key: "contraindications_checked", label: "Suitability and contraindications checked", treatmentOnly: true },
 ] as const;
 export type ConsultSopKey = (typeof CONSULT_SOP_STEPS)[number]["key"];
+
+/**
+ * What the consultation ended in (stored as sop.outcome). A patient who only wants advice or medicines is
+ * not taken through the treatment steps; anything else (including older consultations with no outcome)
+ * keeps the full Doctor SOP 4.1 checklist. Mirrored by app.consultation_sop_gate in the database.
+ */
+export const CONSULT_OUTCOMES = {
+  consult_only: { label: "Consultation only", hint: "Advice or medicines; no procedure for now." },
+  treatment: { label: "Treatment recommended", hint: "A procedure or course of treatment is advised." },
+} as const;
+export type ConsultOutcome = keyof typeof CONSULT_OUTCOMES;
+export const consultOutcomeOf = (sop: Record<string, unknown> | null | undefined): ConsultOutcome => (sop?.outcome === "consult_only" ? "consult_only" : "treatment");
+/** Checklist steps that apply to a consultation with this outcome. */
+export const consultStepsFor = (outcome: ConsultOutcome) => CONSULT_SOP_STEPS.filter((s) => outcome === "treatment" || !s.treatmentOnly);
 
 /** Treatment preparation (SOP 4.2/4.3) and infection-control workflow (SOP 5.2). */
 export const TREATMENT_SAFETY_STEPS = [

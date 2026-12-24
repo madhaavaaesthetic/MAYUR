@@ -1,4 +1,5 @@
 import { cleanConsultationData, describeConsultation, rxItem, type FieldSpec } from "@/lib/clinical";
+import { consultOutcomeOf, consultStepsFor } from "@/config/sop";
 
 let pass = 0, fail = 0;
 const eq = (label: string, got: unknown, want: unknown) => {
@@ -27,4 +28,10 @@ eq("describe skips false/empty", describeConsultation(schema, { pattern: "A", fa
 ]);
 eq("rx item needs a drug", rxItem.safeParse({ drug: "  " }).success, false);
 eq("rx item defaults", rxItem.parse({ drug: "Minoxidil" }), { drug: "Minoxidil", strength: "", dose: "", frequency: "", duration: "", route: "", instructions: "" });
+// Consultation outcome: consult-only skips the treatment steps; anything else keeps all six.
+eq("no outcome = treatment (older consultations)", consultOutcomeOf({ next_step: "x" }), "treatment");
+eq("consult-only outcome read", consultOutcomeOf({ outcome: "consult_only" }), "consult_only");
+eq("unknown outcome falls back to treatment", consultOutcomeOf({ outcome: "whatever" }), "treatment");
+eq("consult-only steps", consultStepsFor("consult_only").map((s) => s.key), ["identity_verified", "history_reviewed", "assessment_done"]);
+eq("treatment steps", consultStepsFor("treatment").length, 6);
 console.log(`${pass} passed, ${fail} failed`);
