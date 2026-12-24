@@ -18,6 +18,7 @@ import { staffAtBranch } from "@/lib/branch-staff";
 import { zonedToday } from "@/lib/time";
 import { ProcedureOrder, type OrderService } from "./procedure-order";
 import { FinishVisit } from "./finish-visit";
+import { consultOutcomeOf } from "@/config/sop";
 
 export const metadata: Metadata = { title: "Consultation" };
 
@@ -195,6 +196,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
                 performers={staffOptions.filter((s) => s.role === "technician" || s.role === "therapist" || s.role === "doctor")}
                 products={order.products}
                 canManual={can(ctx, "appointments", "manual_slot")}
+                consultOnly={consultOutcomeOf(consult?.sop as Record<string, unknown> | null) === "consult_only"}
               />
             </div>
           )}

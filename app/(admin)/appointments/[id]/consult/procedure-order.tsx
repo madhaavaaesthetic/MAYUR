@@ -25,6 +25,7 @@ export function ProcedureOrder({
   performers,
   products,
   canManual,
+  consultOnly = false,
 }: {
   consultAppointmentId: string;
   patientId: string;
@@ -34,6 +35,8 @@ export function ProcedureOrder({
   performers: OrderPerformer[];
   products: OrderProduct[];
   canManual: boolean;
+  /** The saved consultation says "Consultation only": a procedure needs the treatment steps first. */
+  consultOnly?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -95,10 +98,21 @@ export function ProcedureOrder({
     return (
       <div className="flex flex-col gap-2">
         <div>
-          <button type="button" onClick={() => (setOpen(true), setDone(null), setError(null))} className={buttonClass("primary", "sm")}>
+          <button
+            type="button"
+            onClick={() => (setOpen(true), setDone(null), setError(null))}
+            className={buttonClass("primary", "sm")}
+            disabled={consultOnly}
+            aria-describedby={consultOnly ? "po-consult-only" : undefined}
+          >
             <Stethoscope className="size-3.5" aria-hidden /> Prescribe procedure
           </button>
         </div>
+        {consultOnly && (
+          <p id="po-consult-only" className="text-xs text-text-muted">
+            This consultation is saved as &ldquo;Consultation only&rdquo;. To prescribe a procedure, set the outcome to &ldquo;Treatment recommended&rdquo;, confirm the treatment steps (options, risks, suitability) and save.
+          </p>
+        )}
         {error && <FormMessage>{error}</FormMessage>}
         {done && (
           <div className="rounded-[var(--radius-control)] border border-status-completed/40 bg-status-completed-tint px-3 py-2 text-sm text-text">

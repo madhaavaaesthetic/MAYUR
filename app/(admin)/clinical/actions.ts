@@ -103,6 +103,7 @@ export async function saveConsultation(raw: ConsultationInput): Promise<{ error?
     prescriptionId = res.data.id;
   }
   revalidatePath(`/appointments/${appt.id}`);
+  revalidatePath(`/appointments/${appt.id}/consult`);
   revalidatePath(`/patients/${appt.patient_id}`);
   return { prescriptionId };
 }

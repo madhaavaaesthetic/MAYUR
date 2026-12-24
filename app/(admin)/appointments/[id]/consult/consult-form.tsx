@@ -113,7 +113,11 @@ export function ConsultForm({
       }));
       if (res.error) return setError(res.error);
       if (print && res.prescriptionId) router.push(`/prescriptions/${res.prescriptionId}`);
-      else setNotice("Saved.");
+      else {
+        setNotice("Saved.");
+        // Re-render the page so "Finish the visit" and "Prescribe procedure" see the saved consultation.
+        router.refresh();
+      }
     });
   }
 

@@ -12,6 +12,8 @@ import { zonedToday, zonedToUtcIso } from "@/lib/time";
 
 const uuid = z.string().uuid();
 
+const CONSULT_ONLY_BLOCK = "This consultation is saved as \"Consultation only\". To prescribe a procedure, set the outcome to \"Treatment recommended\", confirm the treatment steps (options, risks, suitability) and save first.";
+
 /** Staff who can carry out a procedure. */
 const PERFORMER_ROLES = new Set(["technician", "therapist", "doctor"]);
 
@@ -50,6 +52,13 @@ export async function orderProcedure(raw: ProcedureOrderInput): Promise<Procedur
   const people = await staffAtBranch(visit.branch_id);
   const performer = people.find((p) => p.id === v.staffId);
   if (!performer || !PERFORMER_ROLES.has(performer.role_key)) return { error: "Choose a technician, therapist or doctor at this clinic." };
+
+  // A procedure needs the treatment steps (options, risks, suitability) on the consultation, so not while
+  // the saved outcome is "Consultation only".
+  const { data: savedConsult } = await supabase.from("consultations").select("sop").eq("appointment_id", visit.id).maybeSingle();
+  if ((savedConsult?.sop as { outcome?: string } | null)?.outcome === "consult_only") {
+    return { error: CONSULT_ONLY_BLOCK };
+  }
 
   const { data: svc } = await supabase.from("services").select("id, name, duration_minutes, is_active").eq("id", v.serviceId).maybeSingle();
   if (!svc?.is_active) return { error: "That treatment isn't offered any more." };
