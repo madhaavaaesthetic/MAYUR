@@ -1,6 +1,6 @@
 import Link from "@/components/ui/link";
 import { Badge } from "@/components/ui/card";
-import { axisPos, monthSpan, type Course, type JourneyConsultation } from "@/lib/treatment-journey";
+import { axisPos, monthSpan, type Course, type JourneyConsultation, type JourneyUpcoming } from "@/lib/treatment-journey";
 import { cn } from "@/lib/utils";
 
 const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -16,16 +16,18 @@ const qty = (n: number) => String(Number(n.toFixed(2)));
 export function TreatmentChart({
   courses,
   consultations,
+  upcoming = [],
   audience,
   today,
 }: {
   courses: Course[];
   consultations: JourneyConsultation[];
+  upcoming?: JourneyUpcoming[];
   audience: "staff" | "patient";
   today: string;
 }) {
   const staff = audience === "staff";
-  if (!courses.length && !consultations.length) {
+  if (!courses.length && !consultations.length && !upcoming.length) {
     return (
       <p className="rounded-[var(--radius-card)] border border-border bg-surface px-5 py-8 text-center text-sm text-text-muted">
         {staff ? "No treatments or consultations recorded yet." : "Your treatments and doctor visits will appear here, visit by visit."}
@@ -35,6 +37,7 @@ export function TreatmentChart({
 
   return (
     <div className="flex flex-col gap-5">
+      {upcoming.length > 0 && <BookedVisits visits={upcoming} staff={staff} />}
       {courses.map((c) => (
         <CourseCard key={c.key} course={c} staff={staff} today={today} />
       ))}
@@ -202,6 +205,41 @@ function CourseCard({ course: c, staff, today }: { course: Course; staff: boolea
           Still to come: {c.upcoming.map((u) => `${u.name}${u.plannedDate ? ` (around ${fmtShort(u.plannedDate)})` : ""}`).join(" · ")}
         </p>
       )}
+    </section>
+  );
+}
+
+const fmtWhen = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/** Visits already booked (next sessions, reviews), so the chart shows what's coming as well as what's done. */
+function BookedVisits({ visits, staff }: { visits: JourneyUpcoming[]; staff: boolean }) {
+  return (
+    <section className="break-inside-avoid rounded-[var(--radius-card)] border border-border bg-surface">
+      <header className="border-b border-border px-5 py-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Coming up</p>
+        <h3 className="text-base font-semibold text-text">Booked visits ({visits.length})</h3>
+      </header>
+      <ol className="divide-y divide-border">
+        {visits.map((v) => (
+          <li key={v.id} className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[11rem_1fr]">
+            <span className="font-semibold tabular-nums text-text">{fmtWhen(v.at)}</span>
+            <span className="min-w-0">
+              <span className="text-text">
+                {v.services.length ? v.services.join(", ") : v.type === "procedure" ? "Procedure" : "Consultation"}
+              </span>
+              <span className="block text-text-muted">
+                {[v.clinic, v.with && `with ${v.with}`, v.status === "tentative" ? "to be confirmed" : null].filter(Boolean).join(" · ")}
+              </span>
+              {staff && v.href && (
+                <Link href={v.href} className="text-xs font-semibold text-peacock hover:underline print:hidden">
+                  Open booking
+                </Link>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

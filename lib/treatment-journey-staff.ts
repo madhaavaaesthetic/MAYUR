@@ -1,6 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { buildCourses, type JourneyConsultation, type JourneyPackage, type JourneyTreatment } from "@/lib/treatment-journey";
+import { buildCourses, type JourneyConsultation, type JourneyPackage, type JourneyTreatment, type JourneyUpcoming } from "@/lib/treatment-journey";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
@@ -10,7 +10,7 @@ type Db = Awaited<ReturnType<typeof createClient>>;
  * observations and links to each record.
  */
 export async function loadStaffJourney(supabase: Db, patientId: string, today: string) {
-  const [{ data: tx }, { data: consults }, { data: pkgs }, { data: parts }] = await Promise.all([
+  const [{ data: tx }, { data: consults }, { data: pkgs }, { data: parts }, { data: booked }] = await Promise.all([
     supabase
       .from("treatment_records")
       .select(
@@ -29,6 +29,14 @@ export async function loadStaffJourney(supabase: Db, patientId: string, today: s
       .eq("patient_id", patientId)
       .neq("status", "cancelled"),
     supabase.from("body_parts").select("id, name"),
+    supabase
+      .from("appointments")
+      .select("id, starts_at, type, status, branches(name), staff:staff_profiles!appointments_staff_id_fkey(full_name), appointment_services(services(name))")
+      .eq("patient_id", patientId)
+      .in("status", ["tentative", "scheduled", "confirmed", "checked_in", "engaged"])
+      .gte("ends_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(20),
   ]);
 
   const productIds = [...new Set((tx ?? []).flatMap((t) => ((t.products ?? []) as { product_id: string }[]).map((p) => p.product_id)))];
@@ -87,5 +95,16 @@ export async function loadStaffJourney(supabase: Db, patientId: string, today: s
     href: c.appointment_id ? `/appointments/${c.appointment_id}/consult` : undefined,
   }));
 
-  return { courses: buildCourses(treatments, packages, today), consultations };
+  const upcoming: JourneyUpcoming[] = (booked ?? []).map((a) => ({
+    id: a.id,
+    at: a.starts_at,
+    type: a.type,
+    status: a.status,
+    services: ((a.appointment_services ?? []) as { services: { name: string } | null }[]).map((s) => s.services?.name).filter((n): n is string => !!n),
+    clinic: (a.branches as { name: string } | null)?.name ?? "",
+    with: (a.staff as { full_name: string } | null)?.full_name ?? null,
+    href: `/appointments/${a.id}`,
+  }));
+
+  return { courses: buildCourses(treatments, packages, today), consultations, upcoming };
 }

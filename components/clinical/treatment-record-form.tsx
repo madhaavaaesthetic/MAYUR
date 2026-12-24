@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
@@ -64,6 +65,7 @@ export function TreatmentRecordForm({
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
 
   // The record being written is kept in this tab until it is saved (not the one-time code).
   const draft = useDraft(
@@ -120,6 +122,7 @@ export function TreatmentRecordForm({
         noFollowUpReason: followUp ? "" : noFollowUp,
         otp: otp.trim() || null,
         saveRecipe,
+        submitKey: submitKey.get(),
       }));
       if (res.error) {
         setError(res.error);

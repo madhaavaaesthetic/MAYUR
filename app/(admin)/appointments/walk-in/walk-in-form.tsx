@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { CheckCircle2, MessageSquareText, ShieldCheck, UserRound } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function WalkInForm({
   canBill: boolean;
 }) {
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
   const [error, setError] = useState<string | null>(null);
   // Step 1: mobile
   const [phone, setPhone] = useState("");
@@ -152,6 +154,7 @@ export function WalkInForm({
         serviceId: (visit === "procedure" ? procedureId : serviceId) || null,
         complaint: complaint.trim(),
         visit,
+        submitKey: submitKey.get(),
       });
       if (!res.appointmentId) return setError(res.error ?? "Couldn't register the walk-in.");
       setDone({

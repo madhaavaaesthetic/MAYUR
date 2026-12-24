@@ -7,8 +7,23 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 import { finishConsultation } from "./actions";
 
-/** "Finish visit" for the doctor: closes the consultation here, with or without a procedure. */
-export function FinishVisit({ appointmentId, status, saved, procedureOrdered }: { appointmentId: string; status: string; saved: boolean; procedureOrdered: boolean }) {
+/**
+ * "Finish visit" for the doctor: closes the consultation here, with or without a procedure. The wording
+ * follows the saved outcome: consultation only, treatment recommended (none booked yet), or procedure booked.
+ */
+export function FinishVisit({
+  appointmentId,
+  status,
+  saved,
+  procedureOrdered,
+  outcome,
+}: {
+  appointmentId: string;
+  status: string;
+  saved: boolean;
+  procedureOrdered: boolean;
+  outcome: "consult_only" | "treatment";
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -21,6 +36,8 @@ export function FinishVisit({ appointmentId, status, saved, procedureOrdered }: 
     );
   }
   if (!["scheduled", "confirmed", "checked_in", "engaged"].includes(status)) return null;
+
+  const consultOnly = !procedureOrdered && outcome === "consult_only";
 
   const finish = () =>
     start(async () => {
@@ -38,12 +55,14 @@ export function FinishVisit({ appointmentId, status, saved, procedureOrdered }: 
       <p className="mb-3 mt-1 text-sm text-text-muted">
         {procedureOrdered
           ? "The procedure has its own appointment and task. Finish this consultation so the patient can go to billing."
-          : "The patient doesn't have to take a procedure. If this was advice or medicines only, finish the visit here; reception can bill the consultation."}
+          : consultOnly
+            ? "Advice or medicines only: finish the visit here and reception can bill the consultation."
+            : "Treatment was recommended but nothing is booked from here yet. Prescribe it above to book it now, or finish the consultation and the patient can book the treatment later."}
       </p>
       {!saved && <p className="mb-3 text-xs text-text-muted">Save the consultation first.</p>}
       {error && <FormMessage>{error}</FormMessage>}
-      <Button type="button" size="sm" variant={procedureOrdered ? "secondary" : "primary"} onClick={finish} pending={pending} disabled={!saved}>
-        {pending ? "Finishing…" : procedureOrdered ? "Finish consultation" : "Finish — consultation only"}
+      <Button type="button" size="sm" variant={consultOnly ? "primary" : "secondary"} onClick={finish} pending={pending} disabled={!saved}>
+        {pending ? "Finishing…" : consultOnly ? "Finish — consultation only" : "Finish consultation"}
       </Button>
     </section>
   );

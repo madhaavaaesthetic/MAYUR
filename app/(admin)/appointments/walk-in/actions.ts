@@ -10,6 +10,7 @@ import { appUrl } from "@/lib/site";
 import { handOffProcedure } from "@/lib/procedure-handoff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { once } from "@/lib/once";
 import { zonedParts, zonedToday, zonedToUtcIso } from "@/lib/time";
 import { normalizeIndianPhone, uuidv7 } from "@/lib/utils";
 
@@ -134,7 +135,15 @@ export type WalkInInput = z.infer<typeof walkInInput>;
  * Step 2: register (or reuse) the patient, book a visit starting now with the doctor, check them in and tell
  * the doctor. Medical history is asked here because check-in needs it (Receptionist SOP 3.4).
  */
-export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string; appointmentId?: string; patient?: { id: string; code: string; name: string }; joinUrl?: string; verified?: boolean }> {
+type WalkInResult = { error?: string; appointmentId?: string; patient?: { id: string; code: string; name: string }; joinUrl?: string; verified?: boolean };
+
+/** Registers the walk-in once, even if the request arrives twice (see lib/once.ts). */
+export async function registerWalkIn(raw: WalkInInput & { submitKey?: string }): Promise<WalkInResult> {
+  const { submitKey, ...input } = raw;
+  return once("walkin.register", submitKey, input, () => saveWalkIn(input));
+}
+
+async function saveWalkIn(raw: WalkInInput): Promise<WalkInResult> {
   const parsed = walkInInput.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details." };
   const v = parsed.data;
@@ -241,7 +250,7 @@ export async function registerWalkIn(raw: WalkInInput): Promise<{ error?: string
     p_services: svc ? [{ service_id: svc.id, duration_minutes: minutes }] : [],
   };
   const { data: appointmentId, error: bookError } = await supabase.rpc("book_appointment", args as unknown as Parameters<typeof supabase.rpc<"book_appointment">>[1]);
-  if (bookError || !appointmentId) return { error: bookError?.code === "23514" || bookError?.code === "42501" ? bookError.message : "Registered the patient, but couldn't book the visit. Book it from the calendar." };
+  if (bookError || !appointmentId) return { error: ["23514", "42501", "23505"].includes(bookError?.code ?? "") ? bookError!.message : "Registered the patient, but couldn't book the visit. Book it from the calendar." };
   const { error: inError } = await supabase.from("appointments").update({ status: "checked_in" }).eq("id", appointmentId);
 
   // Procedure-only: the person doing it gets the task (usual products) and the patient the consent reminder.

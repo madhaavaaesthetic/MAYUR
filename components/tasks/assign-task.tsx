@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { useRouter } from "next/navigation";
 import { ClipboardPlus } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -63,6 +64,7 @@ export function AssignTask({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
 
   if (!open) {
     return (
@@ -95,8 +97,10 @@ export function AssignTask({
         consultationId,
         prescriptionId,
         packageSessionId,
+        submitKey: submitKey.get(),
       });
       if (res.error) return setError(res.error);
+      submitKey.renew();
       setOpen(false);
       setDone("Task sent. They've been notified.");
       router.refresh();

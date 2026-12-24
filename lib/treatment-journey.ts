@@ -39,6 +39,18 @@ export type JourneyConsultation = {
   href?: string;
 };
 
+/** A visit already booked and not yet done (shown on the chart as "Booked visits"). */
+export type JourneyUpcoming = {
+  id: string;
+  at: string;
+  type: string;
+  status: string;
+  services: string[];
+  clinic: string;
+  with: string | null;
+  href?: string;
+};
+
 export type JourneyPackage = {
   id: string;
   name: string;

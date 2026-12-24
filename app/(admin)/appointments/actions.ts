@@ -7,6 +7,7 @@ import { can, requireStaff } from "@/lib/auth/staff";
 import { availability } from "@/lib/scheduling";
 import { handOffProcedure } from "@/lib/procedure-handoff";
 import { createClient } from "@/lib/supabase/server";
+import { once } from "@/lib/once";
 import { zonedToUtcIso } from "@/lib/time";
 import { normalizeIndianPhone, uuidv7 } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ async function branchOf(branchId: string) {
 function friendly(error: { message: string; code?: string } | null, fallback: string) {
   if (!error) return fallback;
   if (/violates (check|row-level|exclusion)/.test(error.message)) return fallback;
-  if (error.code === "23514" || error.code === "42501") return error.message.replace(/^ERROR:\s*/i, "");
+  if (error.code === "23514" || error.code === "42501" || error.code === "23505") return error.message.replace(/^ERROR:\s*/i, "");
   return fallback;
 }
 
@@ -130,7 +131,13 @@ const bookingSchema = z
 
 export type BookingInput = z.infer<typeof bookingSchema>;
 
-export async function bookAppointment(input: BookingInput): Promise<{ error?: string }> {
+/** Books once, even if the request arrives twice (see lib/once.ts). */
+export async function bookAppointment(raw: BookingInput & { submitKey?: string }): Promise<{ error?: string }> {
+  const { submitKey, ...input } = raw;
+  return once("appointment.book", submitKey, input, () => saveBooking(input));
+}
+
+async function saveBooking(input: BookingInput): Promise<{ error?: string }> {
   const parsed = bookingSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the booking details." };
   const v = parsed.data;

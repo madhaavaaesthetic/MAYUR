@@ -1,7 +1,7 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { pendingConsents } from "@/lib/portal-consents";
+import { consentsDueFor } from "@/lib/portal-consents";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
@@ -51,7 +51,7 @@ export async function handOffProcedure(
 
   let consents: string[] = [];
   try {
-    consents = (await pendingConsents(input.patientId, input.businessId)).filter((c) => c.appointment?.id === input.appointmentId && !c.optional).map((c) => c.title);
+    consents = await consentsDueFor(input.patientId, input.businessId, { type: "procedure", serviceIds: input.serviceIds });
     if (consents.length) {
       await createAdminClient()
         .from("patient_notifications")

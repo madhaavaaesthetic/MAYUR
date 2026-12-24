@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, buttonClass, iconButtonClass } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select } from "@/components/ui/form";
@@ -53,6 +54,7 @@ export function PaymentPanel({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
   const methods = MANUAL_METHODS.filter((m) => (m !== "wallet" || invoiceId) && (m !== "emi" || (invoiceId && canEmi)));
 
   const amounts = splits.map((s) => rupeesToPaise(s.amount));
@@ -101,8 +103,10 @@ export function PaymentPanel({
                 notes: emi.notes.trim(),
               }
             : null,
+        submitKey: submitKey.get(),
       });
       if (res.error) return setError(res.error);
+      submitKey.renew();
       setDone(`Payment saved · receipt ${res.receipt}${emiIndex >= 0 ? " · EMI plan recorded" : ""}`);
       setSplits([{ key: ++n, method: "cash", amount: "", txnRef: "" }]);
       setEmi(blankEmi());

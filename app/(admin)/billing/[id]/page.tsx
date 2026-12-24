@@ -22,10 +22,10 @@ import { PaymentPanel } from "../payment-panel";
 export const metadata: Metadata = { title: "Invoice" };
 
 
-export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pay?: string; edited?: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pay?: string; edited?: string; dup?: string }> }) {
   const ctx = await requirePermission("billing", "view");
   const { id } = await params;
-  const { pay, edited } = await searchParams;
+  const { pay, edited, dup } = await searchParams;
   const supabase = await createClient();
 
   const doc = await loadInvoiceDoc(supabase, id);
@@ -57,6 +57,11 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         {edited === "1" && (
           <p role="status" className="mb-4 rounded-[var(--radius-control)] bg-status-completed-tint px-4 py-2.5 text-sm text-status-completed print:hidden">
             Changes saved. The previous version is kept in the edit history.
+          </p>
+        )}
+        {dup === "1" && (
+          <p role="status" className="mb-4 rounded-[var(--radius-control)] bg-primary-tint px-4 py-2.5 text-sm text-text print:hidden">
+            This bill had already been saved, so it wasn&apos;t saved again. This is the one on record.
           </p>
         )}
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4 print:hidden">

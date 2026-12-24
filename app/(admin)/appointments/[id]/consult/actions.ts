@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { staffAtBranch } from "@/lib/branch-staff";
-import { pendingConsents } from "@/lib/portal-consents";
+import { consentsDueFor } from "@/lib/portal-consents";
+import { once } from "@/lib/once";
 import { availability } from "@/lib/scheduling";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,13 @@ export type ProcedureOrderResult = { error?: string; appointmentId?: string; con
  * clinic, hands them a task carrying the products to use, and puts the consent forms into the patient's
  * portal (the portal derives them from the booked procedure).
  */
-export async function orderProcedure(raw: ProcedureOrderInput): Promise<ProcedureOrderResult> {
+/** Books the prescribed procedure once, even if the request arrives twice (see lib/once.ts). */
+export async function orderProcedure(raw: ProcedureOrderInput & { submitKey?: string }): Promise<ProcedureOrderResult> {
+  const { submitKey, ...input } = raw;
+  return once("procedure.order", submitKey, input, () => saveProcedureOrder(input));
+}
+
+async function saveProcedureOrder(raw: ProcedureOrderInput): Promise<ProcedureOrderResult> {
   const ctx = await requireStaff();
   if (!can(ctx, "clinical", "create")) return { error: "Only clinical staff can prescribe a procedure." };
   const parsed = orderInput.safeParse(raw);
@@ -95,7 +102,7 @@ export async function orderProcedure(raw: ProcedureOrderInput): Promise<Procedur
   };
   const { data: appointmentId, error: bookError } = await supabase.rpc("book_appointment", args as unknown as Parameters<typeof supabase.rpc<"book_appointment">>[1]);
   if (bookError || !appointmentId) {
-    return { error: bookError && ["23514", "42501", "P0001", "23P01"].includes(bookError.code ?? "") ? bookError.message : "Couldn't book the procedure. Please try again." };
+    return { error: bookError && ["23514", "42501", "P0001", "23P01", "23505"].includes(bookError.code ?? "") ? bookError.message : "Couldn't book the procedure. Please try again." };
   }
 
   // Prescribed for today: the patient is already here, so they go straight into the technician's queue.
@@ -124,7 +131,7 @@ export async function orderProcedure(raw: ProcedureOrderInput): Promise<Procedur
   // Consent forms for this procedure now show in the portal; tell the patient so they can read them first.
   let consents: string[] = [];
   try {
-    consents = (await pendingConsents(visit.patient_id, ctx.staff.businessId)).filter((c) => c.appointment?.id === appointmentId && !c.optional).map((c) => c.title);
+    consents = await consentsDueFor(visit.patient_id, ctx.staff.businessId, { type: "procedure", serviceIds: [svc.id] });
     if (consents.length) {
       await createAdminClient()
         .from("patient_notifications")

@@ -9751,6 +9751,9 @@ export type Database = {
       }
       my_pending_sop: { Args: never; Returns: string }
       my_workday: { Args: { p_branch: string | null; p_operator: boolean }; Returns: Json }
+      claim_submission: { Args: { p_key: string; p_scope: string; p_fingerprint: string }; Returns: Json }
+      finish_submission: { Args: { p_key: string; p_result: Json }; Returns: undefined }
+      release_submission: { Args: { p_key: string }; Returns: undefined }
       portal_treatment_journey: { Args: never; Returns: Json }
       patient_data_export: { Args: { p_patient: string }; Returns: Json }
       leave_balances: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input, Select } from "@/components/ui/form";
 import { rupeesToPaise } from "@/lib/money";
@@ -14,6 +15,7 @@ export function WalletAdjust({ patientId }: { patientId: string }) {
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
 
   if (!open) {
     return (
@@ -45,8 +47,9 @@ export function WalletAdjust({ patientId }: { patientId: string }) {
           disabled={!valid || pending}
           onClick={() =>
             start(async () => {
-              const res = await adjustWallet(patientId, dir === "credit" ? paise! : -paise!, reason);
+              const res = await adjustWallet(patientId, dir === "credit" ? paise! : -paise!, reason, submitKey.get());
               if (res.error) return setMsg({ tone: "error", text: res.error });
+              submitKey.renew();
               setMsg({ tone: "success", text: "Wallet updated." });
               setAmount("");
               setReason("");

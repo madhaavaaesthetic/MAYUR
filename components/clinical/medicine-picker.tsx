@@ -91,7 +91,7 @@ export function MedicinePicker({
         aria-autocomplete="list"
       />
       {showList && (
-        <ul role="listbox" className="absolute left-0 z-20 mt-1 max-h-72 w-full min-w-[18rem] overflow-auto rounded-[var(--radius-control)] border border-border bg-surface shadow-[var(--shadow-pop)]">
+        <ul role="listbox" className="absolute left-0 z-20 mt-1 max-h-80 w-max min-w-full max-w-[min(32rem,calc(100vw-2.5rem))] overflow-auto rounded-[var(--radius-control)] border border-border bg-surface shadow-[var(--shadow-pop)]">
           {rows.map((row, i) => (
             <li key={row.kind === "med" ? row.m.id : "typed"} role="option" aria-selected={i === active}>
               <button
@@ -105,11 +105,11 @@ export function MedicinePicker({
                   <>
                     <Pill className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                     <span className="min-w-0">
-                      <span className="block truncate font-semibold text-text">
+                      <span className="block break-words font-semibold text-text">
                         {row.m.name}
                         {row.m.strength ? ` ${row.m.strength}` : ""}
                       </span>
-                      <span className="block truncate text-xs text-text-muted">{[row.m.generic, row.m.unit].filter(Boolean).join(" · ")}</span>
+                      <span className="block break-words text-xs text-text-muted">{[row.m.generic, row.m.unit].filter(Boolean).join(" · ")}</span>
                     </span>
                   </>
                 ) : (

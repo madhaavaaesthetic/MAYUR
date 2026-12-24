@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { consentApplies } from "@/lib/consent-rules";
 
 export type PendingConsent = {
   id: string;
@@ -64,4 +65,20 @@ export async function pendingConsents(patientId: string, businessId: string): Pr
     });
   }
   return out;
+}
+
+/**
+ * Required consent forms the patient hasn't signed yet for one particular visit (by its type and services),
+ * whatever else is booked. pendingConsents attaches each form to the first upcoming visit it fits, so a
+ * patient with an earlier procedure booked would otherwise show nothing pending for the new one.
+ * Photo consent is optional and not counted.
+ */
+export async function consentsDueFor(patientId: string, businessId: string, visit: { type: string; serviceIds: string[] }): Promise<string[]> {
+  const db = createAdminClient();
+  const [{ data: docs }, { data: signed }] = await Promise.all([
+    db.from("consent_documents").select("id, kind, title, service_id").eq("business_id", businessId).eq("status", "published").order("kind"),
+    db.from("consent_acceptances").select("consent_document_id").eq("patient_id", patientId),
+  ]);
+  const done = new Set((signed ?? []).map((s) => s.consent_document_id));
+  return (docs ?? []).filter((d) => !done.has(d.id) && consentApplies(d, visit)).map((d) => d.title);
 }

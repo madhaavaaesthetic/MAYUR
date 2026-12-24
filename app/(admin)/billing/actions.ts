@@ -10,6 +10,7 @@ import { invoicePayload, type DraftLine } from "@/lib/invoice";
 import { createPaymentLink, razorpayConfigured, RazorpayError } from "@/lib/integrations/razorpay";
 import { activateInvoicePackages } from "@/lib/package-activation";
 import { createClient } from "@/lib/supabase/server";
+import { once } from "@/lib/once";
 
 const uuid = z.string().uuid();
 
@@ -89,7 +90,13 @@ async function billingSettings() {
   return { roundToRupee: data?.value !== false };
 }
 
-export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string }> {
+/** Saves a new invoice once, even if the request arrives twice (see lib/once.ts). */
+export async function createInvoice(raw: InvoiceInput & { submitKey?: string }): Promise<{ error?: string }> {
+  const { submitKey, ...input } = raw;
+  return once("invoice.create", submitKey, input, () => saveNewInvoice(input));
+}
+
+async function saveNewInvoice(raw: InvoiceInput): Promise<{ error?: string }> {
   const ctx = await requireStaff();
   if (!can(ctx, "billing", "create")) return { error: "You don't have permission to create invoices." };
   const parsed = invoiceInput.safeParse(raw);
@@ -117,6 +124,8 @@ export async function createInvoice(raw: InvoiceInput): Promise<{ error?: string
 
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("create_invoice", { p_header: payload.p_header, p_items: payload.p_items });
+  // The same bill was saved moments ago (double click, or someone else billing the same visit): open that one.
+  if (error?.code === "23505" && error.hint?.startsWith("duplicate_invoice:")) redirect(`/billing/${error.hint.slice("duplicate_invoice:".length)}?dup=1`);
   if (error || !id) return { error: friendly(error, "Couldn't save the invoice.") };
 
   // Pharmacy: dispensing a prescription links the invoice to it (and closes any dispense task).
@@ -178,7 +187,22 @@ const emiInput = z.object({
   notes: z.string().trim().max(300),
 });
 
-export async function recordPayment(raw: {
+type PaymentInput = {
+  branchId: string;
+  patientId: string;
+  invoiceId: string | null;
+  splits: { method: string; amountPaise: number; txnRef: string | null }[];
+  notes: string | null;
+  emi?: z.input<typeof emiInput> | null;
+};
+
+/** Records a payment once, even if the request arrives twice. */
+export async function recordPayment(raw: PaymentInput & { submitKey?: string }): Promise<{ error?: string; receipt?: string }> {
+  const { submitKey, ...input } = raw;
+  return once("payment.record", submitKey, input, () => savePayment(input));
+}
+
+async function savePayment(raw: {
   branchId: string;
   patientId: string;
   invoiceId: string | null;
@@ -266,7 +290,11 @@ export async function voidInvoice(invoiceId: string, reason: string): Promise<{ 
 }
 
 /** Credit note for part or all of an invoice; GST split by lib/gst.ts in proportion to what's left. */
-export async function createCreditNote(invoiceId: string, amountPaise: number, reason: string): Promise<{ error?: string; id?: string }> {
+export async function createCreditNote(invoiceId: string, amountPaise: number, reason: string, submitKey?: string): Promise<{ error?: string; id?: string }> {
+  return once("credit_note.create", submitKey, { invoiceId, amountPaise, reason }, () => saveCreditNote(invoiceId, amountPaise, reason));
+}
+
+async function saveCreditNote(invoiceId: string, amountPaise: number, reason: string): Promise<{ error?: string; id?: string }> {
   const ctx = await requireStaff();
   if (!can(ctx, "billing", "refund")) return { error: "Only a manager can issue credit notes." };
   if (!reason.trim()) return { error: "Give a reason." };
@@ -366,7 +394,11 @@ export async function closeDay(branchId: string, day: string): Promise<{ error?:
   return {};
 }
 
-export async function adjustWallet(patientId: string, amountPaise: number, remarks: string): Promise<{ error?: string }> {
+export async function adjustWallet(patientId: string, amountPaise: number, remarks: string, submitKey?: string): Promise<{ error?: string }> {
+  return once("wallet.adjust", submitKey, { patientId, amountPaise, remarks }, () => saveWalletAdjustment(patientId, amountPaise, remarks));
+}
+
+async function saveWalletAdjustment(patientId: string, amountPaise: number, remarks: string): Promise<{ error?: string }> {
   const ctx = await requireStaff();
   if (!can(ctx, "billing", "approve")) return { error: "Only a manager can adjust wallets." };
   if (!Number.isSafeInteger(amountPaise) || amountPaise === 0) return { error: "Enter an amount." };

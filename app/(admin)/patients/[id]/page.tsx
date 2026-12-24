@@ -900,7 +900,7 @@ export default async function PatientPage({
             </div>
             <PrintButton label="Print chart" />
           </div>
-          <TreatmentChart courses={journey.courses} consultations={journey.consultations} audience="staff" today={chartToday} />
+          <TreatmentChart courses={journey.courses} consultations={journey.consultations} upcoming={journey.upcoming} audience="staff" today={chartToday} />
         </section>
       )}
 

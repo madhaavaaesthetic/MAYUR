@@ -5,6 +5,7 @@ import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { cleanConsultationData, rxItem, type FieldSpec } from "@/lib/clinical";
 import { createClient } from "@/lib/supabase/server";
+import { once } from "@/lib/once";
 import { consultOutcomeOf, consultStepsFor, sopError } from "@/config/sop";
 
 const uuid = z.string().uuid();
@@ -30,6 +31,11 @@ export type ConsultationInput = z.infer<typeof input>;
  * Returns the prescription id so the caller can open the printable Rx.
  */
 export async function saveConsultation(raw: ConsultationInput): Promise<{ error?: string; prescriptionId?: string | null }> {
+  // No form key: edits are saved again on purpose; only an identical copy sent while saving is held back.
+  return once("consultation.save", null, raw, () => writeConsultation(raw));
+}
+
+async function writeConsultation(raw: ConsultationInput): Promise<{ error?: string; prescriptionId?: string | null }> {
   const ctx = await requireStaff();
   if (!can(ctx, "clinical", "create")) return { error: "Only doctors can write consultations." };
   const parsed = input.safeParse(raw);

@@ -178,6 +178,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
           status={a.status}
           saved={!!consult?.id}
           procedureOrdered={thisVisitTasks.some((t) => t.kind === "procedure" && t.status !== "cancelled")}
+          outcome={consultOutcomeOf(consult?.sop as Record<string, unknown> | null)}
         />
       )}
 

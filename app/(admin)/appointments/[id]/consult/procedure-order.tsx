@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { useRouter } from "next/navigation";
 import { Plus, Stethoscope, X } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -48,6 +49,7 @@ export function ProcedureOrder({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ when: string; who: string; consents: string[] } | null>(null);
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
 
   const service = services.find((s) => s.id === serviceId) ?? null;
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -81,8 +83,10 @@ export function ProcedureOrder({
         staffId,
         products: chosen.map((l) => ({ productId: l.productId, qty: Number(l.qty) })),
         instructions,
+        submitKey: submitKey.get(),
       });
       if (!res.appointmentId) return setError(res.error ?? "Couldn't prescribe the procedure.");
+      submitKey.renew();
       if (res.error) setError(res.error);
       setDone({ when: `${slot.date} ${formatSlotTime(slot.start)}`, who: performers.find((p) => p.id === staffId)?.name ?? "", consents: res.consents ?? [] });
       setOpen(false);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { OtpServiceError, validateOtp } from "@/lib/integrations/twofactor";
 import { createClient } from "@/lib/supabase/server";
+import { once } from "@/lib/once";
 import { TREATMENT_SAFETY_STEPS, sopError } from "@/config/sop";
 
 const uuid = z.string().uuid();
@@ -38,7 +39,13 @@ const input = z
 export type TreatmentInput = z.infer<typeof input>;
 
 /** Saves a treatment record (SOP 4.4) through record_treatment, which also moves stock, completes the session / task and books the follow-up task. */
-export async function recordTreatment(raw: TreatmentInput): Promise<{ error?: string; id?: string }> {
+/** Saves the treatment record once (it also takes stock), even if the request arrives twice. */
+export async function recordTreatment(raw: TreatmentInput & { submitKey?: string }): Promise<{ error?: string; id?: string }> {
+  const { submitKey, ...input } = raw;
+  return once("treatment.record", submitKey, input, () => saveTreatment(input as TreatmentInput));
+}
+
+async function saveTreatment(raw: TreatmentInput): Promise<{ error?: string; id?: string }> {
   const ctx = await requireStaff();
   if (!can(ctx, "clinical", "treat")) return { error: "Only doctors, therapists and technicians record treatments." };
   const parsed = input.safeParse(raw);

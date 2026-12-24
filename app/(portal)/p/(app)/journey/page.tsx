@@ -3,7 +3,7 @@ import { TreatmentChart } from "@/components/clinical/treatment-chart";
 import { PrintButton } from "@/components/ui/print-button";
 import { requirePatient } from "@/lib/portal";
 import { zonedToday } from "@/lib/time";
-import { buildCourses, type JourneyConsultation, type JourneyPackage, type JourneyTreatment } from "@/lib/treatment-journey";
+import { buildCourses, type JourneyConsultation, type JourneyPackage, type JourneyTreatment, type JourneyUpcoming } from "@/lib/treatment-journey";
 
 export const metadata: Metadata = { title: "My treatment chart" };
 
@@ -14,6 +14,7 @@ type Row = {
     package_instance_id: string | null; package_name: string | null; session_seq: number | null; package_total: number | null;
   }[];
   consultations: { id: string; at: string; doctor: string | null; clinic: string; diagnosis: string[]; advice: string | null; follow_up: string | null }[];
+  upcoming?: { id: string; at: string; type: string; status: string; services: string[]; clinic: string; with: string | null }[];
   packages: { id: string; name: string; status: string; total: number; start_date: string | null; valid_till: string | null; sessions: { seq: number; name: string; planned_date: string | null; status: string; completed_at: string | null }[] }[];
 };
 
@@ -33,6 +34,7 @@ export default async function JourneyPage() {
     id: p.id, name: p.name, status: p.status, total: p.total, startDate: p.start_date, validTill: p.valid_till,
     sessions: p.sessions.map((s) => ({ seq: s.seq, name: s.name, plannedDate: s.planned_date, status: s.status, completedAt: s.completed_at })),
   }));
+  const upcoming: JourneyUpcoming[] = (row.upcoming ?? []).map((u) => ({ id: u.id, at: u.at, type: u.type, status: u.status, services: u.services ?? [], clinic: u.clinic, with: u.with }));
   const consultations: JourneyConsultation[] = row.consultations.map((c) => ({
     id: c.id, at: c.at, doctor: c.doctor, clinic: c.clinic, diagnosis: c.diagnosis ?? [], advice: c.advice, followUp: c.follow_up,
   }));
@@ -46,7 +48,7 @@ export default async function JourneyPage() {
         </div>
         <PrintButton label="Print / save as PDF" />
       </div>
-      <TreatmentChart courses={buildCourses(treatments, packages, today)} consultations={consultations} audience="patient" today={today} />
+      <TreatmentChart courses={buildCourses(treatments, packages, today)} consultations={consultations} upcoming={upcoming} audience="patient" today={today} />
     </>
   );
 }

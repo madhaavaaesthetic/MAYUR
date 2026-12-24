@@ -5,6 +5,7 @@ import { z } from "zod";
 import { TASK_KINDS, TASK_ROLES } from "@/config/tasks";
 import { can, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
+import { once } from "@/lib/once";
 
 const uuid = z.string().uuid();
 
@@ -38,7 +39,13 @@ const createInput = z
   .refine((v) => v.assignedStaffId || v.assignedRole, { message: "Choose who should do this" });
 export type CreateTaskInput = z.infer<typeof createInput>;
 
-export async function createTask(raw: CreateTaskInput): Promise<{ error?: string; id?: string }> {
+/** Creates the task once, even if the request arrives twice. */
+export async function createTask(raw: CreateTaskInput & { submitKey?: string }): Promise<{ error?: string; id?: string }> {
+  const { submitKey, ...input } = raw;
+  return once("task.create", submitKey, input, () => saveTask(input as CreateTaskInput));
+}
+
+async function saveTask(raw: CreateTaskInput): Promise<{ error?: string; id?: string }> {
   const ctx = await requireStaff();
   if (!can(ctx, "tasks", "create")) return { error: "You can't assign tasks." };
   const parsed = createInput.safeParse(raw);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -117,6 +118,7 @@ export function InvoiceBuilder(props: {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
+  const submitKey = useSubmitKey();
 
   // Unsent bill kept in this tab: leaving for the patient page or another screen and coming back
   // (or a reload) brings it back. Dropped once the bill is created or saved.
@@ -218,6 +220,7 @@ export function InvoiceBuilder(props: {
         prescriptionId: props.prescriptionId ?? null,
         quotationId: props.quotationId ?? null,
         shopOrderId: props.shopOrderId ?? null,
+        submitKey: submitKey.get(),
       }));
       if (res?.error) setError(res.error);
     });

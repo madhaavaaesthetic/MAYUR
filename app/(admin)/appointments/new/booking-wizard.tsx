@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { Check, Search, UserPlus } from "lucide-react";
 import { DraftNotice, sendWithDraft, useDraft } from "@/components/drafts";
 import { Button } from "@/components/ui/button";
@@ -67,11 +68,12 @@ export function BookingWizard({
   const [roomId, setRoomId] = useState<string | null>(null);
   const [slot, setSlot] = useState<SlotValue>(null);
   const [status, setStatus] = useState<"confirmed" | "scheduled" | "tentative">("confirmed");
-  const [source, setSource] = useState<"staff" | "phone" | "whatsapp" | "walk_in" | "website">("walk_in");
+  const [source, setSource] = useState<"staff" | "phone" | "whatsapp" | "walk_in" | "website">("staff");
   const [notes, setNotes] = useState("");
   const [billNow, setBillNow] = useState(false);
   const [error, setError] = useState("");
   const [submitting, startSubmit] = useTransition();
+  const submitKey = useSubmitKey();
 
   // Half-made booking kept in this tab (per branch, patient and package session), so checking the
   // calendar or the patient's file and coming back doesn't start it over.
@@ -140,6 +142,7 @@ export function BookingWizard({
         procedureTask: procedureOnly,
         packageSessionId: packageSession?.id ?? null,
         billNow: billNow && !guest,
+        submitKey: submitKey.get(),
       }));
       if (res?.error) setError(res.error);
     });
@@ -300,11 +303,11 @@ export function BookingWizard({
               <div className="flex flex-col gap-4">
                 <Field label="Booked via" htmlFor="source">
                   <Select id="source" value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
-                    <option value="walk_in">Walk-in</option>
+                    <option value="staff">At the desk (staff)</option>
                     <option value="phone">Phone call</option>
                     <option value="whatsapp">WhatsApp</option>
+                    <option value="walk_in">Walk-in</option>
                     <option value="website">Website</option>
-                    <option value="staff">Staff (other)</option>
                   </Select>
                 </Field>
                 <Field label="Notes" htmlFor="notes">

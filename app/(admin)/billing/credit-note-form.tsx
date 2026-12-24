@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useSubmitKey } from "@/components/use-submit-key";
 import { useRouter } from "next/navigation";
 import { Button, buttonClass } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/form";
@@ -15,6 +16,7 @@ export function CreditNoteForm({ invoiceId, creditablePaise, balancePaise }: { i
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const submitKey = useSubmitKey();
 
   if (!open) {
     return (
@@ -57,8 +59,9 @@ export function CreditNoteForm({ invoiceId, creditablePaise, balancePaise }: { i
           onClick={() =>
             start(async () => {
               setError(null);
-              const res = await createCreditNote(invoiceId, paise!, reason);
+              const res = await createCreditNote(invoiceId, paise!, reason, submitKey.get());
               if (res.error) return setError(res.error);
+              submitKey.renew();
               setOpen(false);
               setReason("");
               if (res.id) router.push(`/billing/credit-notes/${res.id}`);
