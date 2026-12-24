@@ -157,6 +157,7 @@ export function WalkInForm({
         submitKey: submitKey.get(),
       });
       if (!res.appointmentId) return setError(res.error ?? "Couldn't register the walk-in.");
+      submitKey.renew(); // "Next walk-in" is a new registration, not a repeat of this one
       setDone({
         appointmentId: res.appointmentId,
         patient: res.patient!,

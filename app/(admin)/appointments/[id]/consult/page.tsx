@@ -74,7 +74,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
   let order: { services: OrderService[]; products: { id: string; name: string; unit: string | null; onHand: number }[]; today: string } | null = null;
   if (canOrder) {
     const [{ data: oSvc }, { data: oPrices }, { data: oRecipes }, { data: oProducts }, { data: oLevels }, { data: oBranch }] = await Promise.all([
-      supabase.from("services").select("id, name, duration_minutes, service_categories(name, sort)").eq("is_active", true).order("name"),
+      supabase.from("services").select("id, code, name, duration_minutes, service_categories(name, sort)").eq("is_active", true).order("name"),
       supabase.from("service_branch_prices").select("service_id").eq("branch_id", a.branch_id).eq("is_available", true),
       supabase.from("consumption_recipes").select("service_id, items"),
       supabase.from("products").select("id, name, unit").eq("is_active", true).order("name"),
@@ -87,7 +87,7 @@ export default async function ConsultPage({ params }: { params: Promise<{ id: st
     order = {
       today: zonedToday(oBranch?.timezone ?? "Asia/Kolkata"),
       services: (oSvc ?? [])
-        .filter((s) => priced.has(s.id))
+        .filter((s) => priced.has(s.id) && s.code !== "CONSULT") // a consultation isn't a procedure
         .map((s) => {
           const cat = s.service_categories as { name: string; sort: number } | null;
           return { id: s.id, name: s.name, category: cat?.name ?? "Other", sort: cat?.sort ?? 99, minutes: s.duration_minutes ?? 30, recipe: recipeOf.get(s.id) ?? [] };

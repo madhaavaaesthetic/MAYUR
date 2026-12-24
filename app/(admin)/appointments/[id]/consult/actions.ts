@@ -67,8 +67,9 @@ async function saveProcedureOrder(raw: ProcedureOrderInput): Promise<ProcedureOr
     return { error: CONSULT_ONLY_BLOCK };
   }
 
-  const { data: svc } = await supabase.from("services").select("id, name, duration_minutes, is_active").eq("id", v.serviceId).maybeSingle();
+  const { data: svc } = await supabase.from("services").select("id, code, name, duration_minutes, is_active").eq("id", v.serviceId).maybeSingle();
   if (!svc?.is_active) return { error: "That treatment isn't offered any more." };
+  if (svc.code === "CONSULT") return { error: "Choose a procedure, not a consultation." };
   const minutes = Math.min(480, Math.max(10, svc.duration_minutes ?? 30));
 
   // Same slot check as the booking wizard: the technician may have been booked since the form loaded.
