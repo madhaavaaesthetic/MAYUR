@@ -1,5 +1,5 @@
 import { isFailure, redirectTarget } from "@/lib/once-shared";
-import { consentApplies } from "@/lib/consent-rules";
+import { CONSENT_VISIT_STATUSES, consentApplies, consentVisitCutoff } from "@/lib/consent-rules";
 
 let pass = 0, fail = 0;
 const eq = (label: string, got: unknown, want: unknown) => {
@@ -34,5 +34,7 @@ eq("procedure form not for a consultation booked against that treatment", consen
 eq("treatment consent not for a consultation booked against a treatment", consentApplies({ kind: "treatment", service_id: null }, { type: "consultation", serviceIds: ["svc-laser"] }), false);
 eq("general form still for a consultation", consentApplies({ kind: "general", service_id: null }, { type: "consultation", serviceIds: [] }), true);
 
+eq("an in-progress visit still collects consent", (CONSENT_VISIT_STATUSES as readonly string[]).includes("engaged"), true);
+eq("consent window reaches 12h back", consentVisitCutoff(Date.UTC(2026, 11, 26, 12)), "2026-12-26T00:00:00.000Z");
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

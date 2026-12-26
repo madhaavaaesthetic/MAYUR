@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { consentApplies } from "@/lib/consent-rules";
+import { CONSENT_VISIT_STATUSES, consentApplies, consentVisitCutoff } from "@/lib/consent-rules";
 
 export type PendingConsent = {
   id: string;
@@ -27,8 +27,8 @@ export async function pendingConsents(patientId: string, businessId: string): Pr
       .from("appointments")
       .select("id, starts_at, branch_id, type, appointment_services(service_id, services(name))")
       .eq("patient_id", patientId)
-      .in("status", ["scheduled", "confirmed", "checked_in"])
-      .gte("ends_at", new Date().toISOString())
+      .in("status", [...CONSENT_VISIT_STATUSES])
+      .gte("ends_at", consentVisitCutoff())
       .order("starts_at")
       .limit(10),
   ]);

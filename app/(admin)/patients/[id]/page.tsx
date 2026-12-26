@@ -18,7 +18,7 @@ import { AlertNote } from "@/components/clinical/alert-note";
 import { MedicalHistoryCard } from "@/components/clinical/medical-history";
 import type { MedicalHistory } from "@/config/sop";
 import { ConsentCapture } from "@/components/clinical/consent-capture";
-import { consentApplies } from "@/lib/consent-rules";
+import { CONSENT_VISIT_STATUSES, consentApplies, consentVisitCutoff } from "@/lib/consent-rules";
 import { SignatureView } from "@/components/clinical/signature-pad";
 import { CONSENT_KINDS, CONSENT_LANGS, CONSENT_METHODS, SIGNER_RELATIONS, type ConsentKind } from "@/config/consents";
 import { PhotoGallery } from "@/components/clinical/photo-gallery";
@@ -238,8 +238,8 @@ export default async function PatientPage({
                 .from("appointments")
                 .select("id, starts_at, type, appointment_services(service_id, services(name))")
                 .eq("patient_id", p.id)
-                .in("status", ["scheduled", "confirmed", "checked_in", "engaged"])
-                .gte("ends_at", new Date(Date.now() - 12 * 3600_000).toISOString())
+                .in("status", [...CONSENT_VISIT_STATUSES])
+                .gte("ends_at", consentVisitCutoff())
                 .order("starts_at")
                 .limit(20)
             : Promise.resolve({ data: [] }),
@@ -271,7 +271,7 @@ export default async function PatientPage({
   otherDocs.sort(byForm);
   const visitNote = (v: OpenVisit) => `For the visit on ${formatDateTime(v.startsAt)}${v.services.length ? ` · ${v.services.join(", ")}` : ""}`;
   /** One form row. "required": needed for a booked visit; "optional": photo consent; "other": not needed now, no red badge. */
-  const consentRow = (d: ConsentDoc, note: string | null, tone: "required" | "optional" | "other") => {
+  const consentRow = (d: ConsentDoc, note: string | null, tone: "required" | "optional" | "other", visitId: string | null = null) => {
     const signedCurrent = signedDocIds.has(d.id);
     const signedOlder =
       !signedCurrent &&
@@ -308,6 +308,7 @@ export default async function PatientPage({
             patientName={p.full_name}
             branchId={ctx.activeBranch?.id ?? p.registered_branch_id}
             hasPhone={!!p.phone}
+            appointmentId={visitId}
             label={signedOlder ? "Re-sign" : "Capture"}
           />
         )}
@@ -570,7 +571,7 @@ export default async function PatientPage({
             eyebrow="Private clinical photos. Hidden from the patient unless marked visible."
             actions={
               can(ctx, "photos", "create") && (
-                <PhotoUpload businessId={p.business_id} patientId={p.id} branchId={ctx.activeBranch?.id ?? p.registered_branch_id} blockedReason={photoBlocked} />
+                <PhotoUpload businessId={p.business_id} patientId={p.id} branchId={ctx.activeBranch?.id ?? p.registered_branch_id} blockedReason={photoBlocked} blockedHref={photoBlocked ? `/patients/${p.id}?tab=consents` : null} />
               )
             }
           />
@@ -593,7 +594,7 @@ export default async function PatientPage({
             {consentData.docs.length ? (
               <>
                 {neededDocs.length ? (
-                  <ul className="divide-y divide-border">{neededDocs.map(({ doc, visit }) => consentRow(doc, visitNote(visit), "required"))}</ul>
+                  <ul className="divide-y divide-border">{neededDocs.map(({ doc, visit }) => consentRow(doc, visitNote(visit), "required", visit.id))}</ul>
                 ) : (
                   <p className="px-5 py-4 text-sm text-text-muted">
                     No forms needed right now. When the patient is booked for a procedure, the forms for it show here and go to their portal.

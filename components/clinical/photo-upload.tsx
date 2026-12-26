@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
+import Link from "@/components/ui/link";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select } from "@/components/ui/form";
 import { createClient } from "@/lib/supabase/client";
@@ -32,6 +33,7 @@ export function PhotoUpload({
   appointmentId = null,
   onUploaded,
   blockedReason = null,
+  blockedHref = null,
 }: {
   businessId: string;
   patientId: string;
@@ -40,6 +42,8 @@ export function PhotoUpload({
   onUploaded?: (photo: { id: string; path: string }) => void;
   /** Set when a published photo consent exists and this patient hasn't signed the current version. */
   blockedReason?: string | null;
+  /** Where staff fix the block (e.g. the Consents tab), shown as a link under the reason. */
+  blockedHref?: string | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -51,7 +55,17 @@ export function PhotoUpload({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  if (blockedReason) return <span className="max-w-xs text-right text-xs text-status-no-show">{blockedReason}</span>;
+  if (blockedReason)
+    return (
+      <span className="flex max-w-xs flex-col items-end gap-1 text-right text-xs text-status-no-show">
+        {blockedReason}
+        {blockedHref && (
+          <Link href={blockedHref} className="font-semibold text-peacock hover:underline">
+            Capture photo consent →
+          </Link>
+        )}
+      </span>
+    );
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "sm")}>
