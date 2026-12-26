@@ -18,6 +18,7 @@ import { AlertNote } from "@/components/clinical/alert-note";
 import { MedicalHistoryCard } from "@/components/clinical/medical-history";
 import type { MedicalHistory } from "@/config/sop";
 import { ConsentCapture } from "@/components/clinical/consent-capture";
+import { consentApplies } from "@/lib/consent-rules";
 import { SignatureView } from "@/components/clinical/signature-pad";
 import { CONSENT_KINDS, CONSENT_LANGS, CONSENT_METHODS, SIGNER_RELATIONS, type ConsentKind } from "@/config/consents";
 import { PhotoGallery } from "@/components/clinical/photo-gallery";
@@ -224,16 +225,90 @@ export default async function PatientPage({
   const consentData =
     current.key === "consents" || current.key === "photos"
       ? await Promise.all([
-          supabase.from("consent_documents").select("id, kind, title, body, version, lang, services(name)").eq("status", "published").order("kind"),
+          supabase.from("consent_documents").select("id, kind, title, body, version, lang, service_id, services(name)").eq("status", "published").order("kind"),
           supabase
             .from("consent_acceptances")
             .select("id, method, evidence, signer_name, signer_relation, accepted_at, consent_document_id, consent_documents(title, version, status, kind), captured:staff_profiles!consent_acceptances_captured_by_fkey(full_name), branches(code)")
             .eq("patient_id", p.id)
             .order("accepted_at", { ascending: false })
             .limit(100),
-        ]).then(([d, a]) => ({ docs: d.data ?? [], acceptances: a.data ?? [] }))
+          // Open visits decide which forms are needed (same rule as the patient portal).
+          current.key === "consents"
+            ? supabase
+                .from("appointments")
+                .select("id, starts_at, type, appointment_services(service_id, services(name))")
+                .eq("patient_id", p.id)
+                .in("status", ["scheduled", "confirmed", "checked_in", "engaged"])
+                .gte("ends_at", new Date(Date.now() - 12 * 3600_000).toISOString())
+                .order("starts_at")
+                .limit(20)
+            : Promise.resolve({ data: [] }),
+        ]).then(([d, a, v]) => ({ docs: d.data ?? [], acceptances: a.data ?? [], visits: v.data ?? [] }))
       : null;
   const signedDocIds = new Set((consentData?.acceptances ?? []).map((a) => a.consent_document_id));
+  type ConsentDoc = NonNullable<typeof consentData>["docs"][number];
+  type OpenVisit = { id: string; startsAt: string; type: string; serviceIds: string[]; services: string[] };
+  const openVisits: OpenVisit[] = (consentData?.visits ?? []).map((v) => {
+    const svc = (v.appointment_services ?? []) as { service_id: string; services: { name: string } | null }[];
+    return { id: v.id, startsAt: v.starts_at, type: v.type, serviceIds: svc.map((s) => s.service_id), services: svc.map((s) => s.services?.name).filter(Boolean) as string[] };
+  });
+  const neededDocs: { doc: ConsentDoc; visit: OpenVisit }[] = [];
+  const otherDocs: ConsentDoc[] = [];
+  const photoDocList: ConsentDoc[] = [];
+  for (const d of consentData?.docs ?? []) {
+    if (d.kind === "photo") {
+      photoDocList.push(d);
+      continue;
+    }
+    const visit = openVisits.find((v) => consentApplies({ kind: d.kind, service_id: d.service_id }, v));
+    if (visit) neededDocs.push({ doc: d, visit });
+    else otherDocs.push(d);
+  }
+  const visitNote = (v: OpenVisit) => `For the visit on ${formatDateTime(v.startsAt)}${v.services.length ? ` · ${v.services.join(", ")}` : ""}`;
+  /** One form row. "required": needed for a booked visit; "optional": photo consent; "other": not needed now, no red badge. */
+  const consentRow = (d: ConsentDoc, note: string | null, tone: "required" | "optional" | "other") => {
+    const signedCurrent = signedDocIds.has(d.id);
+    const signedOlder =
+      !signedCurrent &&
+      (consentData?.acceptances ?? []).some((a) => (a.consent_documents as { kind: string; title: string } | null)?.kind === d.kind && (a.consent_documents as { title: string } | null)?.title === d.title);
+    const canCapture = d.kind === "general" ? can(ctx, "patients", "edit") || can(ctx, "clinical", "consent") : can(ctx, "clinical", "consent");
+    return (
+      <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-text">
+            {d.title} <span className="font-normal text-text-muted">· v{d.version}</span>
+          </p>
+          <p className="text-xs text-text-muted">
+            {CONSENT_KINDS[d.kind as ConsentKind]?.label ?? d.kind}
+            {(d.services as { name: string } | null)?.name ? ` · ${(d.services as { name: string }).name}` : ""} · {CONSENT_LANGS[d.lang as keyof typeof CONSENT_LANGS] ?? d.lang}
+          </p>
+          {note && <p className="mt-0.5 text-xs text-text-muted">{note}</p>}
+        </div>
+        {signedCurrent ? (
+          <Badge tone="success">Signed</Badge>
+        ) : signedOlder ? (
+          <Badge tone="warning">Older version signed</Badge>
+        ) : tone === "required" ? (
+          <Badge tone="danger">Not signed</Badge>
+        ) : tone === "optional" ? (
+          <Badge tone="neutral">Optional</Badge>
+        ) : null}
+        {!signedCurrent && tone === "required" && d.kind !== "general" && !can(ctx, "clinical", "consent") && (
+          <span className="text-xs text-text-muted">A doctor, therapist or technician takes this consent</span>
+        )}
+        {!signedCurrent && canCapture && (
+          <ConsentCapture
+            doc={{ id: d.id, title: d.title, body: d.body, version: d.version, lang: d.lang }}
+            patientId={p.id}
+            patientName={p.full_name}
+            branchId={ctx.activeBranch?.id ?? p.registered_branch_id}
+            hasPhone={!!p.phone}
+            label={signedOlder ? "Re-sign" : "Capture"}
+          />
+        )}
+      </li>
+    );
+  };
   const photoDocs = (consentData?.docs ?? []).filter((d) => d.kind === "photo");
   const photoBlocked = photoDocs.length > 0 && !photoDocs.some((d) => signedDocIds.has(d.id)) ? "Photo consent isn't signed for the current version. Capture it in the Consents tab first." : null;
   const clinicName =
@@ -509,39 +584,28 @@ export default async function PatientPage({
       {current.key === "consents" && consentData && (
         <div className="flex flex-col gap-5">
           <Card>
-            <CardHeader title="Consent forms" eyebrow="The patient signs the current published version of each form that applies." />
+            <CardHeader title="Consent forms" eyebrow="Only the forms this patient's booked visits need. A treatment's form is asked for once the procedure is booked, not at registration or a consultation." />
             {consentData.docs.length ? (
-              <ul className="divide-y divide-border">
-                {consentData.docs.map((d) => {
-                  const signedCurrent = signedDocIds.has(d.id);
-                  const signedOlder = !signedCurrent && consentData.acceptances.some((a) => (a.consent_documents as { kind: string; title: string } | null)?.kind === d.kind && (a.consent_documents as { title: string } | null)?.title === d.title);
-                  return (
-                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-text">
-                          {d.title} <span className="font-normal text-text-muted">· v{d.version}</span>
-                        </p>
-                        <p className="text-xs text-text-muted">
-                          {CONSENT_KINDS[d.kind as ConsentKind]?.label ?? d.kind}
-                          {(d.services as { name: string } | null)?.name ? ` · ${(d.services as { name: string }).name}` : ""} · {CONSENT_LANGS[d.lang as keyof typeof CONSENT_LANGS] ?? d.lang}
-                        </p>
-                      </div>
-                      {signedCurrent ? <Badge tone="success">Signed</Badge> : signedOlder ? <Badge tone="warning">Older version signed</Badge> : <Badge tone="danger">Not signed</Badge>}
-                      {!signedCurrent && d.kind !== "general" && !can(ctx, "clinical", "consent") && <span className="text-xs text-text-muted">A doctor, therapist or technician takes this consent</span>}
-                      {!signedCurrent && (d.kind === "general" ? can(ctx, "patients", "edit") || can(ctx, "clinical", "consent") : can(ctx, "clinical", "consent")) && (
-                        <ConsentCapture
-                          doc={{ id: d.id, title: d.title, body: d.body, version: d.version, lang: d.lang }}
-                          patientId={p.id}
-                          patientName={p.full_name}
-                          branchId={ctx.activeBranch?.id ?? p.registered_branch_id}
-                          hasPhone={!!p.phone}
-                          label={signedOlder ? "Re-sign" : "Capture"}
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+              <>
+                {neededDocs.length ? (
+                  <ul className="divide-y divide-border">{neededDocs.map(({ doc, visit }) => consentRow(doc, visitNote(visit), "required"))}</ul>
+                ) : (
+                  <p className="px-5 py-4 text-sm text-text-muted">
+                    No forms needed right now. When the patient is booked for a procedure, the forms for it show here and go to their portal.
+                  </p>
+                )}
+                {photoDocList.length > 0 && (
+                  <ul className="divide-y divide-border border-t border-border">{photoDocList.map((d) => consentRow(d, "Needed only before taking clinical photos", "optional"))}</ul>
+                )}
+                {otherDocs.length > 0 && (
+                  <details className="group border-t border-border">
+                    <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold text-peacock hover:underline">
+                      Other forms ({otherDocs.length}) <span className="font-normal text-text-muted">· only if the patient is having one of these treatments and it isn&apos;t booked yet</span>
+                    </summary>
+                    <ul className="divide-y divide-border border-t border-border">{otherDocs.map((d) => consentRow(d, null, "other"))}</ul>
+                  </details>
+                )}
+              </>
             ) : (
               <EmptyState title="No consent forms published">
                 {can(ctx, "settings", "edit") ? (

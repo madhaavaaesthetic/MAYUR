@@ -30,6 +30,9 @@ eq("treatment consent not for a consultation", consentApplies({ kind: "treatment
 eq("procedure form for its own service", consentApplies({ kind: "procedure", service_id: "svc-laser" }, proc), true);
 eq("procedure form not for another service", consentApplies({ kind: "procedure", service_id: "svc-peel" }, proc), false);
 eq("photo consent is optional", consentApplies({ kind: "photo", service_id: null }, proc), false);
+eq("procedure form not for a consultation booked against that treatment", consentApplies({ kind: "procedure", service_id: "svc-laser" }, { type: "consultation", serviceIds: ["svc-laser"] }), false);
+eq("treatment consent not for a consultation booked against a treatment", consentApplies({ kind: "treatment", service_id: null }, { type: "consultation", serviceIds: ["svc-laser"] }), false);
+eq("general form still for a consultation", consentApplies({ kind: "general", service_id: null }, { type: "consultation", serviceIds: [] }), true);
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

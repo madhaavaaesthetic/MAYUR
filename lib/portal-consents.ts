@@ -13,10 +13,10 @@ export type PendingConsent = {
 };
 
 /**
- * Consent forms the patient should read and sign before upcoming visits. Same rule as the staff
- * journey: general forms always; for a procedure visit the treatment consent plus any form written for
- * one of the booked services; photo consent is offered as optional. Only the current published version
- * counts, so a re-issued form shows up again.
+ * Consent forms the patient should read and sign before upcoming visits (rule in consent-rules.ts):
+ * general forms always; for a procedure visit the treatment consent plus any form written for one of the
+ * booked services; nothing extra for a consultation; photo consent offered as optional before a procedure.
+ * Only the current published version counts, so a re-issued form shows up again.
  */
 export async function pendingConsents(patientId: string, businessId: string): Promise<PendingConsent[]> {
   const db = createAdminClient();
@@ -43,11 +43,8 @@ export async function pendingConsents(patientId: string, businessId: string): Pr
     let appt: (typeof upcoming)[number] | undefined;
     let optional = false;
     if (d.kind === "general") appt = upcoming[0];
-    else if (d.kind === "procedure") {
-      appt = upcoming.find((a) => d.service_id && a.serviceIds.includes(d.service_id));
-      if (!appt) continue;
-    } else if (d.kind === "treatment") {
-      appt = upcoming.find((a) => a.type === "procedure" || (d.service_id ? a.serviceIds.includes(d.service_id) : false));
+    else if (d.kind === "procedure" || d.kind === "treatment") {
+      appt = upcoming.find((a) => consentApplies(d, a));
       if (!appt) continue;
     } else if (d.kind === "photo") {
       appt = upcoming.find((a) => a.type === "procedure");
