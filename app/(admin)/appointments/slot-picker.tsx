@@ -66,7 +66,8 @@ export function SlotPicker({
 
   return (
     <div className={cn("flex flex-col gap-4", loading && "opacity-70")} aria-busy={loading}>
-      <div className="flex gap-2 overflow-x-auto pb-1" role="listbox" aria-label="Date">
+      {/* contain: inline-size keeps 14 day cards from widening the page; the strip scrolls instead. */}
+      <div className="flex gap-2 overflow-x-auto pb-1 [contain:inline-size]" role="listbox" aria-label="Date">
         {(result ?? Array.from({ length: days }, () => null)).map((d, i) => {
           if (!d) return <div key={i} className="h-16 w-16 shrink-0 animate-pulse rounded-[var(--radius-control)] bg-surface-sunken" />;
           const dt = new Date(`${d.date}T12:00:00Z`);

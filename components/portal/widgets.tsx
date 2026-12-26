@@ -171,7 +171,7 @@ export function SlotPicker({
   return (
     <div className="flex flex-col gap-4">
       {error && <FormMessage>{error}</FormMessage>}
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="listbox" aria-label="Day">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [contain:inline-size]" role="listbox" aria-label="Day">
         {days.map((d) => {
           const any = d.slots.some((s) => s.status === "open");
           return (
