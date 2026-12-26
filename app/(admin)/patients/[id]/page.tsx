@@ -264,6 +264,11 @@ export default async function PatientPage({
     if (visit) neededDocs.push({ doc: d, visit });
     else otherDocs.push(d);
   }
+  // General and treatment-wide forms first, then each treatment's own form A–Z.
+  const formOrder = (d: ConsentDoc) => (d.kind === "general" ? 0 : d.kind === "treatment" ? 1 : 2);
+  const byForm = (a: ConsentDoc, b: ConsentDoc) => formOrder(a) - formOrder(b) || a.title.localeCompare(b.title);
+  neededDocs.sort((a, b) => byForm(a.doc, b.doc));
+  otherDocs.sort(byForm);
   const visitNote = (v: OpenVisit) => `For the visit on ${formatDateTime(v.startsAt)}${v.services.length ? ` · ${v.services.join(", ")}` : ""}`;
   /** One form row. "required": needed for a booked visit; "optional": photo consent; "other": not needed now, no red badge. */
   const consentRow = (d: ConsentDoc, note: string | null, tone: "required" | "optional" | "other") => {
