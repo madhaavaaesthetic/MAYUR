@@ -5984,6 +5984,8 @@ export type Database = {
       }
       products: {
         Row: {
+          archived_at: string | null
+          archived_by: string | null
           barcode: string | null
           batch_tracked: boolean
           business_id: string
@@ -6009,6 +6011,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
           barcode?: string | null
           batch_tracked?: boolean
           business_id: string
@@ -6034,6 +6038,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
+          archived_by?: string | null
           barcode?: string | null
           batch_tracked?: boolean
           business_id?: string
@@ -9694,6 +9700,7 @@ export type Database = {
         Returns: undefined
       }
       delete_payroll_run: { Args: { p_run: string }; Returns: undefined }
+      delete_products: { Args: { p_ids: string[] }; Returns: Json }
       dispatch_stock_transfer: {
         Args: {
           p_from: string
@@ -9779,6 +9786,7 @@ export type Database = {
           visible: boolean
         }[]
       }
+      restore_product: { Args: { p_id: string }; Returns: undefined }
       staff_busy_elsewhere: {
         Args: { p_branch: string; p_from: string; p_staff: string; p_to: string }
         Returns: { ends_at: string; starts_at: string }[]

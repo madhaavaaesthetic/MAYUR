@@ -9,6 +9,7 @@ import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { BranchStockSettings, ProductForm } from "../../widgets";
 import { BackLink } from "@/components/ui/back-link";
+import { RestoreProductButton } from "../../product-list";
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -28,6 +29,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   if (!p) notFound();
   const today = zonedToday("Asia/Kolkata");
   const onHand = (batches ?? []).reduce((s, b) => s + Number(b.qty_on_hand), 0);
+  const archived = Boolean(p.archived_at);
+  const edit = can(ctx, "pharmacy", "edit") && !archived;
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
@@ -35,6 +38,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         title={[p.name, p.strength].filter(Boolean).join(" ")}
         back={<BackLink href="/pharmacy?tab=products">Products</BackLink>}
       />
+      {archived && (
+        <Card className="mb-5 flex flex-wrap items-center gap-3 border-destructive/40 p-4 text-sm">
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold text-destructive">Deleted {formatDateTime(p.archived_at!)}.</span> It is hidden from the product list and every picker; its stock and
+            bill history below is kept.
+          </p>
+          {can(ctx, "pharmacy", "delete") && <RestoreProductButton id={p.id} />}
+        </Card>
+      )}
       <Card className="mb-5 p-5">
         <div className="flex flex-wrap items-start gap-4 text-sm">
           <dl className="grid flex-1 gap-3 sm:grid-cols-4">
@@ -54,7 +66,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </div>
             ))}
           </dl>
-          {can(ctx, "pharmacy", "edit") && (
+          {edit && (
             <ProductForm
               label="Edit"
               categories={(cats ?? []).map((c) => ({ id: c.id, name: c.name }))}
@@ -67,7 +79,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             />
           )}
         </div>
-        {can(ctx, "pharmacy", "edit") && (
+        {edit && (
           <div className="mt-4 border-t border-border pt-4">
             <BranchStockSettings productId={p.id} branchId={branch.id} reorder={String(Number(settings?.reorder_level ?? p.default_reorder_level))} rack={settings?.rack ?? ""} />
           </div>

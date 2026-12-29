@@ -9,6 +9,7 @@ import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { OnlineOrdersTab, OnlineShopTab } from "./shop-tabs";
 import { EMPTY_PRODUCT, EMPTY_VENDOR } from "@/lib/pharmacy-forms";
+import { ProductList, RestoreProductButton } from "./product-list";
 import { AdjustForm, IssueStockForm, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
 
 export const metadata: Metadata = { title: "Pharmacy & stock" };
@@ -46,9 +47,11 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
   const create = can(ctx, "pharmacy", "create");
   const { data: productRows } = await supabase
     .from("products")
-    .select("id, name, strength, unit, gst_pct, cost_paise, mrp_paise, batch_tracked, storage_note, is_active, kind, purpose, generic_name, sku, barcode, category_id, pack_size, hsn, selling_price_paise, default_reorder_level, product_categories(name)")
+    .select("id, name, strength, unit, gst_pct, cost_paise, mrp_paise, batch_tracked, storage_note, is_active, kind, purpose, generic_name, sku, barcode, category_id, pack_size, hsn, selling_price_paise, default_reorder_level, product_categories(name), archived_at")
     .order("name");
-  const products: ProductOpt[] = (productRows ?? [])
+  const liveRows = (productRows ?? []).filter((p) => !p.archived_at);
+  const canDelete = can(ctx, "pharmacy", "delete");
+  const products: ProductOpt[] = liveRows
     .filter((p) => p.is_active)
     .map((p) => ({ id: p.id, name: [p.name, p.strength].filter(Boolean).join(" "), unit: p.unit, gstPct: Number(p.gst_pct), costPaise: p.cost_paise, mrpPaise: p.mrp_paise, batchTracked: p.batch_tracked, storageNote: p.storage_note }));
 
@@ -83,23 +86,38 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
       {current.key === "products" && (
         <Card>
           <CardHeader
-            title={`${productRows?.length ?? 0} ${productRows?.length === 1 ? "product" : "products"}`}
+            title={`${liveRows.length} ${liveRows.length === 1 ? "product" : "products"}`}
             actions={edit && <ProductForm initial={EMPTY_PRODUCT} categories={await categories()} label="Add product" />}
           />
-          <ul className="divide-y divide-border">
-            {(productRows ?? []).map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-                <Link href={`/pharmacy/products/${p.id}`} className="min-w-0 flex-1 hover:underline">
-                  <span className="font-semibold">{[p.name, p.strength].filter(Boolean).join(" ")}</span>
-                  {!p.is_active && <Badge className="ml-2">Inactive</Badge>}
-                  <span className="block text-xs text-text-muted">
-                    {(p.product_categories as { name: string } | null)?.name ?? "No category"} · {p.kind === "rx" ? "Rx" : p.kind === "otc" ? "OTC" : "Consumable"} · {p.unit} · GST {Number(p.gst_pct)}% · sells at {formatINR(p.selling_price_paise)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-            {!productRows?.length && <li className="px-5 py-4 text-sm text-text-muted">No products yet. Add them, then enter opening stock under Count &amp; write-off.</li>}
-          </ul>
+          <ProductList
+            canDelete={canDelete}
+            rows={liveRows.map((p) => ({
+              id: p.id,
+              name: [p.name, p.strength].filter(Boolean).join(" "),
+              active: p.is_active,
+              detail: `${(p.product_categories as { name: string } | null)?.name ?? "No category"} · ${p.kind === "rx" ? "Rx" : p.kind === "otc" ? "OTC" : "Consumable"} · ${p.unit} · GST ${Number(p.gst_pct)}% · sells at ${formatINR(p.selling_price_paise)}`,
+            }))}
+          />
+          {canDelete && liveRows.length !== (productRows ?? []).length && (
+            <details className="border-t border-border">
+              <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-text-muted hover:text-text">
+                Deleted products ({(productRows ?? []).length - liveRows.length}): kept for stock and bill history
+              </summary>
+              <ul className="divide-y divide-border border-t border-border">
+                {(productRows ?? [])
+                  .filter((p) => p.archived_at)
+                  .map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
+                      <Link href={`/pharmacy/products/${p.id}`} className="min-w-0 flex-1 text-text-muted hover:underline">
+                        {[p.name, p.strength].filter(Boolean).join(" ")}
+                        <span className="block text-xs">Deleted {formatDateTime(p.archived_at!)}</span>
+                      </Link>
+                      <RestoreProductButton id={p.id} />
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
         </Card>
       )}
       {current.key === "vendors" && <VendorsTab canEdit={edit} />}

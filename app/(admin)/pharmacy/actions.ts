@@ -74,6 +74,34 @@ export async function saveProduct(raw: ProductInput): Promise<Result> {
   return done(res.data.id);
 }
 
+/**
+ * Deletes products from the list. Never-used products are removed for good; products with any history
+ * (stock, purchases, transfers, bills, prescriptions, plans, shop orders) are archived so that history
+ * still reads correctly. Both disappear from the product list and every picker.
+ */
+export async function deleteProducts(ids: string[]): Promise<{ error?: string; deleted?: number; archived?: number }> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "pharmacy", "delete")) return { error: "You don't have permission to delete products." };
+  const parsed = z.array(uuid).min(1, "Pick at least one product.").max(500, "Delete at most 500 products at a time.").safeParse([...new Set(ids)]);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Pick the products again." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("delete_products", { p_ids: parsed.data });
+  if (error) return { error: error.code === "42501" ? "You don't have permission to delete products." : "Couldn't delete the products. Nothing was changed." };
+  revalidatePath("/pharmacy", "layout");
+  const r = (data ?? {}) as { deleted?: number; archived?: number };
+  return { deleted: Number(r.deleted ?? 0), archived: Number(r.archived ?? 0) };
+}
+
+/** Brings an archived product back into the list and the pickers. */
+export async function restoreProduct(id: string): Promise<Result> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "pharmacy", "delete")) return { error: "You don't have permission to restore products." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_product", { p_id: uuid.parse(id) });
+  if (error) return { error: error.code === "23505" ? "Another product now uses this SKU or barcode. Change that one first." : "Couldn't restore the product." };
+  return done(id);
+}
+
 export async function setBranchStockSettings(productId: string, branchId: string, reorderLevel: string, rack: string): Promise<Result> {
   const ctx = await requireStaff();
   if (!can(ctx, "pharmacy", "edit")) return { error: "Only the inventory in-charge sets minimum stock." };
