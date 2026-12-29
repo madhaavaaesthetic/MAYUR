@@ -1,36 +1,33 @@
 "use client";
 
 import { useEffect } from "react";
+import { isChunkError, recoverFromChunkError } from "@/lib/chunk-recovery";
 
 /**
- * After a deploy, a tab opened on the previous version can ask for a script file that no longer exists
- * ("Failed to fetch dynamically imported module") and the page breaks. Vite reports this as
- * `vite:preloadError`; reload once to pick up the new version. The session flag stops a reload loop
- * if the file is genuinely missing.
+ * After a deploy, a tab can ask for a script file that is missing or was cached as a 404 mid-deploy
+ * ("Failed to fetch dynamically imported module") and the page breaks. Vite reports some of these as
+ * `vite:preloadError`, others surface as unhandled promise rejections; React render failures are
+ * handled by app/error.tsx. Each repairs the cached scripts and reloads (see lib/chunk-recovery.ts).
  */
 export function ChunkReload() {
   useEffect(() => {
-    const KEY = "mayur:chunk-reload";
-    const reloadOnce = (e?: Event) => {
-      try {
-        const last = Number(sessionStorage.getItem(KEY) ?? 0);
-        if (Date.now() - last < 30_000) return; // already tried just now
-        sessionStorage.setItem(KEY, String(Date.now()));
-      } catch {
-        /* storage blocked: still reload once per page life */
-      }
-      e?.preventDefault?.();
-      window.location.reload();
+    const onPreload = (e: Event) => {
+      const err = (e as Event & { payload?: unknown }).payload ?? e;
+      if (recoverFromChunkError(isChunkError(err) ? err : new Error("Failed to fetch dynamically imported module"))) e.preventDefault();
     };
     const onRejection = (e: PromiseRejectionEvent) => {
-      const msg = String((e.reason as { message?: string } | undefined)?.message ?? e.reason ?? "");
-      if (/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg)) reloadOnce();
+      if (isChunkError(e.reason) && recoverFromChunkError(e.reason)) e.preventDefault();
     };
-    window.addEventListener("vite:preloadError", reloadOnce);
+    const onError = (e: ErrorEvent) => {
+      if (isChunkError(e.error ?? e.message)) recoverFromChunkError(e.error ?? new Error(e.message));
+    };
+    window.addEventListener("vite:preloadError", onPreload);
     window.addEventListener("unhandledrejection", onRejection);
+    window.addEventListener("error", onError);
     return () => {
-      window.removeEventListener("vite:preloadError", reloadOnce);
+      window.removeEventListener("vite:preloadError", onPreload);
       window.removeEventListener("unhandledrejection", onRejection);
+      window.removeEventListener("error", onError);
     };
   }, []);
   return null;
