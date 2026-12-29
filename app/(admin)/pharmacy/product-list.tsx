@@ -2,21 +2,45 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { CalendarClock, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Badge } from "@/components/ui/card";
 import { Button, buttonClass } from "@/components/ui/button";
-import { FormMessage } from "@/components/ui/form";
-import { cn } from "@/lib/utils";
-import { deleteProducts, restoreProduct } from "./actions";
+import { FormMessage, Input } from "@/components/ui/form";
+import { cn, formatDate } from "@/lib/utils";
+import { deleteProducts, restoreProduct, setBatchExpiry } from "./actions";
 
-export type ProductRow = { id: string; name: string; detail: string; active: boolean };
+/** Expiry at the current branch: earliest recorded expiry of stock on hand, and whether some stock has none recorded. */
+export type ProductExpiry = { next: string | null; missing: boolean; inStock: boolean };
+export type ProductRow = { id: string; name: string; detail: string; active: boolean; expiry?: ProductExpiry };
+
+/** Days from today (YYYY-MM-DD strings, both in clinic time) to the date. */
+const daysTo = (d: string, today: string) => Math.round((Date.parse(d) - Date.parse(today)) / 86_400_000);
+
+/** The expiry chip on a product row. */
+export function ExpiryChip({ expiry, today }: { expiry?: ProductExpiry; today: string }) {
+  if (!expiry || !expiry.inStock) return <span className="shrink-0 text-xs text-text-muted">No stock here</span>;
+  const chip = (tone: string, text: string) => <span className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", tone)}>{text}</span>;
+  const missing = expiry.missing && <span className="block text-[11px] text-status-scheduled">Some stock has no expiry</span>;
+  if (!expiry.next) return chip("bg-surface-sunken text-text-muted", "No expiry recorded");
+  const d = daysTo(expiry.next, today);
+  return (
+    <span className="shrink-0 text-right">
+      {d < 0
+        ? chip("bg-destructive/10 text-destructive", `Expired ${formatDate(expiry.next)}`)
+        : d <= 90
+          ? chip("bg-status-scheduled-tint text-status-scheduled", `Exp ${formatDate(expiry.next)}`)
+          : chip("bg-surface-sunken text-text", `Exp ${formatDate(expiry.next)}`)}
+      {missing}
+    </span>
+  );
+}
 
 /**
  * Pharmacy → Products list. With pharmacy.delete each row gets a tick box and a Delete button, and the
  * ticked rows can be deleted together. Nothing is deleted until the confirmation box is accepted.
  */
-export function ProductList({ rows, canDelete }: { rows: ProductRow[]; canDelete: boolean }) {
+export function ProductList({ rows, canDelete, today }: { rows: ProductRow[]; canDelete: boolean; today: string }) {
   const router = useRouter();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<ProductRow[] | null>(null);
@@ -97,6 +121,7 @@ export function ProductList({ rows, canDelete }: { rows: ProductRow[]; canDelete
               {!p.active && <Badge className="ml-2">Inactive</Badge>}
               <span className="block text-xs text-text-muted">{p.detail}</span>
             </Link>
+            <ExpiryChip expiry={p.expiry} today={today} />
             {canDelete && (
               <button type="button" className={buttonClass("ghost", "xs", "shrink-0 gap-1 text-destructive hover:text-destructive")} onClick={() => ask([p])} aria-label={`Delete ${p.name}`}>
                 <Trash2 className="size-4" aria-hidden /> <span className="hidden sm:inline">Delete</span>
@@ -184,6 +209,75 @@ export function RestoreProductButton({ id }: { id: string }) {
         <span role="alert" className="max-w-xs text-right text-xs text-destructive">
           {error}
         </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Expiry of one stock batch on the product page. Staff with pharmacy.edit can fill in a missing expiry;
+ * changing a recorded one needs pharmacy.approve (the database enforces both).
+ */
+export function BatchExpiry({ batchId, expiry, today, canAdd, canChange }: { batchId: string; expiry: string | null; today: string; canAdd: boolean; canChange: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(expiry ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const editable = expiry ? canChange : canAdd;
+
+  if (open)
+    return (
+      <span className="flex flex-col items-end gap-1">
+        <span className="flex items-center gap-1.5">
+          <Input type="date" aria-label="Expiry date" className="h-8 w-40" value={value} min="2000-01-01" onChange={(e) => setValue(e.target.value)} autoFocus />
+          <Button
+            type="button"
+            size="xs"
+            pending={pending}
+            onClick={() =>
+              start(async () => {
+                setError(null);
+                if (!value) return setError("Pick the expiry date.");
+                const res = await setBatchExpiry(batchId, value);
+                if (res.error) return setError(res.error);
+                setOpen(false);
+                router.refresh();
+              })
+            }
+          >
+            Save
+          </Button>
+          <button type="button" disabled={pending} className={buttonClass("ghost", "xs")} onClick={() => (setOpen(false), setValue(expiry ?? ""), setError(null))}>
+            Cancel
+          </button>
+        </span>
+        {error && (
+          <span role="alert" className="max-w-xs text-right text-xs text-destructive">
+            {error}
+          </span>
+        )}
+      </span>
+    );
+
+  if (!expiry)
+    return editable ? (
+      <button type="button" className={buttonClass("secondary", "xs", "gap-1")} onClick={() => setOpen(true)}>
+        <CalendarClock className="size-3.5" aria-hidden /> Add expiry
+      </button>
+    ) : (
+      <span className="text-xs text-text-muted">No expiry recorded</span>
+    );
+
+  const expired = expiry < today;
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={cn("text-xs", expired ? "font-semibold text-destructive" : daysTo(expiry, today) <= 90 ? "font-medium text-status-scheduled" : "text-text-muted")}>exp {formatDate(expiry)}</span>
+      {expired && <Badge tone="danger">Expired</Badge>}
+      {editable && (
+        <button type="button" className={buttonClass("ghost", "xs", "px-1.5")} onClick={() => setOpen(true)} aria-label="Change expiry date" title="Change expiry date">
+          <Pencil className="size-3.5" aria-hidden />
+        </button>
       )}
     </span>
   );

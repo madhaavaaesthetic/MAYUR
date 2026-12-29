@@ -9787,6 +9787,7 @@ export type Database = {
         }[]
       }
       restore_product: { Args: { p_id: string }; Returns: undefined }
+      set_batch_expiry: { Args: { p_batch: string; p_expiry: string }; Returns: undefined }
       staff_busy_elsewhere: {
         Args: { p_branch: string; p_from: string; p_staff: string; p_to: string }
         Returns: { ends_at: string; starts_at: string }[]

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardHeader, PageHeader } from "@/components/ui/card";
+import { Card, CardHeader, PageHeader } from "@/components/ui/card";
 import { can, requirePermission } from "@/lib/auth/staff";
 import { formatINR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -9,7 +9,7 @@ import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { BranchStockSettings, ProductForm } from "../../widgets";
 import { BackLink } from "@/components/ui/back-link";
-import { RestoreProductButton } from "../../product-list";
+import { BatchExpiry, RestoreProductButton } from "../../product-list";
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -95,8 +95,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   {b.batch_no === "-" ? "No batch" : `Batch ${b.batch_no}`}
                   <span className="block text-xs text-text-muted">received {formatDate(b.received_at)} · cost {formatINR(b.cost_paise)}</span>
                 </span>
-                {b.expiry && <span className={cn("text-xs", b.expiry < today ? "font-semibold text-destructive" : "text-text-muted")}>exp {formatDate(b.expiry)}</span>}
-                {b.expiry && b.expiry < today && <Badge tone="danger">Expired</Badge>}
+                <BatchExpiry batchId={b.id} expiry={b.expiry} today={today} canAdd={edit} canChange={edit && can(ctx, "pharmacy", "approve")} />
                 <span className="w-16 text-right font-semibold tabular-nums">{Number(b.qty_on_hand)}</span>
               </li>
             ))}

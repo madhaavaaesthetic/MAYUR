@@ -102,6 +102,23 @@ export async function restoreProduct(id: string): Promise<Result> {
   return done(id);
 }
 
+/** Records a missing expiry on a stock batch, or corrects one (correcting needs pharmacy.approve). */
+export async function setBatchExpiry(batchId: string, expiry: string): Promise<Result> {
+  const ctx = await requireStaff();
+  if (!can(ctx, "pharmacy", "edit")) return { error: "You don't have permission to change stock batches." };
+  const parsed = z.object({ batchId: uuid, expiry: date }).safeParse({ batchId, expiry });
+  if (!parsed.success) return { error: "Pick the expiry date." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_batch_expiry", { p_batch: parsed.data.batchId, p_expiry: parsed.data.expiry });
+  if (error) {
+    if (error.code === "42501") return { error: /Center Head/.test(error.message) ? error.message : "You don't have permission at this branch." };
+    if (error.code === "23505") return { error: "This branch already has that batch with that expiry." };
+    if (error.code === "22023") return { error: "Enter a real expiry date." };
+    return { error: "Couldn't save the expiry." };
+  }
+  return done(batchId);
+}
+
 export async function setBranchStockSettings(productId: string, branchId: string, reorderLevel: string, rack: string): Promise<Result> {
   const ctx = await requireStaff();
   if (!can(ctx, "pharmacy", "edit")) return { error: "Only the inventory in-charge sets minimum stock." };

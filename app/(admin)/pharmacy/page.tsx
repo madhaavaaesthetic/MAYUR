@@ -9,7 +9,7 @@ import { zonedToday } from "@/lib/time";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { OnlineOrdersTab, OnlineShopTab } from "./shop-tabs";
 import { EMPTY_PRODUCT, EMPTY_VENDOR } from "@/lib/pharmacy-forms";
-import { ProductList, RestoreProductButton } from "./product-list";
+import { ProductList, RestoreProductButton, type ProductExpiry } from "./product-list";
 import { AdjustForm, IssueStockForm, ProductForm, PurchaseOrderForm, ReceiveForm, StockRequestActions, TransferForm, VendorForm, type ProductOpt } from "./widgets";
 
 export const metadata: Metadata = { title: "Pharmacy & stock" };
@@ -50,6 +50,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
     .select("id, name, strength, unit, gst_pct, cost_paise, mrp_paise, batch_tracked, storage_note, is_active, kind, purpose, generic_name, sku, barcode, category_id, pack_size, hsn, selling_price_paise, default_reorder_level, product_categories(name), archived_at")
     .order("name");
   const liveRows = (productRows ?? []).filter((p) => !p.archived_at);
+  const expiryByProduct = current.key === "products" ? await branchExpiry(branch.id) : new Map<string, ProductExpiry>();
   const canDelete = can(ctx, "pharmacy", "delete");
   const products: ProductOpt[] = liveRows
     .filter((p) => p.is_active)
@@ -91,10 +92,12 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
           />
           <ProductList
             canDelete={canDelete}
+            today={zonedToday("Asia/Kolkata")}
             rows={liveRows.map((p) => ({
               id: p.id,
               name: [p.name, p.strength].filter(Boolean).join(" "),
               active: p.is_active,
+              expiry: expiryByProduct.get(p.id),
               detail: `${(p.product_categories as { name: string } | null)?.name ?? "No category"} · ${p.kind === "rx" ? "Rx" : p.kind === "otc" ? "OTC" : "Consumable"} · ${p.unit} · GST ${Number(p.gst_pct)}% · sells at ${formatINR(p.selling_price_paise)}`,
             }))}
           />
@@ -126,6 +129,20 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
       {current.key === "shop" && <OnlineShopTab canEdit={edit} />}
     </>
   );
+}
+
+/** Per product at this branch: earliest recorded expiry of stock on hand, and whether some of it has none. */
+async function branchExpiry(branchId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("product_batches").select("product_id, expiry").eq("branch_id", branchId).gt("qty_on_hand", 0);
+  const map = new Map<string, ProductExpiry>();
+  for (const b of data ?? []) {
+    const e = map.get(b.product_id) ?? { next: null, missing: false, inStock: true };
+    if (!b.expiry) e.missing = true;
+    else if (!e.next || b.expiry < e.next) e.next = b.expiry;
+    map.set(b.product_id, e);
+  }
+  return map;
 }
 
 async function categories() {
@@ -176,7 +193,7 @@ async function StockTab({ branchId, q, canTransfer }: { branchId: string; q: str
                   {qty(Number(r.on_hand) - Number(r.expired_qty))} {r.unit}
                 </td>
                 <td className="px-4 py-2 tabular-nums text-text-muted">{Number(r.reorder_level) > 0 ? qty(r.reorder_level) : "—"}</td>
-                <td className={cn("px-4 py-2", r.next_expiry && r.next_expiry < today && "text-destructive")}>{r.next_expiry ? formatDate(r.next_expiry) : "—"}</td>
+                <td className={cn("px-4 py-2", r.next_expiry && r.next_expiry < today && "text-destructive")}>{r.next_expiry ? formatDate(r.next_expiry) : Number(r.on_hand) > 0 && !Number(r.expired_qty) ? <span className="text-text-muted">Not recorded</span> : "—"}</td>
                 <td className="px-4 py-2 tabular-nums">{Number(r.expiring_qty) > 0 ? qty(r.expiring_qty) : "—"}</td>
                 <td className={cn("px-4 py-2 tabular-nums", Number(r.expired_qty) > 0 && "font-semibold text-destructive")}>{Number(r.expired_qty) > 0 ? qty(r.expired_qty) : "—"}</td>
                 <td className="px-4 py-2">
