@@ -1,4 +1,4 @@
-import { importsOf, isChunkError } from "@/lib/chunk-recovery";
+import { CHUNK_RECOVERY_SCRIPT, importsOf, isChunkError } from "@/lib/chunk-recovery";
 
 let pass = 0, fail = 0;
 const eq = (label: string, got: unknown, want: unknown) => {
@@ -27,5 +27,16 @@ eq(
   ["https://mayur360.com/_next/static/chunks/CcyWYbDU.js", "https://mayur360.com/_next/static/chunks/DNgHocMz.js", "https://mayur360.com/_next/static/chunks/Lazy1.js", "https://mayur360.com/_next/static/assets/a.css"],
 );
 eq("no imports", importsOf("console.log(1)", base), []);
+
+// The inline <head> script must be valid JavaScript and install its hooks without touching anything else.
+{
+  const listeners: string[] = [];
+  const win: Record<string, unknown> = {};
+  const fakeAdd = (type: string) => listeners.push(type);
+  new Function("window", "addEventListener", "location", "sessionStorage", "document", "fetch", CHUNK_RECOVERY_SCRIPT)(win, fakeAdd, { origin: "https://mayur360.com" }, null, null, null);
+  eq("script hooks", listeners.sort(), ["error", "unhandledrejection", "vite:preloadError"]);
+  eq("script api", [typeof win.__mayurRecover, typeof win.__mayurRepair], ["function", "function"]);
+  eq("ignores ordinary errors", (win.__mayurRecover as (e: unknown) => boolean)(new Error("Cannot read properties of undefined")), false);
+}
 
 console.log(`${pass} passed, ${fail} failed`);

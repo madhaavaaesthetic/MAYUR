@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
-import { ChunkReload } from "@/components/layout/chunk-reload";
+import { CHUNK_RECOVERY_SCRIPT } from "@/lib/chunk-recovery";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -30,8 +30,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${dmSans.variable} ${playfair.variable}`}>
+      <head>
+        {/* Runs before any app script: repairs script files cached as 404 mid-deploy, then reloads. */}
+        <script dangerouslySetInnerHTML={{ __html: CHUNK_RECOVERY_SCRIPT }} />
+      </head>
       <body>
-        <ChunkReload />
         {children}
       </body>
     </html>
