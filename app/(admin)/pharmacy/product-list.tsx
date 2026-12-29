@@ -11,26 +11,27 @@ import { cn, formatDate } from "@/lib/utils";
 import { deleteProducts, restoreProduct, setBatchExpiry } from "./actions";
 
 /** Expiry at the current branch: earliest recorded expiry of stock on hand, and whether some stock has none recorded. */
-export type ProductExpiry = { next: string | null; missing: boolean; inStock: boolean };
+export type ProductExpiry = { next: string | null; missing: boolean; inStock: boolean; branch?: string | null };
 export type ProductRow = { id: string; name: string; detail: string; active: boolean; expiry?: ProductExpiry };
 
 /** Days from today (YYYY-MM-DD strings, both in clinic time) to the date. */
 const daysTo = (d: string, today: string) => Math.round((Date.parse(d) - Date.parse(today)) / 86_400_000);
 
 /** The expiry chip on a product row. */
-export function ExpiryChip({ expiry, today }: { expiry?: ProductExpiry; today: string }) {
-  if (!expiry || !expiry.inStock) return <span className="shrink-0 text-xs text-text-muted">No stock here</span>;
+export function ExpiryChip({ expiry, today, allBranches }: { expiry?: ProductExpiry; today: string; allBranches?: boolean }) {
+  if (!expiry || !expiry.inStock) return <span className="shrink-0 text-xs text-text-muted">{allBranches ? "No stock" : "No stock here"}</span>;
   const chip = (tone: string, text: string) => <span className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", tone)}>{text}</span>;
   const missing = expiry.missing && <span className="block text-[11px] text-status-scheduled">Some stock has no expiry</span>;
   if (!expiry.next) return chip("bg-surface-sunken text-text-muted", "No expiry recorded");
   const d = daysTo(expiry.next, today);
+  const at = expiry.branch ? ` · ${expiry.branch}` : "";
   return (
     <span className="shrink-0 text-right">
       {d < 0
-        ? chip("bg-destructive/10 text-destructive", `Expired ${formatDate(expiry.next)}`)
+        ? chip("bg-destructive/10 text-destructive", `Expired ${formatDate(expiry.next)}${at}`)
         : d <= 90
-          ? chip("bg-status-scheduled-tint text-status-scheduled", `Exp ${formatDate(expiry.next)}`)
-          : chip("bg-surface-sunken text-text", `Exp ${formatDate(expiry.next)}`)}
+          ? chip("bg-status-scheduled-tint text-status-scheduled", `Exp ${formatDate(expiry.next)}${at}`)
+          : chip("bg-surface-sunken text-text", `Exp ${formatDate(expiry.next)}${at}`)}
       {missing}
     </span>
   );
@@ -40,7 +41,7 @@ export function ExpiryChip({ expiry, today }: { expiry?: ProductExpiry; today: s
  * Pharmacy → Products list. With pharmacy.delete each row gets a tick box and a Delete button, and the
  * ticked rows can be deleted together. Nothing is deleted until the confirmation box is accepted.
  */
-export function ProductList({ rows, canDelete, today }: { rows: ProductRow[]; canDelete: boolean; today: string }) {
+export function ProductList({ rows, canDelete, today, allBranches = false }: { rows: ProductRow[]; canDelete: boolean; today: string; allBranches?: boolean }) {
   const router = useRouter();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<ProductRow[] | null>(null);
@@ -121,7 +122,7 @@ export function ProductList({ rows, canDelete, today }: { rows: ProductRow[]; ca
               {!p.active && <Badge className="ml-2">Inactive</Badge>}
               <span className="block text-xs text-text-muted">{p.detail}</span>
             </Link>
-            <ExpiryChip expiry={p.expiry} today={today} />
+            <ExpiryChip expiry={p.expiry} today={today} allBranches={allBranches} />
             {canDelete && (
               <button type="button" className={buttonClass("ghost", "xs", "shrink-0 gap-1 text-destructive hover:text-destructive")} onClick={() => ask([p])} aria-label={`Delete ${p.name}`}>
                 <Trash2 className="size-4" aria-hidden /> <span className="hidden sm:inline">Delete</span>

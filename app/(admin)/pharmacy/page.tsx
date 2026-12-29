@@ -50,7 +50,9 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
     .select("id, name, strength, unit, gst_pct, cost_paise, mrp_paise, batch_tracked, storage_note, is_active, kind, purpose, generic_name, sku, barcode, category_id, pack_size, hsn, selling_price_paise, default_reorder_level, product_categories(name), archived_at")
     .order("name");
   const liveRows = (productRows ?? []).filter((p) => !p.archived_at);
-  const expiryByProduct = current.key === "products" ? await branchExpiry(branch.id) : new Map<string, ProductExpiry>();
+  // Products are shared by every branch: with "All branches" picked, expiry covers all of them (labelled by branch).
+  const expiryBranches = ctx.activeBranch ? [ctx.activeBranch] : ctx.branches;
+  const expiryByProduct = current.key === "products" ? await branchExpiry(expiryBranches) : new Map<string, ProductExpiry>();
   const canDelete = can(ctx, "pharmacy", "delete");
   const products: ProductOpt[] = liveRows
     .filter((p) => p.is_active)
@@ -59,7 +61,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader eyebrow={`Pharmacy & stock · ${branch.name}`} title="Inventory" actions={can(ctx, "billing", "create") && <Link href="/billing/new" className={buttonClass("primary", "sm")}>Sell products</Link>} />
-      {!ctx.activeBranch && ctx.branches.length > 1 && <p className="-mt-3 mb-4 text-sm text-text-muted">Showing {branch.name}. Pick a branch in the top bar to see another.</p>}
+      {!ctx.activeBranch && ctx.branches.length > 1 && <p className="-mt-3 mb-4 text-sm text-text-muted">{current.key === "products" ? "Products are shared by all branches; expiry shows the earliest batch in any branch. Pick a branch in the top bar to see only that one." : `Showing ${branch.name}. Pick a branch in the top bar to see another.`}</p>}
       <nav className="mb-5 flex flex-wrap gap-x-1 border-b border-border" aria-label="Inventory">
         {TABS.map((t) => (
           <Link key={t.key} href={`/pharmacy?tab=${t.key}`} className={cn("whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold", current.key === t.key ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text")}>
@@ -93,6 +95,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
           <ProductList
             canDelete={canDelete}
             today={zonedToday("Asia/Kolkata")}
+            allBranches={expiryBranches.length > 1}
             rows={liveRows.map((p) => ({
               id: p.id,
               name: [p.name, p.strength].filter(Boolean).join(" "),
@@ -131,15 +134,19 @@ export default async function PharmacyPage({ searchParams }: { searchParams: Pro
   );
 }
 
-/** Per product at this branch: earliest recorded expiry of stock on hand, and whether some of it has none. */
-async function branchExpiry(branchId: string) {
+/**
+ * Per product across the given branches: earliest recorded expiry of stock on hand (and its branch code when
+ * more than one branch is shown), and whether some of that stock has no expiry recorded.
+ */
+async function branchExpiry(branches: { id: string; code: string }[]) {
   const supabase = await createClient();
-  const { data } = await supabase.from("product_batches").select("product_id, expiry").eq("branch_id", branchId).gt("qty_on_hand", 0);
+  const code = new Map(branches.map((b) => [b.id, b.code]));
+  const { data } = await supabase.from("product_batches").select("product_id, branch_id, expiry").in("branch_id", [...code.keys()]).gt("qty_on_hand", 0);
   const map = new Map<string, ProductExpiry>();
   for (const b of data ?? []) {
-    const e = map.get(b.product_id) ?? { next: null, missing: false, inStock: true };
+    const e = map.get(b.product_id) ?? { next: null, missing: false, inStock: true, branch: null };
     if (!b.expiry) e.missing = true;
-    else if (!e.next || b.expiry < e.next) e.next = b.expiry;
+    else if (!e.next || b.expiry < e.next) (e.next = b.expiry), (e.branch = branches.length > 1 ? (code.get(b.branch_id) ?? null) : null);
     map.set(b.product_id, e);
   }
   return map;
